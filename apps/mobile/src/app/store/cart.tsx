@@ -23,15 +23,15 @@ export default function CartScreen() {
   const problem = cart?.lines.find((l) => l.available < l.quantity);
 
   return (
-    <Screen scroll edges={['top', 'bottom']} style={{ gap: space.lg }}>
+    <Screen scroll edges={['top', 'bottom']} style={{ gap: space.md }}>
       <Header back title="Your cart" />
       {!cart && [0, 1].map((i) => <Skeleton key={i} height={96} radius={radii.lg} />)}
       {cart && cart.lines.length === 0 && (
         <EmptyState icon={<ShoppingBagIcon size={28} color={colors.flare} weight="duotone" />} title="Your cart is empty" body="Protein, equipment, apparel and more, delivered to you." action={<Button title="Browse the store" onPress={() => router.replace('/store')} />} />
       )}
       {sellers.map(([id, name]) => (
-        <View key={id} style={{ gap: space.sm }}>
-          {sellers.length > 1 && <Text variant="label" muted>From {name}</Text>}
+        <View key={id}>
+          {sellers.length > 1 && <Text variant="heading">From {name}</Text>}
           {cart!.lines.filter((l) => l.seller.id === id).map((l) => <Line key={l.variantId} line={l} />)}
         </View>
       ))}
@@ -57,18 +57,18 @@ function Line({ line: l }: { line: CartLine }) {
   const set = (q: number) => void cartStore.setLine(l.variantId, q).catch(() => undefined);
   const short = l.available < l.quantity;
   return (
-    <View style={[styles.line, short && { borderColor: colors.danger }]}>
+    <View style={[styles.line, short && { borderBottomColor: colors.danger }]}>
       <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/store/product/[id]', params: { id: l.productId } })}>
         <Image source={l.thumbUrl ? { uri: l.thumbUrl } : undefined} style={styles.thumb} contentFit="cover" />
       </Pressable>
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="bodyBold" numberOfLines={2}>{l.title}</Text>
         <Text variant="small" muted>{l.variantName}</Text>
-        <Text variant="bodyBold">{ghs(l.unitPricePesewas * l.quantity)}</Text>
+        <Text variant="heading">{ghs(l.unitPricePesewas * l.quantity)}</Text>
         {short && <Text variant="smallBold" style={{ color: colors.danger }}>{l.available === 0 ? 'Sold out' : `Only ${l.available} left`}</Text>}
       </View>
-      <View style={{ alignItems: 'flex-end', gap: space.sm }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${l.title}`} onPress={() => set(0)} hitSlop={8}><TrashIcon size={18} color={colors.textMuted} /></Pressable>
+      <View style={{ alignItems: 'flex-end', justifyContent: 'space-between', gap: space.sm }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${l.title}`} onPress={() => set(0)} hitSlop={8}><TrashIcon size={20} color={colors.textMuted} /></Pressable>
         <View style={styles.qty}>
           <Pressable accessibilityRole="button" accessibilityLabel="Fewer" onPress={() => set(l.quantity - 1)} style={styles.qtyBtn}><MinusIcon size={14} color={colors.text} weight="bold" /></Pressable>
           <Text variant="bodyBold" style={{ minWidth: 18, textAlign: 'center' }}>{l.quantity}</Text>
@@ -80,9 +80,9 @@ function Line({ line: l }: { line: CartLine }) {
 }
 
 const useStyles = themed((colors) => ({
-  line: { flexDirection: 'row', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md, alignItems: 'center' },
-  thumb: { width: 76, height: 76, borderRadius: radii.md, backgroundColor: colors.soft },
-  qty: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.border, padding: 3 },
-  qtyBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
+  line: { flexDirection: 'row', gap: space.md, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: space.lg },
+  thumb: { width: 92, height: 92, borderRadius: radii.md, backgroundColor: colors.soft },
+  qty: { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: radii.md, backgroundColor: colors.soft },
+  qtyBtn: { width: 36, height: 38, alignItems: 'center', justifyContent: 'center' },
   total: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 }));

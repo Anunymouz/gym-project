@@ -85,7 +85,7 @@ export default function Checkout() {
     <Screen scroll edges={['top', 'bottom']} style={{ gap: space.lg }}>
       <Header back title="Checkout" />
       <View style={{ gap: space.sm }}>
-        <Text variant="bodyBold">Deliver to</Text>
+        <Text variant="heading">Deliver to</Text>
         {!addresses && <ActivityIndicator color={colors.flare} />}
         {addresses?.map((a) => {
           const on = a.id === addressId;
@@ -109,16 +109,17 @@ export default function Checkout() {
 
       {quote && (
         <View style={styles.summary}>
+          <Text variant="heading">Your order</Text>
           {quote.orders.map((o, i) => (
             <View key={i} style={{ gap: 4 }}>
               {quote.orders.length > 1 && <Text variant="smallBold">{o.seller}</Text>}
               <Row label={`Items (${o.lines})`} value={ghs(o.subtotalPesewas)} />
-              <Row label={`Delivery · ${o.distanceKm} km`} value={ghs(o.deliveryFeePesewas)} icon={<TruckIcon size={16} color={colors.textMuted} />} />
+              <Row label={`Delivery, ${o.distanceKm} km`} value={ghs(o.deliveryFeePesewas)} icon={<TruckIcon size={16} color={colors.textMuted} />} />
             </View>
           ))}
           <View style={styles.divider} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text variant="bodyBold">Total</Text>
+            <Text variant="heading">Total</Text>
             <Text variant="title">{ghs(quote.totalPesewas)}</Text>
           </View>
           {quote.orders.length > 1 && <Text variant="small" muted>{quote.orders.length} sellers, so {quote.orders.length} deliveries. You pay once.</Text>}
@@ -148,11 +149,11 @@ function Row({ label, value, icon }: { label: string; value: string; icon?: Reac
 }
 
 const useStyles = themed((colors) => ({
-  address: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, padding: space.md },
+  address: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, padding: space.md },
   addressOn: { borderColor: colors.flare },
   add: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: space.sm },
-  summary: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.md },
+  summary: { gap: space.md },
   divider: { height: 1, backgroundColor: colors.border },
-  note: { minHeight: 56, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md, fontFamily: fonts.regular, fontSize: 15, color: colors.text, textAlignVertical: 'top' },
+  note: { minHeight: 56, backgroundColor: colors.soft, borderRadius: radii.md, padding: space.md, fontFamily: fonts.regular, fontSize: 15, color: colors.text, textAlignVertical: 'top' },
   secure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
 }));

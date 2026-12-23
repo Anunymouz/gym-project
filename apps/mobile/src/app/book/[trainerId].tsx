@@ -20,6 +20,8 @@ const DAYS = 14;
 const TZ = 'Africa/Accra';
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ });
+const hour = (iso: string) => Number(time(iso).slice(0, 2));
+const PARTS = [{ name: 'Morning', from: 0, until: 12 }, { name: 'Afternoon', from: 12, until: 17 }, { name: 'Evening', from: 17, until: 24 }] as const;
 const longDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ });
 
 /** Pick a day and time, then book with a package session or pay. */
@@ -106,8 +108,8 @@ export default function Book() {
         <View style={styles.trainer}>
           <Image source={t.photoUrl ? { uri: t.photoUrl } : undefined} style={styles.avatar} contentFit="cover" />
           <View style={{ flex: 1 }}>
-            <Text variant="bodyBold">{t.name}</Text>
-            <Text variant="small" muted>{t.sessionDurationMin} min · {t.gym.name}</Text>
+            <Text variant="heading">{t.name}</Text>
+            <Text variant="small" muted>{t.sessionDurationMin} min at {t.gym.name}</Text>
           </View>
         </View>
       )}
@@ -119,7 +121,7 @@ export default function Book() {
           const empty = d ? d.slots.length === 0 : false;
           return (
             <Pressable key={d?.date ?? i} disabled={!d} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={date ? `${date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}, ${d!.slots.length} times` : 'Loading'} onPress={() => { setDay(i); setSlot(null); }} style={[styles.day, on && styles.dayOn, empty && !on && { opacity: 0.45 }]}>
-              <Text variant="smallBold" style={on ? { color: colors.onDarkMuted } : { color: colors.textMuted }}>{date ? (i === 0 ? 'Today' : date.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })) : ' '}</Text>
+              <Text variant="smallBold" style={{ color: on ? colors.onInk : colors.textMuted }}>{date ? (i === 0 ? 'Today' : date.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })) : ' '}</Text>
               <Text style={[styles.dayNum, on && { color: colors.onInk }]}>{date ? date.getUTCDate() : '·'}</Text>
             </Pressable>
           );
@@ -132,16 +134,24 @@ export default function Book() {
         ) : current && current.slots.length === 0 ? (
           <Text muted style={{ textAlign: 'center', marginTop: space.lg }}>No free times this day. Try another day.</Text>
         ) : (
-          <View style={styles.slots}>
-            {current?.slots.map((s) => {
-              const on = slot?.startsAt === s.startsAt;
-              return (
-                <Pressable key={s.startsAt} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setSlot(s); void Haptics.selectionAsync(); }} style={[styles.slot, on && styles.slotOn]}>
-                  <Text variant="bodyBold" style={on ? { color: colors.text } : undefined}>{time(s.startsAt)}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          PARTS.map(({ name, until, from }) => {
+            const slots = current?.slots.filter((s) => hour(s.startsAt) >= from && hour(s.startsAt) < until) ?? [];
+            return slots.length > 0 && (
+              <View key={name} style={{ gap: space.sm }}>
+                <Text variant="heading">{name}</Text>
+                <View style={styles.slots}>
+                  {slots.map((s) => {
+                    const on = slot?.startsAt === s.startsAt;
+                    return (
+                      <Pressable key={s.startsAt} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setSlot(s); void Haptics.selectionAsync(); }} style={[styles.slot, on && styles.slotOn]}>
+                        <Text variant="bodyBold" style={on && { color: colors.onFlare }}>{time(s.startsAt)}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            );
+          })
         )}
 
         {slot && t && (
@@ -189,13 +199,13 @@ function Choice({ on, onPress, icon, title, detail }: { on: boolean; onPress: ()
 
 const useStyles = themed((colors) => ({
   trainer: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.soft },
-  day: { width: 58, height: 72, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  dayOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  dayNum: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, color: colors.text },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.soft },
+  day: { width: 58, height: 76, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  dayOn: { backgroundColor: colors.ink },
+  dayNum: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 32, color: colors.text },
   slots: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  slot: { width: '23%', flexGrow: 1, maxWidth: '24%', height: 46, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  slotOn: { backgroundColor: colors.flare, borderColor: colors.flare },
+  slot: { width: '23%', flexGrow: 1, maxWidth: '23.5%', height: 48, borderRadius: radii.md, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
+  slotOn: { backgroundColor: colors.flare },
   choice: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, padding: space.md },
   choiceOn: { borderColor: colors.ink },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.border },

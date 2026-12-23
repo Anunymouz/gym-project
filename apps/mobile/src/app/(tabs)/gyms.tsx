@@ -1,21 +1,22 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import { FlatList, Pressable, RefreshControl, TextInput, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { formatGhs, pesewas } from '@bgym/shared';
 import { Header, IconButton } from '@/components/header';
-import { MagnifyingGlassIcon, MapPinIcon, ShoppingBagIcon, WifiSlashIcon } from '@/components/icons';
+import { MapPinIcon, ShoppingBagIcon, WifiSlashIcon } from '@/components/icons';
 import { GymCover } from '@/components/gym-cover';
 import { Skeleton } from '@/components/motion/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { RatingBadge, ratingLabel } from '@/components/reviews/stars';
+import { SearchBox } from '@/components/ui/search-box';
 import { Text } from '@/components/ui/text';
 import { fetchNearbyGyms, type NearbyGym } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { fonts, radii, space, themed, useColors } from '@/theme';
+import { space, themed, useColors } from '@/theme';
 
 type State = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'loaded'; gyms: NearbyGym[] };
 
@@ -54,20 +55,7 @@ export default function Gyms() {
   const header = (
     <View style={{ gap: space.md, paddingBottom: space.md }}>
       <Header title="Gyms" right={<IconButton label="BGYM Store" onPress={() => router.push('/store')}><ShoppingBagIcon size={25} color={colors.text} /></IconButton>} />
-      <View style={styles.search}>
-        <MagnifyingGlassIcon size={20} color={colors.textMuted} />
-        <TextInput
-          accessibilityLabel="Search gyms or areas"
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search gyms or areas"
-          placeholderTextColor={colors.textMuted}
-          autoCorrect={false}
-          returnKeyType="search"
-          clearButtonMode="while-editing"
-          style={styles.input}
-        />
-      </View>
+      <SearchBox label="Search gyms or areas" value={search} onChangeText={setSearch} />
       <Pressable accessibilityRole="button" accessibilityLabel={`Near ${area?.label}, within ${area?.radiusKm} kilometres. Change`} hitSlop={8} onPress={() => router.push({ pathname: '/onboarding/location', params: { edit: '1' } })} style={styles.areaRow}>
         <MapPinIcon size={19} color={colors.flare} weight="fill" />
         <Text variant="bodyBold" numberOfLines={1} style={{ flexShrink: 1 }}>{area?.label}</Text>
@@ -148,8 +136,6 @@ function GymCard({ gym }: { gym: NearbyGym }) {
 const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   pad: { paddingHorizontal: space.lg, paddingTop: space.sm },
-  search: { height: 48, borderRadius: radii.md, backgroundColor: colors.soft, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
-  input: { flex: 1, height: '100%', fontFamily: fonts.regular, fontSize: 16, color: colors.text },
   areaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bleed: { marginHorizontal: -space.lg },
   nameRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: space.md },

@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, TextInput, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { PersonListItem, SuggestedPerson } from '@bgym/shared';
 import { PersonRow } from '@/components/feed/person-row';
 import { Header } from '@/components/header';
-import { MagnifyingGlassIcon, UsersThreeIcon, WifiSlashIcon, XIcon } from '@/components/icons';
+import { MagnifyingGlassIcon, UsersThreeIcon, WifiSlashIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { SearchBox } from '@/components/ui/search-box';
 import { Text } from '@/components/ui/text';
 import { peopleApi } from '@/lib/api';
 import { followState, followStore } from '@/lib/follows';
-import { fonts, radii, space, themed, useColors } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 const MIN_LETTERS = 2;
 type People = (PersonListItem & Partial<SuggestedPerson>)[];
@@ -78,11 +79,7 @@ export default function FindPeople() {
     <SafeAreaView edges={['top']} style={styles.safe}>
       <View style={styles.head}>
         <Header title="Find people" back />
-        <View style={styles.search}>
-          <MagnifyingGlassIcon size={20} color={colors.textMuted} />
-          <TextInput value={query} onChangeText={type} placeholder="Search by name" placeholderTextColor={colors.textMuted} style={styles.input} maxLength={60} autoCapitalize="words" autoCorrect={false} returnKeyType="search" accessibilityLabel="Search people by name" />
-          {query.length > 0 && <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => type('')} hitSlop={8}><XIcon size={16} color={colors.textMuted} /></Pressable>}
-        </View>
+        <SearchBox label="Search people" placeholder="Search by name" value={query} onChangeText={type} maxLength={60} autoCapitalize="words" />
       </View>
       <FlatList
         data={people ?? []}
@@ -112,6 +109,4 @@ const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   head: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
   list: { padding: space.lg, gap: space.sm },
-  search: { height: 46, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
-  input: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.text, height: 44 },
 }));

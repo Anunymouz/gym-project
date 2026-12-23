@@ -16,7 +16,7 @@ import { Text } from '@/components/ui/text';
 import { feedApi, fetchGym, trainersApi } from '@/lib/api';
 import { ReviewsSection } from '@/components/reviews/reviews-section';
 import { RatingBadge, ratingLabel } from '@/components/reviews/stars';
-import { TrainerCard } from '@/components/trainers/trainer-card';
+import { TrainerRow } from '@/components/trainers/trainer-card';
 import { fonts, radii, space, themed, useColors } from '@/theme';
 
 type Tab = 'Plans' | 'Info' | 'Feed' | 'Trainers' | 'Reviews';
@@ -275,5 +275,5 @@ function GymTrainers({ slug }: { slug: string }) {
   }, [slug]);
   if (!trainers) return <View style={{ gap: space.md }}>{[0, 1].map((i) => <Skeleton key={i} height={130} radius={radii.lg} />)}</View>;
   if (trainers.length === 0) return <EmptyState icon={<UsersThreeIcon size={28} color={colors.flare} weight="duotone" />} title="No trainers yet" body="This gym hasn’t added personal trainers to BGYM yet." />;
-  return <View style={{ gap: space.md }}>{trainers.map((t) => <TrainerCard key={t.id} trainer={t} />)}</View>;
+  return <View style={{ gap: space.lg }}>{trainers.map((t) => <TrainerRow key={t.id} trainer={t} showGym={false} />)}</View>;
 }
