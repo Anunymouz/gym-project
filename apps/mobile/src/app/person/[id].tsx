@@ -98,7 +98,7 @@ export default function PersonScreen() {
           {person.mine ? (
             <Button title="Edit profile" variant="secondary" onPress={() => router.push('/profile')} />
           ) : (
-            <FollowButton large person={person} initial={person.followedByMe} onChange={(followers) => setPerson((p) => p && { ...p, followers })} />
+            <FollowButton large back={person.followsMe} person={person} initial={person.followedByMe} onChange={(followers) => setPerson((p) => p && { ...p, followers })} />
           )}
         </View>
       )}

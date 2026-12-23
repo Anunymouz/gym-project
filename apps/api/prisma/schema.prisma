@@ -234,6 +234,8 @@ model User {
   lastLoginAt DateTime?  @db.Timestamptz(3)
   /// When they agreed to the community rules (needed before their first post, story or comment).
   communityAcceptedAt DateTime? @db.Timestamptz(3)
+  /// When they last opened Activity: newer followers count as new.
+  activitySeenAt      DateTime? @db.Timestamptz(3)
   createdAt   DateTime   @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
 
@@ -259,6 +261,8 @@ model User {
   blockedBy            UserBlock[]           @relation("Blocked")
   following            Follow[]              @relation("Follower")
   followers            Follow[]              @relation("Followed")
+  followAlertsSent     FollowAlert[]         @relation("FollowAlertFrom")
+  followAlerts         FollowAlert[]         @relation("FollowAlertTo")
   bookings             Booking[]
   packages             PackagePurchase[]
   workoutSessions      WorkoutSession[]
@@ -695,6 +699,19 @@ model Follow {
   @@index([followerId, createdAt(sort: Desc)])
   @@index([followedId, createdAt(sort: Desc)])
   @@map("follows")
+}
+
+/// The last "started following you" phone alert for a pair, kept after unfollowing so
+/// following again and again doesn't alert each time.
+model FollowAlert {
+  followerId String   @db.Uuid
+  followedId String   @db.Uuid
+  sentAt     DateTime @default(now()) @db.Timestamptz(3)
+  follower   User     @relation("FollowAlertFrom", fields: [followerId], references: [id], onDelete: Cascade)
+  followed   User     @relation("FollowAlertTo", fields: [followedId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followedId])
+  @@map("follow_alerts")
 }
 
 // ───────────────────────────── Trainers ─────────────────────────────

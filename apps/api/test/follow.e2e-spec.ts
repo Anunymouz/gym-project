@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { TokenService } from '../src/auth/token.service.js';
+import { PushService } from '../src/notifications/push.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup-app.js';
 
@@ -42,6 +43,7 @@ describe('Following people and their profiles (e2e)', () => {
   });
 
   afterAll(async () => {
+    await new Promise((r) => setTimeout(r, 200)); // let fire-and-forget pushes finish
     await prisma.post.deleteMany({ where: { authorUserId: { in: users } } });
     await prisma.membership.deleteMany({ where: { userId: { in: users } } });
     await prisma.session.deleteMany({ where: { userId: { in: users } } });
@@ -86,6 +88,50 @@ describe('Following people and their profiles (e2e)', () => {
 
     await prisma.user.update({ where: { id: ama.id }, data: { status: 'suspended' } });
     await http().get(`/v1/people/${ama.id}`).set(reader.auth).expect(404);
+  });
+
+  it('tells people about new followers: once per person on the phone, and in the app until seen', async () => {
+    const [ama, kofi, esi] = [await member('alerted'), await member('newfan'), await member('newfan2')];
+    const push = app.get(PushService);
+    const alerts = async () => {
+      await new Promise((r) => setTimeout(r, 150)); // sent after the response
+      return push.outbox.filter((m) => m.userId === ama.id).map((m) => m.message);
+    };
+    const unread = async () => (await http().get('/v1/me/activity/unread').set(ama.auth).expect(200)).body.count;
+    const activity = async () => (await http().get('/v1/me/activity').set(ama.auth).expect(200)).body;
+    await http().put('/v1/me/devices').set(ama.auth).send({ token: `ExponentPushToken[${run}xxxxxxxxxx]`, platform: 'ios' }).expect(204);
+    expect(await unread()).toBe(0);
+    expect(await activity()).toEqual({ items: [], nextCursor: null });
+
+    await follow(kofi, ama.id).expect(200);
+    expect(await alerts()).toEqual([expect.objectContaining({ title: 'New follower', body: 'newfan Tester started following you.', data: { url: '/activity' } })]);
+    // Again, or unfollowing and following again: no second alert.
+    await follow(kofi, ama.id).expect(200);
+    await http().delete(`/v1/me/following/${ama.id}`).set(kofi.auth).expect(200);
+    expect(await unread()).toBe(0);
+    await follow(kofi, ama.id).expect(200);
+    expect(await alerts()).toHaveLength(1);
+    expect(await unread()).toBe(1);
+    // A follow long after the last alert is news again.
+    await http().delete(`/v1/me/following/${ama.id}`).set(kofi.auth).expect(200);
+    await prisma.followAlert.updateMany({ where: { followerId: kofi.id }, data: { sentAt: new Date(Date.now() - 31 * DAY) } });
+    await follow(kofi, ama.id).expect(200);
+    expect(await alerts()).toHaveLength(2);
+
+    // In the app: new until seen, with who you follow back.
+    await follow(ama, kofi.id).expect(200);
+    expect(await activity()).toEqual({ items: [{ type: 'follow', person: { id: kofi.id, name: 'newfan Tester', avatarUrl: null, followedByMe: true, mine: false }, at: expect.any(String), isNew: true }], nextCursor: null });
+    await http().post('/v1/me/activity/seen').set(ama.auth).expect(204);
+    expect(await unread()).toBe(0);
+    expect((await activity()).items[0].isNew).toBe(false);
+
+    // Turned off: nothing on the phone, still in the app.
+    await http().patch('/v1/me/notifications').set(ama.auth).send({ topic: 'followers', channel: 'push', enabled: false }).expect(200);
+    await follow(esi, ama.id).expect(200);
+    expect(await alerts()).toHaveLength(2);
+    expect(await unread()).toBe(1);
+    expect((await activity()).items.map((i: { person: { id: string }; isNew: boolean }) => [i.person.id, i.isNew])).toEqual([[esi.id, true], [kofi.id, false]]);
+    await http().get('/v1/me/activity').expect(401);
   });
 
   it('marks posts by people you follow, and lists followers and following', async () => {

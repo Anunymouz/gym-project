@@ -28,6 +28,7 @@ import {
   type TrainerCard,
   type TrainerDetail,
   type CommentPage,
+  type ActivityPage,
   type FollowResult,
   type PeoplePage,
   type PersonPosts,
@@ -405,6 +406,12 @@ export const peopleApi = {
     const page = await authed<PeoplePage>(`/v1/people/${id}/${which}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
     return { ...page, people: page.people.map(authorMedia) };
   },
+  activity: async (cursor?: string | null): Promise<ActivityPage> => {
+    const page = await authed<ActivityPage>(`/v1/me/activity${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+    return { ...page, items: page.items.map((i) => ({ ...i, person: authorMedia(i.person) })) };
+  },
+  unread: async () => (await authed<{ count: number }>('/v1/me/activity/unread')).count,
+  markSeen: () => authed<void>('/v1/me/activity/seen', { method: 'POST' }),
   follow: (id: string, on: boolean) => authed<FollowResult>(`/v1/me/following/${id}`, { method: on ? 'PUT' : 'DELETE' }),
 };
 

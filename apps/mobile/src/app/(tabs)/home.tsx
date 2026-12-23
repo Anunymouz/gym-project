@@ -16,7 +16,7 @@ import { useTabBarSpace } from '@/components/tab-bar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
-import { feedApi, storiesApi } from '@/lib/api';
+import { feedApi, peopleApi, storiesApi } from '@/lib/api';
 import { feedEvents } from '@/lib/feed-events';
 import { followStore } from '@/lib/follows';
 import { storyStore } from '@/lib/story-store';
@@ -31,11 +31,13 @@ export default function Home() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const [tray, setTray] = useState<Tray | null>(() => storyStore.get());
+  const [unread, setUnread] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const busy = useRef(false);
 
   const load = useCallback(async () => {
     void storiesApi.tray().then((t) => storyStore.set(t), () => undefined);
+    void peopleApi.unread().then(setUnread, () => undefined);
     try {
       const page = await feedApi.page();
       setNow(Date.now());
@@ -71,6 +73,8 @@ export default function Home() {
       if (!member) void storiesApi.tray().then((t) => storyStore.set(t), () => undefined);
     }, [member]),
   );
+  // New followers show as a dot on the bell; gone after opening Activity.
+  useFocusEffect(useCallback(() => void peopleApi.unread().then(setUnread, () => undefined), []));
   const drop = (post: FeedPost, reason: 'deleted' | 'blocked') =>
     setState((s) =>
       s.status === 'ready'
@@ -114,7 +118,10 @@ export default function Home() {
           <Wordmark height={22} />
         </View>
         {member && <IconButton label="Create a post or story" onPress={() => compose('post')}><PlusIcon size={21} color={colors.text} weight="bold" /></IconButton>}
-        <IconButton label="Notifications" onPress={() => router.push('/notifications')}><BellIcon size={21} color={colors.text} /></IconButton>
+        <IconButton label={unread ? `Activity, ${unread} new` : 'Activity'} onPress={() => router.push('/activity')}>
+          <BellIcon size={21} color={colors.text} />
+          {unread > 0 && <View style={styles.dot} />}
+        </IconButton>
         <IconButton label="BGYM Store" onPress={() => router.push('/store')}><ShoppingBagIcon size={21} color={colors.text} /></IconButton>
       </View>
 
@@ -199,6 +206,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: space.sm },
+  dot: { position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.flare, borderWidth: 2, borderColor: colors.white },
   brand: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   join: { gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
   joinText: { flexDirection: 'row', alignItems: 'center', gap: space.md },

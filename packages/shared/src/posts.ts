@@ -171,6 +171,18 @@ export interface PeoplePage {
   people: PersonListItem[];
   nextCursor: string | null;
 }
+/** Something that happened to you in the community: for now, someone following you. */
+export interface ActivityItem {
+  type: 'follow';
+  person: PersonListItem;
+  at: string;
+  /** Since you last opened Activity. */
+  isNew: boolean;
+}
+export interface ActivityPage {
+  items: ActivityItem[];
+  nextCursor: string | null;
+}
 export interface FollowResult {
   following: boolean;
   /** How many followers the person has now. */

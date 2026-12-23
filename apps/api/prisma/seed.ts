@@ -201,9 +201,9 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
 
   const follows: Array<[by: string, who: string]> = [
     ['Kwesi Appiah', 'Mawuli Adjei'], ['Kwesi Appiah', 'Naa Lamptey'], ['Kwesi Appiah', 'Ama Owusu'], ['Ama Owusu', 'Naa Lamptey'], ['Ama Owusu', 'Kwesi Appiah'],
-    ['Mawuli Adjei', 'Kwesi Appiah'], ['Mawuli Adjei', 'Naa Lamptey'], ['Naa Lamptey', 'Mawuli Adjei'], ['Efua Mensah', 'Mawuli Adjei'],
+    ['Mawuli Adjei', 'Kwesi Appiah'], ['Mawuli Adjei', 'Naa Lamptey'], ['Naa Lamptey', 'Mawuli Adjei'], ['Efua Mensah', 'Mawuli Adjei'], ['Efua Mensah', 'Kwesi Appiah'],
   ];
-  await prisma.follow.createMany({ data: follows.map(([by, who]) => ({ followerId: users.get(by)!, followedId: users.get(who)! })) });
+  await prisma.follow.createMany({ data: follows.map(([by, who], i) => ({ followerId: users.get(by)!, followedId: users.get(who)!, createdAt: new Date(Date.now() - (follows.length - i) * 5 * HOUR) })) });
 
   const stories: Array<[by: string | null, hoursAgo: number, caption: string, photo: string]> = [
     ['Mawuli Adjei', 1, 'Dumbbell day', 'workout-dumbbell.jpg'],

@@ -72,6 +72,7 @@ function App() {
         <Stack.Screen name="membership/[id]" options={{ gestureEnabled: true }} />
         <Stack.Screen name="memberships" />
         <Stack.Screen name="notifications" />
+        <Stack.Screen name="activity" />
         <Stack.Screen name="receipts/index" />
         <Stack.Screen name="receipts/[id]" />
         <Stack.Screen name="post/[id]" />

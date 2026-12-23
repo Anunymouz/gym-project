@@ -18,7 +18,7 @@ const rows: { label: string; detail: string; Icon: ComponentType<IconProps>; hre
   { label: 'My bookings', detail: 'Trainer sessions and packages', Icon: UserCircleIcon, href: '/bookings' },
   { label: 'My orders', detail: 'Store orders and delivery', Icon: ShoppingBagIcon, href: '/orders' },
   { label: 'Payments & receipts', detail: 'Every payment, with a receipt', Icon: ReceiptIcon, href: '/receipts' },
-  { label: 'Notifications', detail: 'Reminders, check-ins and email', Icon: BellIcon, href: '/notifications' },
+  { label: 'Notifications', detail: 'Choose what you hear about', Icon: BellIcon, href: '/notifications' },
   { label: 'Search area', detail: '', Icon: MapPinIcon, href: { pathname: '/onboarding/location', params: { edit: '1' } } },
   { label: 'Blocked people', detail: 'People whose posts you don’t see', Icon: ProhibitIcon, href: '/blocked' },
 ];

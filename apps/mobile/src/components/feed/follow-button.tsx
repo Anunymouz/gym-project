@@ -8,7 +8,7 @@ import { askToJoinGym } from '@/lib/join-gym';
 import { colors, radii } from '@/theme';
 
 /** Follow / Following. Needs a gym; people without one are asked to join. */
-export function FollowButton({ person, initial, large, onChange }: { person: { id: string; name: string }; initial: boolean; large?: boolean; onChange?: (followers: number) => void }) {
+export function FollowButton({ person, initial, large, back, onChange }: { person: { id: string; name: string }; initial: boolean; large?: boolean; /** They follow you: says "Follow back". */ back?: boolean; onChange?: (followers: number) => void }) {
   const following = useFollowing(person.id, initial);
   const [busy, setBusy] = useState(false);
   const toggle = async () => {
@@ -36,7 +36,7 @@ export function FollowButton({ person, initial, large, onChange }: { person: { i
       hitSlop={large ? 0 : 6}
       style={({ pressed }) => [styles.base, large && styles.large, following && styles.on, (pressed || busy) && { opacity: 0.7 }]}
     >
-      <Text variant={large ? 'bodyBold' : 'smallBold'} style={{ color: following ? colors.text : colors.white }}>{following ? 'Following' : 'Follow'}</Text>
+      <Text variant={large ? 'bodyBold' : 'smallBold'} style={{ color: following ? colors.text : colors.white }}>{following ? 'Following' : back ? 'Follow back' : 'Follow'}</Text>
     </Pressable>
   );
 }
