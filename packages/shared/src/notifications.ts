@@ -36,7 +36,7 @@ export const NOTIFICATION_TOPICS = {
   },
   likes: {
     label: 'Likes',
-    description: 'When people like your posts. At most once an hour for each post.',
+    description: 'When people like your posts or comments. At most once an hour for each one.',
     defaults: { push: true },
   },
   comments: {

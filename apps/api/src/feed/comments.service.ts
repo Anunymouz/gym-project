@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { COMMENTS_PAGE_SIZE, REPLIES_SHOWN, type CommentInput, type CommentPage, type PostComment, type ReplyPage, type ReportInput } from '@bgym/shared';
+import { COMMENTS_PAGE_SIZE, REPLIES_SHOWN, type CommentInput, type CommentPage, type LikeResult, type PostComment, type ReplyPage, type ReportInput } from '@bgym/shared';
 import { AuditService } from '../audit/audit.service.js';
 import { StorageService } from '../media/storage.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -9,9 +9,11 @@ import { decodeCursor, encodeCursor } from './cursor.js';
 import { PostAlertsService } from './post-alerts.service.js';
 import { fileReport, PostsService } from './posts.service.js';
 
-const commentSelect = { id: true, body: true, createdAt: true, userId: true, parentId: true, replyToUserId: true, parent: { select: { userId: true } }, replyTo: { select: { name: true } }, user: { select: { id: true, name: true, avatarThumbKey: true } } } as const;
+const commentSelect = (viewerId: string) => ({ id: true, body: true, createdAt: true, userId: true, parentId: true, replyToUserId: true, parent: { select: { userId: true } }, replyTo: { select: { name: true } }, user: { select: { id: true, name: true, avatarThumbKey: true } },
+  likeCount: true, likes: { where: { userId: viewerId }, select: { userId: true } },
+}) satisfies Prisma.PostCommentSelect;
 const GONE = 'This comment is no longer there.';
-type CommentRow = Prisma.PostCommentGetPayload<{ select: typeof commentSelect }>;
+type CommentRow = Prisma.PostCommentGetPayload<{ select: ReturnType<typeof commentSelect> }>;
 
 /**
  * Comments on posts. Anyone who can see a post can read its comments; people who belong
@@ -45,8 +47,8 @@ export class CommentsService {
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: COMMENTS_PAGE_SIZE + 1,
       select: {
-        ...commentSelect,
-        replies: { where: shown, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: REPLIES_SHOWN, select: commentSelect },
+        ...commentSelect(viewer.userId),
+        replies: { where: shown, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: REPLIES_SHOWN, select: commentSelect(viewer.userId) },
         _count: { select: { replies: { where: shown } } },
       },
     });
@@ -79,7 +81,7 @@ export class CommentsService {
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: COMMENTS_PAGE_SIZE + 1,
-      select: commentSelect,
+      select: commentSelect(viewer.userId),
     });
     const page = rows.slice(0, COMMENTS_PAGE_SIZE);
     return { replies: page.map((r) => this.toComment(r, audience, post)), nextCursor: rows.length > COMMENTS_PAGE_SIZE ? encodeCursor(page.at(-1)!) : null };
@@ -95,7 +97,7 @@ export class CommentsService {
     const comment = await this.prisma.$transaction(async (tx) => {
       // Holds the thread until this is saved, so a reply can't slip in as its comment is deleted.
       if (parentId && !(await tx.postComment.updateMany({ where: { id: parentId, status: 'published' }, data: { status: 'published' } })).count) throw new NotFoundException(GONE);
-      const created = await tx.postComment.create({ data: { postId, userId: viewer.userId, body, parentId, replyToUserId: answered?.userId }, select: commentSelect });
+      const created = await tx.postComment.create({ data: { postId, userId: viewer.userId, body, parentId, replyToUserId: answered?.userId }, select: commentSelect(viewer.userId) });
       await tx.post.update({ where: { id: postId }, data: { commentCount: { increment: 1 } } });
       return created;
     });
@@ -120,6 +122,23 @@ export class CommentsService {
       await this.audit.record({ action: 'comment.removed', actorId: viewer.userId, targetType: 'comment', targetId: commentId, metadata: { gymId: comment.post.gymId } });
     }
     return { commentCount };
+  }
+
+  /** Same rules as liking a post. Counts stay exact under double taps. */
+  async like(viewer: Viewer, commentId: string, on: boolean): Promise<LikeResult> {
+    const comment = await this.prisma.postComment.findFirst({ where: { id: commentId, status: 'published' }, select: { id: true, postId: true, userId: true, body: true } });
+    if (!comment) throw new NotFoundException('Comment not found');
+    const { audience } = await this.posts.visible(viewer, comment.postId);
+    if (audience.hidden.has(comment.userId)) throw new NotFoundException('Comment not found');
+    this.access.requireCanInteract(audience);
+    const pair = { commentId, userId: viewer.userId };
+    const { changed, likeCount } = await this.prisma.$transaction(async (tx) => {
+      const { count } = on ? await tx.commentLike.createMany({ data: [pair], skipDuplicates: true }) : await tx.commentLike.deleteMany({ where: pair });
+      const after = await tx.postComment.update({ where: { id: commentId }, data: { likeCount: { increment: on ? count : -count } }, select: { likeCount: true } });
+      return { changed: count > 0, likeCount: after.likeCount };
+    });
+    if (on && changed) this.alerts.likedComment(comment, viewer.userId);
+    return { likeCount, likedByMe: on };
   }
 
   async report(viewer: Viewer, commentId: string, input: ReportInput): Promise<void> {
@@ -148,6 +167,8 @@ export class CommentsService {
       parentId: c.parentId,
       // Only when it isn't clear from the thread, and never someone blocked.
       replyTo: c.replyToUserId && c.replyToUserId !== c.parent?.userId && !a.hidden.has(c.replyToUserId) ? (c.replyTo?.name ?? 'BGYM member') : null,
+      likeCount: c.likeCount,
+      likedByMe: c.likes.length > 0,
     };
   }
 }

@@ -38,6 +38,7 @@ import {
   type FeedChoice,
   type FeedPage,
   type FeedPost,
+  type LikeResult,
   type PostComment,
   type ReplyPage,
   type ReportInput,
@@ -360,6 +361,7 @@ export const postsApi = {
     return commentMedia(await authed<PostComment>(`/v1/posts/${id}/comments`, { method: 'POST', body: JSON.stringify(input) }));
   },
   removeComment: (commentId: string) => authed<{ commentCount: number }>(`/v1/comments/${commentId}`, { method: 'DELETE' }),
+  likeComment: (commentId: string, on: boolean) => authed<LikeResult>(`/v1/comments/${commentId}/like`, { method: on ? 'PUT' : 'DELETE' }),
   reportComment: (commentId: string, input: ReportInput) => authed<void>(`/v1/comments/${commentId}/report`, { method: 'POST', body: JSON.stringify(input) }),
 };
 

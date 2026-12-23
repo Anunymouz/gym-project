@@ -258,6 +258,7 @@ model User {
   stories              Story[]
   storyViews           StoryView[]
   storyLikes           StoryLike[]
+  commentLikes         CommentLike[]
   videoUploads         VideoUpload[]
   blocking             UserBlock[]           @relation("Blocker")
   blockedBy            UserBlock[]           @relation("Blocked")
@@ -594,18 +595,34 @@ model PostComment {
   /// A reply: the top comment it's under (replies are one level deep), and who it answers.
   parentId      String?   @db.Uuid
   replyToUserId String?   @db.Uuid
+  likeCount     Int       @default(0)
+  /// When the writer's phone was last told about likes (at most hourly).
+  likesAlertedAt DateTime? @db.Timestamptz(3)
   status    ContentStatus @default(published)
   createdAt DateTime      @default(now()) @db.Timestamptz(3)
   post      Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
   user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   parent    PostComment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
   replies   PostComment[] @relation("Replies")
+  likes     CommentLike[]
   replyTo   User?         @relation("RepliesTo", fields: [replyToUserId], references: [id], onDelete: SetNull)
 
   @@index([postId, status, createdAt])
   @@index([parentId, status, createdAt])
   @@index([replyToUserId, createdAt(sort: Desc)])
+  @@index([userId])
   @@map("post_comments")
+}
+
+model CommentLike {
+  commentId String      @db.Uuid
+  userId    String      @db.Uuid
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  comment   PostComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([commentId, userId])
+  @@map("comment_likes")
 }
 
 /// A video someone is uploading. Development: the API stores and converts it (ffmpeg);

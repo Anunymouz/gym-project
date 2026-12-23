@@ -69,6 +69,12 @@ export interface PostComment {
   parentId: string | null;
   /** In a reply to another reply: the name of the person it answers. */
   replyTo: string | null;
+  likeCount: number;
+  likedByMe: boolean;
+}
+export interface LikeResult {
+  likeCount: number;
+  likedByMe: boolean;
 }
 /** A top comment with its first replies, oldest first. */
 export interface CommentThread extends PostComment {
@@ -212,6 +218,8 @@ export type ActivityItem = {
   | { type: 'comment'; text: string; post: PostPreview }
   /** Someone answered your comment, on anyone's post. */
   | { type: 'reply'; text: string; post: PostPreview }
+  /** Your comment (`text`), on anyone's post, with how many more people like it. */
+  | { type: 'comment_like'; others: number; text: string; post: PostPreview }
 );
 export interface PostPreview {
   id: string;
