@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { membershipsApi } from '@/lib/api';
-import { radii, space, themed, useColors } from '@/theme';
+import { space, themed, useColors } from '@/theme';
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -88,14 +88,14 @@ function Detail({ label, value, alignRight }: { label: string; value: string; al
   return (
     <View style={{ alignItems: alignRight ? 'flex-end' : 'flex-start' }}>
       <Text variant="small" muted>{label}</Text>
-      <Text variant="bodyBold">{value}</Text>
+      <Text variant="heading">{value}</Text>
     </View>
   );
 }
 
 const useStyles = themed((colors) => ({
   welcome: { alignItems: 'center', gap: space.sm, marginTop: space.lg },
-  card: { backgroundColor: colors.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.lg },
+  card: { gap: space.xl },
   inactive: { alignItems: 'center', gap: space.sm, paddingVertical: space.xl },
-  details: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md },
+  details: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: space.lg },
 }));
