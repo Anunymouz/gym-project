@@ -85,9 +85,9 @@ export function ReviewsSection({ type, id, onRating }: { type: ReviewTargetType;
     : [];
 
   return (
-    <View style={{ gap: space.md }}>
+    <View style={{ gap: space.lg }}>
       {rating ? (
-        <View style={[styles.card, styles.summary]}>
+        <View style={styles.summary}>
           <View style={{ alignItems: 'center', gap: 4 }}>
             <Text style={styles.average}>{rating.average.toFixed(1)}</Text>
             <Stars value={rating.average} />
@@ -116,7 +116,7 @@ export function ReviewsSection({ type, id, onRating }: { type: ReviewTargetType;
       )}
 
       {page.reviews.map((r) => (
-        <View key={r.id} style={styles.card}>
+        <View key={r.id} style={styles.review}>
           <View style={styles.head}>
             <Avatar author={{ kind: 'member', ...r.author }} gym={NOBODY} size={38} />
             <View style={{ flex: 1, gap: 2 }}>
@@ -150,9 +150,9 @@ export function ReviewsSection({ type, id, onRating }: { type: ReviewTargetType;
 }
 
 const useStyles = themed((colors) => ({
-  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
+  review: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.lg, gap: space.sm },
   summary: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
-  average: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 44 },
+  average: { fontFamily: fonts.heading, fontSize: 52, lineHeight: 56 },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   track: { flex: 1, height: 7, borderRadius: 4, backgroundColor: colors.soft, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 4, backgroundColor: colors.star },

@@ -1,7 +1,6 @@
-import { useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { FlatList, Modal, Pressable, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassButton } from '@/components/glass-button';
 import { GymCover } from '@/components/gym-cover';
@@ -13,12 +12,12 @@ import { space, themed, useColors } from '@/theme';
  * The gym's photos at the top of its page: swipe through them, tap for full screen. Falls
  * back to the cover (or the branded placeholder) when the gym has no photos yet.
  */
-export function GymGallery({ photos, coverUrl, height, name }: { photos: string[]; coverUrl: string | null; height: number; name: string }) {
+export function GymGallery({ photos, coverUrl, height, name, children }: { photos: string[]; coverUrl: string | null; height: number; name: string; /** Goes over the photos, under the dots. */ children?: ReactNode }) {
   const styles = useStyles();
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
   const [viewer, setViewer] = useState<number | null>(null);
-  if (photos.length === 0) return <GymCover uri={coverUrl} height={height} name={name} />;
+  if (photos.length === 0) return <View><GymCover uri={coverUrl} height={height} name={name} />{children}</View>;
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width));
 
@@ -37,7 +36,7 @@ export function GymGallery({ photos, coverUrl, height, name }: { photos: string[
           </Pressable>
         )}
       />
-      <LinearGradient pointerEvents="none" colors={['transparent', 'rgba(0,0,0,0.5)']} style={[StyleSheet.absoluteFill, { top: height * 0.55 }]} />
+      {children}
       {photos.length > 1 && (
         <View pointerEvents="none" style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {photos.map((uri, i) => (
@@ -86,7 +85,7 @@ function Viewer({ photos, start, onClose, name }: { photos: string[]; start: num
 }
 
 const useStyles = themed((colors) => ({
-  dots: { position: 'absolute', bottom: 46, alignSelf: 'center', flexDirection: 'row', gap: 6 },
+  dots: { position: 'absolute', bottom: 14, alignSelf: 'center', flexDirection: 'row', gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.5)' },
   dotActive: { width: 18, backgroundColor: colors.white },
   viewer: { flex: 1, backgroundColor: '#000' },
