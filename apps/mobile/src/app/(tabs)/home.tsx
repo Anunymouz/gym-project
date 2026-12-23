@@ -3,18 +3,19 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-nat
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { FeedPost, StoryTray as Tray } from '@bgym/shared';
+import type { FeedChoice, FeedPost, StoryTray as Tray } from '@bgym/shared';
 import { Mark } from '@/components/brand/mark';
 import { Wordmark } from '@/components/brand/wordmark';
 import { PostCard } from '@/components/feed/post-card';
 import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
 import { StoryTray } from '@/components/feed/story-tray';
 import { IconButton } from '@/components/header';
-import { BellIcon, NewspaperIcon, PlusIcon, ShoppingBagIcon, WifiSlashIcon } from '@/components/icons';
+import { BellIcon, NewspaperIcon, PlusIcon, ShoppingBagIcon, UsersThreeIcon, WifiSlashIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Segment } from '@/components/ui/segment';
 import { Text } from '@/components/ui/text';
 import { feedApi, peopleApi, storiesApi } from '@/lib/api';
 import { feedEvents } from '@/lib/feed-events';
@@ -22,11 +23,14 @@ import { followStore } from '@/lib/follows';
 import { storyStore } from '@/lib/story-store';
 import { colors, radii, space } from '@/theme';
 
-type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; posts: FeedPost[]; cursor: string | null; gyms: number };
+type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; posts: FeedPost[]; cursor: string | null };
+const FEED_TABS = [{ value: 'everyone', label: 'For you' }, { value: 'following', label: 'Following' }] as const;
 
 export default function Home() {
   const tabSpace = useTabBarSpace();
   const [state, setState] = useState<State>({ status: 'loading' });
+  const [show, setShow] = useState<FeedChoice>('everyone');
+  const [gyms, setGyms] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
@@ -34,18 +38,23 @@ export default function Home() {
   const [unread, setUnread] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const busy = useRef(false);
+  const latest = useRef(0); // an answer for the feed you switched away from is dropped
 
   const load = useCallback(async () => {
+    const request = ++latest.current;
     void storiesApi.tray().then((t) => storyStore.set(t), () => undefined);
     void peopleApi.unread().then(setUnread, () => undefined);
     try {
-      const page = await feedApi.page();
+      const page = await feedApi.page(show);
+      if (request !== latest.current) return;
       setNow(Date.now());
-      setState({ status: 'ready', posts: page.posts, cursor: page.nextCursor, gyms: page.gyms });
+      setGyms(page.gyms);
+      setState({ status: 'ready', posts: page.posts, cursor: page.nextCursor });
     } catch (e) {
+      if (request !== latest.current) return;
       setState((s) => (s.status === 'ready' ? s : { status: 'error', message: e instanceof Error ? e.message : 'Couldn’t load your feed.' }));
     }
-  }, []);
+  }, [show]);
 
   useEffect(() => {
     void load();
@@ -60,13 +69,16 @@ export default function Home() {
       }),
     [],
   );
-  // Following someone brings their stories in; blocking takes their posts away.
-  useEffect(() => followStore.subscribe(() => void storiesApi.tray().then((t) => storyStore.set(t), () => undefined)), []);
+  // Following someone brings their stories in (and their posts to Following); blocking takes their posts away.
+  useEffect(
+    () => followStore.subscribe(() => void (show === 'following' ? load() : storiesApi.tray().then((t) => storyStore.set(t), () => undefined))),
+    [show, load],
+  );
   useEffect(
     () => feedEvents.onBlocked((id) => setState((s) => (s.status === 'ready' ? { ...s, posts: s.posts.filter((p) => !(p.author.kind === 'member' && p.author.id === id)) } : s))),
     [],
   );
-  const member = (state.status === 'ready' && state.gyms > 0) || !!tray?.postableGyms.length;
+  const member = !!gyms || !!tray?.postableGyms.length;
   // Back on Home after joining a gym: posting opens up without pulling to refresh.
   useFocusEffect(
     useCallback(() => {
@@ -92,9 +104,11 @@ export default function Home() {
   const loadMore = async () => {
     if (state.status !== 'ready' || !state.cursor || busy.current) return;
     busy.current = true;
+    const request = latest.current;
     setLoadingMore(true);
     try {
-      const page = await feedApi.page(state.cursor);
+      const page = await feedApi.page(show, state.cursor);
+      if (request !== latest.current) return;
       setState((s) => {
         if (s.status !== 'ready') return s;
         const seen = new Set(s.posts.map((p) => p.id));
@@ -106,6 +120,11 @@ export default function Home() {
       busy.current = false;
       setLoadingMore(false);
     }
+  };
+
+  const switchTo = (next: FeedChoice) => {
+    setState({ status: 'loading' });
+    setShow(next);
   };
 
   const ready = state.status === 'ready' ? state : null;
@@ -127,6 +146,8 @@ export default function Home() {
 
       {tray && <StoryTray tray={tray} onCreate={() => compose('story')} />}
 
+      <Segment options={FEED_TABS} value={show} onChange={switchTo} />
+
       {state.status === 'loading' && [0, 1].map((i) => <Skeleton key={i} height={320} radius={radii.lg} />)}
 
       {state.status === 'error' && (
@@ -138,7 +159,7 @@ export default function Home() {
         />
       )}
 
-      {ready && !member && (
+      {ready && show === 'everyone' && !member && (
         <View style={styles.join}>
           <View style={styles.joinText}>
             <Image source={require('@/assets/images/photos/feed.jpg')} style={styles.joinPhoto} contentFit="cover" />
@@ -151,7 +172,16 @@ export default function Home() {
         </View>
       )}
 
-      {ready && ready.posts.length === 0 && (
+      {ready && show === 'following' && ready.posts.length === 0 && (
+        <EmptyState
+          icon={<UsersThreeIcon size={28} color={colors.flare} weight="duotone" />}
+          title="Nothing here yet"
+          body="Follow people to see their posts here, along with posts from your gyms."
+          action={<Button title="Find people to follow" onPress={() => switchTo('everyone')} />}
+        />
+      )}
+
+      {ready && show === 'everyone' && ready.posts.length === 0 && (
         <EmptyState
           icon={<NewspaperIcon size={28} color={colors.flare} weight="duotone" />}
           title="No posts yet"

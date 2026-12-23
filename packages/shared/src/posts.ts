@@ -196,6 +196,10 @@ export interface BlockedUser {
   blockedAt: string;
 }
 
+/** Home's two feeds: everyone on BGYM, or people you follow, your gyms and your own posts. */
+export const FEEDS = ['everyone', 'following'] as const;
+export type FeedChoice = (typeof FEEDS)[number];
+
 export interface FeedPage {
   posts: FeedPost[];
   /** Pass back as ?cursor= for the next (older) page; null at the end. */

@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { FEED_PAGE_SIZE, MAX_POST_PHOTOS, type FeedPage, type FeedPost, type PersonPosts, type ReportInput, type ReportTarget, type StaffPost } from '@bgym/shared';
+import { FEED_PAGE_SIZE, MAX_POST_PHOTOS, type FeedChoice, type FeedPage, type FeedPost, type PersonPosts, type ReportInput, type ReportTarget, type StaffPost } from '@bgym/shared';
 import { AuditService } from '../audit/audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { processPhoto, type ProcessedPhoto } from '../media/image-processor.js';
@@ -117,9 +117,9 @@ export class PostsService {
     await this.destroy(post.id);
   }
 
-  async feed(viewer: Viewer, cursor?: string): Promise<FeedPage> {
+  async feed(viewer: Viewer, show: FeedChoice, cursor?: string): Promise<FeedPage> {
     const a = await this.access.audience(viewer);
-    const page = await this.page(viewer.userId, { NOT: { authorKind: 'member', authorUserId: { in: [...a.hidden] } } }, cursor);
+    const page = await this.page(viewer.userId, { NOT: { authorKind: 'member', authorUserId: { in: [...a.hidden] } }, ...(show === 'following' && this.access.followingPosts(a)) }, cursor);
     return { ...page, gyms: this.access.communityGyms(a).length };
   }
 
@@ -132,7 +132,7 @@ export class PostsService {
     const after = decodeCursor(cursor);
     const rows = await this.prisma.post.findMany({
       where: {
-        ...where,
+        AND: where, // its own OR must not be replaced by the cursor's
         status: 'published',
         gym: { status: 'active' },
         ...(after && { OR: [{ createdAt: { lt: after.createdAt } }, { createdAt: after.createdAt, id: { lt: after.id } }] }),

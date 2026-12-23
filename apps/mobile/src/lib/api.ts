@@ -33,6 +33,7 @@ import {
   type PeoplePage,
   type PersonPosts,
   type PersonProfile,
+  type FeedChoice,
   type FeedPage,
   type FeedPost,
   type PostComment,
@@ -322,8 +323,8 @@ const withMedia = (p: FeedPost): FeedPost => ({
 });
 
 export const feedApi = {
-  page: async (cursor?: string | null): Promise<FeedPage> => {
-    const page = await authed<FeedPage>(`/v1/feed${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+  page: async (show: FeedChoice, cursor?: string | null): Promise<FeedPage> => {
+    const page = await authed<FeedPage>(`/v1/feed?show=${show}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
     return { ...page, posts: page.posts.map(withMedia) };
   },
   gymPosts: async (slug: string) => (await request<FeedPost[]>(`/v1/gyms/${encodeURIComponent(slug)}/posts`)).map(withMedia),

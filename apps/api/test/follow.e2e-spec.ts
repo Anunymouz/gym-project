@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import type { FeedPage } from '@bgym/shared';
 import { AppModule } from '../src/app.module.js';
 import { TokenService } from '../src/auth/token.service.js';
 import { PushService } from '../src/notifications/push.service.js';
@@ -132,6 +133,43 @@ describe('Following people and their profiles (e2e)', () => {
     expect(await unread()).toBe(1);
     expect((await activity()).items.map((i: { person: { id: string }; isNew: boolean }) => [i.person.id, i.isNew])).toEqual([[esi.id, true], [kofi.id, false]]);
     await http().get('/v1/me/activity').expect(401);
+  });
+
+  it('has a Following feed: people you follow, your gyms and your own posts, page by page', async () => {
+    const [ama, kofi, esi, gymless] = [await member('ffama'), await member('ffkofi'), await member('ffesi'), await user('ffgymless')];
+    const other = await prisma.gym.findUniqueOrThrow({ where: { slug: 'iron-haven-east-legon' } });
+    const at = Date.now() + 60_000; // newest, so other tests' posts don't matter
+    const post = (who: Person, body: string, i: number, kind: 'member' | 'gym' = 'member', gym = gymId) => ({ gymId: gym, authorUserId: who.id, authorKind: kind, body: `${run} ${body}`, createdAt: new Date(at + i) });
+    await prisma.post.createMany({
+      data: [
+        ...Array.from({ length: 22 }, (_, i) => post(kofi, `kofi ${i}`, i)),
+        post(esi, 'esi', 30), // not followed
+        post(ama, 'mine', 31),
+        post(esi, 'my gym', 32, 'gym'),
+        post(esi, 'another gym', 33, 'gym', other.id),
+        post(kofi, 'their other gym', 34, 'gym', other.id), // following someone doesn't bring in posts they write as a gym
+      ],
+    });
+    await follow(ama, kofi.id).expect(200);
+    const all = async (who: Person) => {
+      const bodies: string[] = [];
+      let cursor: string | null = null;
+      do {
+        const { body }: { body: FeedPage } = await http().get('/v1/feed').query({ show: 'following', ...(cursor ? { cursor } : {}) }).set(who.auth).expect(200);
+        bodies.push(...body.posts.map((p) => p.body ?? ''));
+        cursor = body.nextCursor;
+      } while (cursor);
+      return bodies.filter((b) => b.startsWith(run)).map((b) => b.slice(run.length + 1));
+    };
+    expect(await all(ama)).toEqual(['my gym', 'mine', ...Array.from({ length: 22 }, (_, i) => `kofi ${21 - i}`)]);
+    expect(await all(gymless)).toEqual([]);
+    await http().put(`/v1/me/blocks/${kofi.id}`).set(ama.auth).expect(204);
+    expect(await all(ama)).toEqual(['my gym', 'mine']);
+    // Everyone's posts stay the default.
+    const open = (await http().get('/v1/feed').set(ama.auth).expect(200)).body.posts.map((p: { body: string }) => p.body);
+    expect(open).toContain(`${run} esi`);
+    await http().get('/v1/feed').query({ show: 'nonsense' }).set(ama.auth).expect(400);
+    await prisma.post.deleteMany({ where: { body: { startsWith: run } } });
   });
 
   it('marks posts by people you follow, and lists followers and following', async () => {

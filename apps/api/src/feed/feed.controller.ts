@@ -13,6 +13,7 @@ import {
   storyBodySchema,
   type CommentInput,
   type CommentPage,
+  FEEDS,
   type FeedPage,
   type FeedPost,
   type PostComment,
@@ -30,6 +31,7 @@ import { StoriesService } from './stories.service.js';
 const id = z.uuid();
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80);
 const cursorQuery = z.object({ cursor: z.string().max(200).optional() });
+const feedQuery = cursorQuery.extend({ show: z.enum(FEEDS).default('everyone') });
 const optionalId = z.preprocess((v) => (v === '' ? undefined : v), z.uuid().optional());
 
 /** Photos are held in memory, size-capped and re-encoded; at most a few text fields. */
@@ -104,8 +106,8 @@ export class FeedController {
 
   // ── Members: posts ──
   @Get('feed')
-  feed(@CurrentUser() user: AccessClaims, @Query({ schema: cursorQuery }) query: { cursor?: string }): Promise<FeedPage> {
-    return this.posts.feed(user, query.cursor);
+  feed(@CurrentUser() user: AccessClaims, @Query({ schema: feedQuery }) query: z.infer<typeof feedQuery>): Promise<FeedPage> {
+    return this.posts.feed(user, query.show, query.cursor);
   }
 
   /** A member posts from their gym, for everyone on BGYM. Multipart: "gymId", "body", up to 4 "photos" or a "videoId". */

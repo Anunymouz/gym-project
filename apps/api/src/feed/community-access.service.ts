@@ -72,6 +72,17 @@ export class CommunityAccessService {
     return item.authorKind === 'gym' || !a.hidden.has(item.authorUserId);
   }
 
+  /** The Following feed: posts by people they follow, by their gyms, and their own. */
+  followingPosts(a: Audience): Prisma.PostWhereInput {
+    return {
+      OR: [
+        { authorKind: 'member', authorUserId: a.userId },
+        { authorKind: 'gym', gymId: { in: this.communityGyms(a) } },
+        { authorKind: 'member', author: { followers: { some: { followerId: a.userId } } } },
+      ],
+    };
+  }
+
   /** The live stories someone may see: their own, their gyms', and those of the people they follow. */
   storiesFor(a: Audience): Prisma.StoryWhereInput {
     return {

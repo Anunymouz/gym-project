@@ -9,12 +9,14 @@ import { Header } from '@/components/header';
 import { UsersThreeIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Segment } from '@/components/ui/segment';
 import { Text } from '@/components/ui/text';
 import { peopleApi } from '@/lib/api';
 import { openPerson } from '@/lib/follows';
 import { colors, radii, space } from '@/theme';
 
 type Show = 'followers' | 'following';
+const TABS = [{ value: 'followers', label: 'Followers' }, { value: 'following', label: 'Following' }] as const;
 
 /** Who follows someone, and who they follow. */
 export default function Follows() {
@@ -24,13 +26,7 @@ export default function Follows() {
     <SafeAreaView edges={['top']} style={styles.safe}>
       <View style={styles.head}>
         <Header title={show === 'followers' ? 'Followers' : 'Following'} back />
-        <View style={styles.segment} accessibilityRole="tablist">
-          {(['followers', 'following'] as const).map((s) => (
-            <Pressable key={s} accessibilityRole="tab" accessibilityState={{ selected: show === s }} onPress={() => setShow(s)} style={[styles.segmentItem, show === s && styles.segmentOn]}>
-              <Text variant="smallBold" style={show === s ? { color: colors.white } : undefined}>{s === 'followers' ? 'Followers' : 'Following'}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Segment options={TABS} value={show} onChange={setShow} />
       </View>
       <People key={show} id={params.id} show={show} />
     </SafeAreaView>
@@ -83,9 +79,6 @@ function People({ id, show }: { id: string; show: Show }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   head: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
-  segment: { flexDirection: 'row', backgroundColor: colors.white, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border, padding: 3 },
-  segmentItem: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill },
-  segmentOn: { backgroundColor: colors.midnight },
   list: { padding: space.lg, gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.white, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md },
   person: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
