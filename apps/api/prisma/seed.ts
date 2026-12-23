@@ -186,6 +186,10 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
     ['Efua Mensah', 6, 'First pull-up with no band. Only sharing this with you lot.', 'workout-core.jpg', ['Ama Owusu'], [['Ama Owusu', 'So proud of you!']]],
     [null, 74, 'New dumbbells are on the rack, up to 40 kg. Please put them back where you found them.', 'product-dumbbells.jpg', ['Kojo Darko', 'Mawuli Adjei', 'Selorm Agbeko'], []],
   ];
+  const likeComment = async (commentId: string, names: string[]) => {
+    await prisma.commentLike.createMany({ data: names.map((n, i) => ({ commentId, userId: users.get(n)!, createdAt: new Date(Date.now() - (i + 1) * 9 * 60_000) })) });
+    await prisma.postComment.update({ where: { id: commentId }, data: { likeCount: names.length } });
+  };
   for (const [by, hoursAgo, body, file, likedBy, comments] of posts) {
     const createdAt = new Date(Date.now() - hoursAgo * HOUR);
     const author = from(by);
@@ -202,6 +206,8 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
     for (const [i, [name, text, reply]] of comments.entries()) {
       const userId = users.get(name)!;
       const c: { id: string } = await prisma.postComment.create({ data: { postId: post.id, userId, body: text, createdAt: new Date(createdAt.getTime() + (i + 1) * 20 * 60_000), ...(reply && { parentId: top, replyToUserId: before }) }, select: { id: true } });
+      if (text === 'Massive. What helped your ankles?') await likeComment(c.id, ['Mawuli Adjei', 'Naa Lamptey', 'Ama Owusu']);
+      if (text === 'Strong! What’s next?') await likeComment(c.id, ['Kwesi Appiah']);
       if (!reply) top = c.id;
       before = userId;
     }

@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import type { CommentThread as Thread, PostComment } from '@bgym/shared';
+import { HeartIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
+import { ApiError, postsApi } from '@/lib/api';
 import { openPerson } from '@/lib/follows';
+import { askToJoinGym } from '@/lib/join-gym';
 import { timeAgo } from '@/lib/time-ago';
 import { colors, space } from '@/theme';
 import { Avatar } from './avatar';
@@ -42,6 +46,21 @@ export function CommentThread({ thread, onMore, ...props }: { thread: Thread; on
 }
 
 function Comment({ comment: c, size, now, onReply, onMenu }: { comment: PostComment; size: number } & Props) {
+  const [like, setLike] = useState({ on: c.likedByMe, count: c.likeCount });
+  const toggleLike = async () => {
+    const before = like;
+    const on = !like.on;
+    // Feels instant; undone if the server says no.
+    setLike({ on, count: like.count + (on ? 1 : -1) });
+    if (on) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    try {
+      const r = await postsApi.likeComment(c.id, on);
+      setLike({ on: r.likedByMe, count: r.likeCount });
+    } catch (e) {
+      setLike(before);
+      if (e instanceof ApiError && e.status === 403) askToJoinGym();
+    }
+  };
   return (
     <View style={styles.comment}>
       <Pressable accessibilityRole="link" accessibilityLabel={`Open ${c.author.name}'s profile`} onPress={() => openPerson(c.author.id)}>
@@ -50,11 +69,17 @@ function Comment({ comment: c, size, now, onReply, onMenu }: { comment: PostComm
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="small"><Text variant="smallBold" onPress={() => openPerson(c.author.id)}>{c.author.name}</Text>  <Text variant="small" muted>{timeAgo(c.createdAt, now)}</Text></Text>
         <Text>{c.replyTo && <Text style={{ color: colors.violet }}>@{c.replyTo} </Text>}{c.body}</Text>
-        {onReply && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Reply to ${c.author.name}`} hitSlop={8} onPress={() => onReply(c)} style={styles.reply}>
-            <Text variant="smallBold" muted>Reply</Text>
+        <View style={styles.actions}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${like.on ? 'Unlike' : 'Like'} ${c.author.name}'s comment${like.count ? `, ${like.count} ${like.count === 1 ? 'like' : 'likes'}` : ''}`} accessibilityState={{ selected: like.on }} hitSlop={8} onPress={() => void toggleLike()} style={styles.action}>
+            <HeartIcon size={16} color={like.on ? colors.flare : colors.textMuted} weight={like.on ? 'fill' : 'bold'} />
+            {like.count > 0 && <Text variant="smallBold" muted>{like.count}</Text>}
           </Pressable>
-        )}
+          {onReply && (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Reply to ${c.author.name}`} hitSlop={8} onPress={() => onReply(c)} style={styles.action}>
+              <Text variant="smallBold" muted>Reply</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Comment options" hitSlop={8} onPress={() => onMenu(c)} style={{ padding: 4 }}>
         <Text muted style={{ fontSize: 18, lineHeight: 18 }}>⋯</Text>
@@ -66,7 +91,8 @@ function Comment({ comment: c, size, now, onReply, onMenu }: { comment: PostComm
 const styles = StyleSheet.create({
   comment: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   replies: { gap: space.md, paddingLeft: 34 + space.md },
-  reply: { alignSelf: 'flex-start', paddingVertical: 2 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 },
   more: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 },
   line: { width: 24, height: 1, backgroundColor: colors.border },
 });

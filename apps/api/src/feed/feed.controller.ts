@@ -16,6 +16,7 @@ import {
   FEEDS,
   type FeedPage,
   type FeedPost,
+  type LikeResult,
   type PostComment,
   type ReplyPage,
   type ReportInput,
@@ -170,6 +171,18 @@ export class FeedController {
   @Delete('comments/:commentId')
   removeComment(@CurrentUser() user: AccessClaims, @Param('commentId', { schema: id }) commentId: string): Promise<{ commentCount: number }> {
     return this.comments.remove(user, commentId);
+  }
+
+  @Put('comments/:commentId/like')
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  likeComment(@CurrentUser() user: AccessClaims, @Param('commentId', { schema: id }) commentId: string): Promise<LikeResult> {
+    return this.comments.like(user, commentId, true);
+  }
+
+  @Delete('comments/:commentId/like')
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
+  unlikeComment(@CurrentUser() user: AccessClaims, @Param('commentId', { schema: id }) commentId: string): Promise<LikeResult> {
+    return this.comments.like(user, commentId, false);
   }
 
   @Post('comments/:commentId/report')

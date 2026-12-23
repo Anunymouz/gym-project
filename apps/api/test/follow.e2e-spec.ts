@@ -317,6 +317,60 @@ describe('Following people and their profiles (e2e)', () => {
     });
   });
 
+  it('lets people like comments and replies, and tells the writer (grouped, at most hourly on the phone)', async () => {
+    const [ama, kofi, esi, gymless] = [await member('clama'), await member('clkofi'), await member('clesi'), await user('clgymless')];
+    const push = app.get(PushService);
+    const alerts = async () => {
+      await new Promise((r) => setTimeout(r, 150));
+      return push.outbox.filter((m) => m.userId === kofi.id).map((m) => [m.message.body, m.message.data?.url]);
+    };
+    const like = (who: Person, id: string, on = true) => http()[on ? 'put' : 'delete'](`/v1/comments/${id}/like`).set(who.auth);
+    const activity = async (): Promise<ActivityItem[]> => (await http().get('/v1/me/activity').set(kofi.auth).expect(200)).body.items;
+    const say = async (who: Person, body: string, replyTo?: string): Promise<PostComment> => (await http().post(`/v1/posts/${post}/comments`).set(who.auth).send({ body, replyTo }).expect(201)).body;
+    const thread = async (who: Person): Promise<CommentThread> => (await http().get(`/v1/posts/${post}/comments`).set(who.auth).expect(200)).body.comments[0];
+    const post: string = (await http().post('/v1/posts').set(ama.auth).field('gymId', gymId).field('body', 'Row day').expect(201)).body.id;
+    await http().put('/v1/me/devices').set(kofi.auth).send({ token: `ExponentPushToken[${run}clkofixxxx]`, platform: 'ios' }).expect(204);
+
+    const comment = await say(kofi, 'Good pull');
+    expect(comment).toMatchObject({ likeCount: 0, likedByMe: false });
+    const reply = await say(ama, 'Thanks', comment.id);
+    expect((await like(gymless, comment.id).expect(403)).body.code).toBe('gym_required');
+    await like(kofi, crypto.randomUUID()).expect(404);
+    await http().put(`/v1/comments/${comment.id}/like`).expect(401);
+
+    // Your own like counts but isn't news; two taps count once.
+    expect((await like(kofi, comment.id).expect(200)).body).toEqual({ likeCount: 1, likedByMe: true });
+    await Promise.all([like(esi, comment.id), like(esi, comment.id)]);
+    expect((await like(esi, comment.id).expect(200)).body).toEqual({ likeCount: 2, likedByMe: true });
+    await like(kofi, reply.id).expect(200);
+    expect(await thread(kofi)).toMatchObject({ likeCount: 2, likedByMe: true, replies: [{ id: reply.id, likeCount: 1, likedByMe: true }] });
+    expect(await thread(ama)).toMatchObject({ likeCount: 2, likedByMe: false, replies: [{ likeCount: 1, likedByMe: false }] });
+    expect((await http().get(`/v1/comments/${comment.id}/replies`).set(kofi.auth).expect(200)).body.replies[0]).toMatchObject({ likeCount: 1, likedByMe: true });
+
+    const url = `/post/${post}`;
+    expect((await alerts()).filter(([b]) => b!.includes('liked'))).toEqual([['clesi Tester liked your comment: “Good pull”', url]]);
+    await like(ama, comment.id).expect(200);
+    expect((await alerts()).filter(([b]) => b!.includes('liked'))).toHaveLength(1);
+    await prisma.postComment.update({ where: { id: comment.id }, data: { likesAlertedAt: new Date(Date.now() - 61 * 60_000) } });
+    await like(ama, comment.id, false).expect(200);
+    await like(ama, comment.id).expect(200);
+    expect((await alerts()).at(-1)).toEqual(['clama Tester and 1 other liked your comment: “Good pull”', url]);
+    expect((await activity())[0]).toMatchObject({ type: 'comment_like', id: `comment_like:${comment.id}`, person: { id: ama.id }, others: 1, text: 'Good pull', post: { id: post }, isNew: true });
+
+    // Taken back, or the post closed to them: gone.
+    expect((await like(ama, comment.id, false).expect(200)).body).toEqual({ likeCount: 2, likedByMe: false });
+    expect((await activity()).find((i) => i.type === 'comment_like')).toMatchObject({ person: { id: esi.id }, others: 0 });
+    await http().put('/v1/me/privacy').set(ama.auth).send({ isPrivate: true }).expect(200);
+    await like(esi, comment.id).expect(404);
+    expect(await activity()).toEqual([]);
+    await http().put('/v1/me/privacy').set(ama.auth).send({ isPrivate: false }).expect(200);
+    // Blocked people can't like each other's comments; deleted ones can't be liked.
+    await http().put(`/v1/me/blocks/${esi.id}`).set(kofi.auth).expect(204);
+    await like(esi, comment.id).expect(404);
+    await http().delete(`/v1/comments/${reply.id}`).set(ama.auth).expect(200);
+    await like(kofi, reply.id).expect(404);
+  });
+
   describe('private accounts', () => {
     afterEach(() => prisma.post.deleteMany({ where: { body: { startsWith: run } } }));
     const privacy = (who: Person, isPrivate: boolean) => http().put('/v1/me/privacy').set(who.auth).send({ isPrivate }).expect(200);
