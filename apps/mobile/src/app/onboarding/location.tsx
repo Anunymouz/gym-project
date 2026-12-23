@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import * as Location from 'expo-location';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import Animated, {
@@ -19,10 +19,12 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { homeFor } from '@/lib/routes';
 import { useSession, type SearchArea } from '@/lib/session';
-import { fonts, radii, space, themed, useColors } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 /** Used when location permission is declined, until the person picks an area (Phase 1 adds search). */
 const DEFAULT_AREA = { lat: 5.6357, lng: -0.1573, label: 'East Legon, Accra' };
+
+const SWEEP = 460;
 
 type LocState =
   | { kind: 'locating' }
@@ -89,98 +91,54 @@ export default function LocationStep() {
   }
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      {editing ? (
-        <Header back title="Search area" />
-      ) : (
-        <Text variant="title">Find gyms near you</Text>
-      )}
-      <Text muted>We show partner gyms inside the distance you choose.</Text>
+    <Screen scroll edges={['top', 'bottom']} style={{ flexGrow: 1, gap: space.lg }}>
+      <View style={{ gap: space.sm }}>
+        {editing ? <Header back title="Search area" /> : <Text variant="display" accessibilityRole="header" style={{ marginTop: space.md }}>Find gyms near you</Text>}
+        <Text muted>We show partner gyms inside the distance you choose.</Text>
+      </View>
 
       <RadiusGraphic radiusKm={radiusKm} />
 
-      <View style={styles.locCard}>
-        <View style={styles.locIcon}>
-          <CrosshairIcon size={20} color={colors.link} weight="bold" />
-        </View>
+      <View style={styles.location}>
+        <CrosshairIcon size={24} color={colors.text} />
         <View style={{ flex: 1 }}>
-          <Text variant="bodyBold">
-            {loc.kind === 'found'
-              ? loc.label
-              : loc.kind === 'locating'
-                ? 'Finding your location…'
-                : fallback.label}
-          </Text>
+          <Text variant="heading">{loc.kind === 'found' ? loc.label : loc.kind === 'locating' ? 'Finding your location…' : fallback.label}</Text>
           <Text variant="small" muted>
             {loc.kind === 'found'
-              ? 'Using your current location'
+              ? 'We’ll look for gyms around here'
               : loc.kind === 'locating'
                 ? 'This only takes a moment'
-                : editing
-                  ? `${loc.reason} · keeping your saved area`
-                  : `${loc.reason} · showing a default area`}
+                : `${loc.reason}, so we’re ${editing ? 'keeping your saved area' : 'starting from here'}`}
           </Text>
         </View>
       </View>
 
-      <Text variant="bodyBold">Search radius</Text>
-      <View style={styles.chips} accessibilityRole="radiogroup">
-        {SEARCH_RADII_KM.map((km) => {
-          const on = km === radiusKm;
-          return (
-            <Pressable
-              key={km}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on }}
-              onPress={() => setRadiusKm(km)}
-              style={[styles.chip, on && styles.chipOn]}
-            >
-              <Text style={[styles.chipText, on && { color: colors.onInk }]}>{km} km</Text>
-            </Pressable>
-          );
-        })}
+      <View style={{ gap: space.sm }}>
+        <Text variant="heading">How far would you go?</Text>
+        <View style={styles.distances} accessibilityRole="radiogroup">
+          {SEARCH_RADII_KM.map((km) => {
+            const on = km === radiusKm;
+            return (
+              <Pressable key={km} accessibilityRole="radio" accessibilityLabel={`${km} kilometres`} accessibilityState={{ checked: on }} onPress={() => setRadiusKm(km)} style={[styles.distance, on && styles.distanceOn]}>
+                <Text variant="bodyBold" style={on && { color: colors.onInk }}>{km} km</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {editing ? (
-        <View style={{ marginTop: 'auto' }}>
-          <Button
-            title={`Save · gyms within ${radiusKm} km`}
-            loading={saving}
-            disabled={loc.kind === 'locating'}
-            onPress={() => void save()}
-          />
-        </View>
+        <Button title="Save" loading={saving} disabled={loc.kind === 'locating'} onPress={() => void save()} />
       ) : (
-        <View style={{ marginTop: 'auto', gap: space.md }}>
-          <Button
-            title={`Show gyms within ${radiusKm} km`}
-            disabled={loc.kind === 'locating'}
-            onPress={() => void finish('/gyms')}
-          />
-          <View style={styles.divider}>
-            <View style={styles.rule} />
-            <Text variant="small" muted>
-              or just shopping?
-            </Text>
-            <View style={styles.rule} />
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void finish('/store')}
-            style={({ pressed }) => [styles.store, pressed && { opacity: 0.9 }]}
-          >
-            <View style={styles.storeIcon}>
-              <ShoppingBagIcon size={22} color={colors.onFlare} weight="fill" />
-            </View>
+        <View style={{ gap: space.sm }}>
+          <Button title={`Show gyms within ${radiusKm} km`} disabled={loc.kind === 'locating'} onPress={() => void finish('/gyms')} />
+          <Pressable accessibilityRole="button" onPress={() => void finish('/store')} style={({ pressed }) => [styles.store, pressed && { opacity: 0.7 }]}>
+            <ShoppingBagIcon size={24} color={colors.flare} weight="fill" />
             <View style={{ flex: 1 }}>
-              <Text variant="bodyBold" style={{ color: colors.white }}>
-                Go to the BGYM Store
-              </Text>
-              <Text variant="small" style={{ color: colors.onDarkMuted }}>
-                No gym needed: supplements, apparel & gear
-              </Text>
+              <Text variant="bodyBold">Just shopping? Go to the Store</Text>
+              <Text variant="small" muted>Supplements, clothes and gear. No gym needed.</Text>
             </View>
-            <CaretRightIcon size={20} color={colors.white} />
+            <CaretRightIcon size={18} color={colors.textMuted} />
           </Pressable>
         </View>
       )}
@@ -205,16 +163,15 @@ function RadiusGraphic({ radiusKm }: { radiusKm: number }) {
   return (
     <View style={styles.graphic} accessibilityLabel={`Search radius ${radiusKm} kilometres`}>
       <RadarSweep />
-      <Svg width="100%" height="100%" viewBox="-160 -105 320 210">
+      <Svg width="100%" height="100%" viewBox="-160 -105 320 210" preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
         {[30, 60, 90, 120, 150].map((ring) => (
           <Circle key={ring} r={ring} fill="none" stroke={colors.border} strokeWidth={1} />
         ))}
         <Circle
           r={r}
           fill="rgba(255,90,31,0.10)"
-          stroke={colors.link}
+          stroke={colors.flare}
           strokeWidth={2}
-          strokeDasharray="6 5"
         />
         {pins.map(([x, y], i) => {
           const inside = Math.hypot(x, y) <= r;
@@ -229,8 +186,7 @@ function RadiusGraphic({ radiusKm }: { radiusKm: number }) {
             </G>
           );
         })}
-        <Circle r={13} fill="rgba(108,92,231,0.18)" />
-        <Circle r={7} fill={colors.link} stroke={colors.white} strokeWidth={3} />
+        <Circle r={7} fill={colors.text} stroke={colors.background} strokeWidth={3} />
       </Svg>
     </View>
   );
@@ -249,11 +205,11 @@ function RadarSweep() {
   const a = (40 * Math.PI) / 180;
   return (
     <Animated.View pointerEvents="none" style={[styles.sweep, style]}>
-      <Svg width={300} height={300} viewBox="-150 -150 300 300">
+      <Svg width={SWEEP} height={SWEEP} viewBox="-150 -150 300 300">
         <Defs>
           <LinearGradient id="sweep" x1="0" y1="0" x2="1" y2="-0.6">
-            <Stop offset="0" stopColor={colors.link} stopOpacity={0.28} />
-            <Stop offset="1" stopColor={colors.link} stopOpacity={0} />
+            <Stop offset="0" stopColor={colors.flare} stopOpacity={0.28} />
+            <Stop offset="1" stopColor={colors.flare} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         <Path
@@ -266,67 +222,12 @@ function RadarSweep() {
 }
 
 const useStyles = themed((colors) => ({
-  sweep: {
-    position: 'absolute',
-    width: 300,
-    height: 300,
-    left: '50%',
-    top: '50%',
-    marginLeft: -150,
-    marginTop: -150,
-  },
-  graphic: {
-    height: 210,
-    borderRadius: radii.lg,
-    backgroundColor: colors.soft,
-    overflow: 'hidden',
-    marginVertical: space.sm,
-  },
-  locCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: space.md,
-  },
-  locIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: colors.soft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: radii.pill,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  chipText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  rule: { flex: 1, height: 1, backgroundColor: colors.border },
-  store: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    backgroundColor: colors.block,
-    borderRadius: radii.lg,
-    padding: space.md,
-  },
-  storeIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: colors.flare,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  sweep: { position: 'absolute', width: SWEEP, height: SWEEP, left: '50%', top: '50%', marginLeft: -SWEEP / 2, marginTop: -SWEEP / 2 },
+  // Takes the height left over, so the buttons sit at the bottom.
+  graphic: { flexGrow: 1, flexBasis: 230, maxHeight: 340, marginHorizontal: -space.lg, backgroundColor: colors.soft, overflow: 'hidden' },
+  location: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  distances: { flexDirection: 'row', gap: space.sm },
+  distance: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.outline },
+  distanceOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  store: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
 }));

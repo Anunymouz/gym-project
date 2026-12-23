@@ -72,7 +72,7 @@ export function NameFields({
 const useStyles = themed((colors) => ({
   row: { flexDirection: 'row', gap: space.md },
   col: { flex: 1, gap: space.sm },
-  input: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, fontFamily: fonts.medium, fontSize: 16, color: colors.text },
+  input: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.soft, backgroundColor: colors.soft, paddingHorizontal: 14, fontFamily: fonts.medium, fontSize: 16, color: colors.text },
   inputError: { borderColor: colors.danger },
   error: { color: colors.danger },
 }));

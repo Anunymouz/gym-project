@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { Redirect } from 'expo-router';
-import Animated, { FadeInDown, useAnimatedStyle, withSpring } from 'react-native-reanimated';
-import type { IconProps } from 'phosphor-react-native';
-import type { ComponentType } from 'react';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { FITNESS_GOALS, updateProfileSchema } from '@bgym/shared';
-import { BarbellIcon, DeviceMobileIcon, FlameIcon, HeartbeatIcon, LightningIcon, PersonSimpleRunIcon } from '@/components/icons';
 import { AvatarEditor } from '@/components/profile/avatar-editor';
 import { NameFields } from '@/components/profile/name-fields';
 import { Button } from '@/components/ui/button';
@@ -14,14 +11,6 @@ import { Text } from '@/components/ui/text';
 import { homeFor } from '@/lib/routes';
 import { useSession } from '@/lib/session';
 import { fonts, radii, space, themed, useColors } from '@/theme';
-
-const goalIcons: Record<string, ComponentType<IconProps>> = {
-  build_strength: BarbellIcon,
-  lose_weight: FlameIcon,
-  get_fit: HeartbeatIcon,
-  build_muscle: LightningIcon,
-  stay_active: PersonSimpleRunIcon,
-};
 
 export default function ProfileStep() {
   const colors = useColors();
@@ -58,11 +47,11 @@ export default function ProfileStep() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen scroll edges={['top', 'bottom']} style={{ flexGrow: 1, gap: space.lg }}>
+      <Screen scroll edges={['top', 'bottom']} style={{ flexGrow: 1, gap: space.xl }}>
         <Animated.View entering={FadeInDown.duration(450)} style={styles.head}>
           <AvatarEditor size={88} firstName={name.firstName} lastName={name.lastName} onError={(m) => setErrors((e) => ({ ...e, form: m ?? undefined }))} />
-          <Text variant="title">What’s your name?</Text>
-          <Text muted>This is the name people see in BGYM: your gyms, trainers and community. Add a photo too if you like.</Text>
+          <Text variant="display" accessibilityRole="header">What’s your name?</Text>
+          <Text muted>Your gyms, trainers and the community will see it. You can add a photo too.</Text>
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(80).duration(450)}>
@@ -70,10 +59,10 @@ export default function ProfileStep() {
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(160).duration(450)} style={{ gap: space.sm }}>
-          <Text variant="smallBold">Your main goal <Text variant="small" muted>(optional)</Text></Text>
+          <Text variant="heading">What’s your main goal? <Text variant="small" muted>(optional)</Text></Text>
           <View style={styles.goals} accessibilityRole="radiogroup">
             {FITNESS_GOALS.map((g) => (
-              <GoalChip key={g.id} label={g.label} Icon={goalIcons[g.id] ?? BarbellIcon} selected={goal === g.id} onPress={() => setGoal(goal === g.id ? null : g.id)} />
+              <GoalChip key={g.id} label={g.label} selected={goal === g.id} onPress={() => setGoal(goal === g.id ? null : g.id)} />
             ))}
           </View>
         </Animated.View>
@@ -81,7 +70,6 @@ export default function ProfileStep() {
         <Animated.View entering={FadeInDown.delay(240).duration(450)} style={{ gap: space.sm }}>
           <Text variant="smallBold" nativeID="phone-label">Mobile Money number <Text variant="small" muted>(optional)</Text></Text>
           <View style={[styles.phoneRow, errors.phone && styles.inputError]}>
-            <DeviceMobileIcon size={20} color={colors.textMuted} />
             <TextInput
               accessibilityLabelledBy="phone-label"
               value={phone}
@@ -111,16 +99,12 @@ export default function ProfileStep() {
   );
 }
 
-function GoalChip({ label, Icon, selected, onPress }: { label: string; Icon: ComponentType<IconProps>; selected: boolean; onPress: () => void }) {
+function GoalChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const colors = useColors();
   const styles = useStyles();
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: withSpring(selected ? 1.04 : 1, { damping: 14 }) }] }));
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress}>
-      <Animated.View style={[styles.goal, selected && styles.goalOn, style]}>
-        <Icon size={20} color={selected ? colors.onInk : colors.flare} weight={selected ? 'fill' : 'duotone'} />
-        <Text variant="smallBold" style={{ color: selected ? colors.onInk : colors.text }}>{label}</Text>
-      </Animated.View>
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress} style={[styles.goal, selected && styles.goalOn]}>
+      <Text variant="bodyBold" style={selected && { color: colors.onInk }}>{label}</Text>
     </Pressable>
   );
 }
@@ -130,8 +114,8 @@ const useStyles = themed((colors) => ({
   inputError: { borderColor: colors.danger },
   error: { color: colors.danger },
   goals: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  goal: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },
+  goal: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.outline },
   goalOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  phoneRow: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+  phoneRow: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.soft, backgroundColor: colors.soft, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
   phoneInput: { flex: 1, height: '100%', fontFamily: fonts.medium, fontSize: 16, color: colors.text },
 }));

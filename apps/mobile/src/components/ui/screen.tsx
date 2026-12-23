@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { ScrollView, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '@/components/tab-bar';
@@ -11,6 +11,7 @@ export function Screen({
   edges = ['top'],
   style,
   tabs,
+  refreshControl,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -18,6 +19,8 @@ export function Screen({
   style?: ViewStyle;
   /** Inside the tab navigator: leave room for the floating tab bar. */
   tabs?: boolean;
+  /** Pull down to refresh (with `scroll`). */
+  refreshControl?: ComponentProps<typeof ScrollView>['refreshControl'];
 }) {
   const styles = useStyles();
   const tabSpace = useTabBarSpace();
@@ -25,7 +28,7 @@ export function Screen({
   return (
     <SafeAreaView edges={edges} style={styles.safe}>
       {scroll ? (
-        <ScrollView contentContainerStyle={[styles.content, bottom, style]} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.content, bottom, style]} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>
           {children}
         </ScrollView>
       ) : (
