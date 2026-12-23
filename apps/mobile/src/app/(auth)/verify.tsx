@@ -4,7 +4,6 @@ import * as Haptics from 'expo-haptics';
 import { Redirect, router } from 'expo-router';
 import Animated, {
   FadeIn,
-  FadeInDown,
   cancelAnimation,
   interpolateColor,
   useAnimatedStyle,
@@ -15,9 +14,8 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { ArrowLeftIcon, EnvelopeSimpleIcon } from '@/components/icons';
+import { ArrowLeftIcon } from '@/components/icons';
 import { OrbitLoader } from '@/components/motion/orbit-loader';
-import { PulseRings } from '@/components/motion/pulse-rings';
 import { SuccessCheck } from '@/components/motion/success-check';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
@@ -86,22 +84,13 @@ export default function Verify() {
   return (
     <Screen edges={['top', 'bottom']}>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={styles.back} hitSlop={8} disabled={locked}>
-        <ArrowLeftIcon size={22} color={colors.text} />
+        <ArrowLeftIcon size={24} color={colors.text} />
       </Pressable>
 
-      <Animated.View entering={FadeInDown.duration(420)} style={{ gap: space.md }}>
-        <View style={{ marginTop: space.md, alignSelf: 'flex-start' }}>
-          <PulseRings size={58} color={colors.flare}>
-            <View style={styles.iconBox}>
-              <EnvelopeSimpleIcon size={28} color={colors.flare} weight="duotone" />
-            </View>
-          </PulseRings>
-        </View>
-        <Text variant="title" accessibilityRole="header">Check your email</Text>
-        <Text muted>
-          We sent a 6-digit code to <Text variant="bodyBold">{pendingEmail}</Text>
-        </Text>
-      </Animated.View>
+      <Text variant="display" accessibilityRole="header" style={{ marginTop: space.md }}>Check your email</Text>
+      <Text muted>
+        We sent a 6-digit code to <Text variant="bodyBold">{pendingEmail}</Text>
+      </Text>
 
       <Animated.View style={[styles.cells, rowStyle]}>
         <Pressable onPress={() => input.current?.focus()} style={styles.cellsInner} accessibilityLabel={`Code, ${code.length} of 6 digits entered`} disabled={locked}>
@@ -147,13 +136,13 @@ export default function Verify() {
         {phase === 'entering' && (
           <View style={styles.resendRow}>
             {cooldown > 0 ? (
-              <Text variant="small" muted>Resend code in 0:{String(cooldown).padStart(2, '0')}</Text>
+              <Text variant="small" muted>Resend code in 0:{String(cooldown).padStart(2, '0')}.</Text>
             ) : (
               <Pressable accessibilityRole="button" onPress={() => void resend()} hitSlop={8}>
                 <Text variant="smallBold" style={{ color: colors.flareText }}>Resend code</Text>
               </Pressable>
             )}
-            <Text variant="small" muted> · Check your spam folder</Text>
+            <Text variant="small" muted>  Not there? Check your spam folder.</Text>
           </View>
         )}
         {__DEV__ && phase === 'entering' && (
@@ -203,8 +192,8 @@ function CodeCell({ index, digit, active, phase }: { index: number; digit?: stri
 
   const cellStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pop.value }, { translateY: -wave.value * 5 }],
-    borderColor: done.value > 0 ? interpolateColor(done.value, [0, 1], [colors.border, colors.success]) : active ? colors.flare : interpolateColor(wave.value, [0, 1], [colors.border, colors.flare]),
-    backgroundColor: interpolateColor(done.value, [0, 1], [colors.surface, colors.successSoft]),
+    borderColor: done.value > 0 ? interpolateColor(done.value, [0, 1], [colors.soft, colors.success]) : active ? colors.flare : interpolateColor(wave.value, [0, 1], [colors.soft, colors.flare]),
+    backgroundColor: interpolateColor(done.value, [0, 1], [colors.soft, colors.successSoft]),
   }));
   const caretStyle = useAnimatedStyle(() => ({ opacity: caret.value }));
 
@@ -216,14 +205,13 @@ function CodeCell({ index, digit, active, phase }: { index: number; digit?: stri
 }
 
 const useStyles = themed((colors) => ({
-  back: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  iconBox: { width: 58, height: 58, borderRadius: 18, backgroundColor: colors.flareSoft, alignItems: 'center', justifyContent: 'center' },
-  cells: { marginTop: space.sm },
+  back: { width: 40, height: 40, marginLeft: -8, alignItems: 'center', justifyContent: 'center' },
+  cells: { marginTop: space.lg },
   cellsInner: { flexDirection: 'row', gap: 8 },
-  cell: { flex: 1, height: 60, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  cell: { flex: 1, height: 68, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.soft, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
   cellActive: { borderWidth: 2 },
-  digit: { fontFamily: fonts.heading, fontSize: 26 },
-  caret: { width: 2, height: 26, borderRadius: 1, backgroundColor: colors.flare },
+  digit: { fontFamily: fonts.heading, fontSize: 34, lineHeight: 40 },
+  caret: { width: 2, height: 30, borderRadius: 1, backgroundColor: colors.flare },
   hidden: { position: 'absolute', opacity: 0, height: 1, width: 1 },
   status: { minHeight: 48, justifyContent: 'center' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
