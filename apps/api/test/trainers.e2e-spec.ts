@@ -206,6 +206,9 @@ describe('Trainers and bookings (e2e)', () => {
     const [soon] = await slotsOn(efua.auth, coach.trainerId);
     const late = (await http().post(`/v1/trainers/${coach.trainerId}/bookings`).set(efua.auth).send({ startsAt: soon!.startsAt }).expect(201)).body;
     await pay(efua.auth, late.reference);
+    // Tomorrow's first slot can be more than 24 hours away (before 06:00), so bring it to 23.
+    const in23h = new Date(Date.now() + 23 * 3_600_000);
+    await prisma.booking.update({ where: { id: late.bookingId }, data: { startsAt: in23h, endsAt: new Date(in23h.getTime() + 3_600_000) } });
     await http().post(`/v1/me/bookings/${late.bookingId}/cancel`).set(efua.auth).expect(200);
     expect((await prisma.payment.findUniqueOrThrow({ where: { reference: late.reference } })).status).toBe('success');
 
