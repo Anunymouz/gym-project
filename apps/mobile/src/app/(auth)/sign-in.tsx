@@ -1,13 +1,15 @@
-import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { emailSchema } from '@bgym/shared';
-import { Mark } from '@/components/brand/mark';
+import { useCallback, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useFocusEffect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { brand, emailSchema } from '@bgym/shared';
 import { AppleMark, GoogleMark } from '@/components/brand/social-marks';
-import { EnvelopeSimpleIcon } from '@/components/icons';
+import { Wordmark } from '@/components/brand/wordmark';
 import { Button } from '@/components/ui/button';
-import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { useSession } from '@/lib/session';
 import { fonts, radii, space, themed, useColors } from '@/theme';
@@ -19,9 +21,18 @@ export default function SignIn() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  // The photo makes room for the keyboard, so the email and its button stay in view.
+  const [typing, setTyping] = useState(false);
+  const photoHeight = typing ? insets.top + 110 : Math.min(height * 0.46, 420);
+  const photoStyle = useAnimatedStyle(() => ({ height: withTiming(photoHeight, { duration: 250 }) }));
+  // Light status bar over the photo; not on the next screen, while this one waits behind it.
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
 
   const comingSoon = (provider: string) =>
-    Alert.alert(`${provider} sign-in`, `${provider} sign-in is connected in Phase 1. Use email for this preview.`);
+    Alert.alert(`${provider} sign-in`, `${provider} sign-in is coming soon. Use your email for now.`);
 
   async function continueWithEmail() {
     const parsed = emailSchema.safeParse(email);
@@ -39,63 +50,59 @@ export default function SignIn() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen scroll edges={['top', 'bottom']} style={styles.content}>
-        <Animated.View entering={FadeInDown.duration(500)} style={styles.header}>
-          <Mark width={112} />
-          <Text variant="title" style={styles.center}>Welcome to BGYM</Text>
-          <Text muted style={styles.center}>Sign in or create your account</Text>
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {focused && <StatusBar style="light" />}
+      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>
+        <Animated.View style={[styles.photo, photoStyle]}>
+          <Image source={require('@/assets/images/photos/feed.jpg')} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" accessibilityIgnoresInvertColors />
+          <LinearGradient colors={['rgba(0,0,0,0.35)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']} locations={[0, 0.35, 1]} style={StyleSheet.absoluteFill} />
+          <View style={[styles.logo, { top: insets.top + space.md }]}><Wordmark height={26} onDark /></View>
+          {!typing && <Text variant="display" accessibilityRole="header" style={{ color: colors.white }}>{brand.tagline}</Text>}
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(120).duration(450)} style={{ gap: space.md }}>
-          <Button title="Continue with Apple" variant="black" icon={<AppleMark size={18} />} onPress={() => comingSoon('Apple')} />
-          <Button title="Continue with Google" variant="secondary" icon={<GoogleMark size={19} />} onPress={() => comingSoon('Google')} />
-        </Animated.View>
-
-        <View style={styles.divider} accessibilityElementsHidden>
-          <View style={styles.rule} />
-          <Text variant="small" muted>or</Text>
-          <View style={styles.rule} />
-        </View>
-
-        <View style={{ gap: space.sm }}>
-          <Text variant="smallBold" nativeID="email-label">Email</Text>
-          <View style={[styles.field, error && { borderColor: colors.danger }]}>
-            <EnvelopeSimpleIcon size={20} color={colors.textMuted} />
-            <TextInput
-              accessibilityLabelledBy="email-label"
-              value={email}
-              onChangeText={setEmail}
-              onSubmitEditing={() => void continueWithEmail()}
-              placeholder="you@example.com"
-              placeholderTextColor={colors.textMuted}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-              keyboardType="email-address"
-              textContentType="emailAddress"
-              returnKeyType="send"
-              style={styles.input}
-            />
-          </View>
+        <View style={[styles.form, { paddingBottom: insets.bottom + space.lg }]}>
+          <Text variant="heading" nativeID="email-label">Sign in or create your account</Text>
+          <TextInput
+            accessibilityLabelledBy="email-label"
+            accessibilityLabel="Your email"
+            value={email}
+            onChangeText={(v) => { setEmail(v); setError(null); }}
+            onFocus={() => setTyping(true)}
+            onBlur={() => setTyping(false)}
+            onSubmitEditing={() => void continueWithEmail()}
+            placeholder="Your email"
+            placeholderTextColor={colors.textMuted}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            keyboardType="email-address"
+            textContentType="emailAddress"
+            returnKeyType="send"
+            style={[styles.input, error && { borderColor: colors.danger }]}
+          />
           {error && <Text variant="smallBold" style={{ color: colors.danger }} accessibilityLiveRegion="polite">{error}</Text>}
-        </View>
-        <Button title="Continue with email" loading={sending} onPress={() => void continueWithEmail()} />
+          <Button title="Continue" loading={sending} onPress={() => void continueWithEmail()} />
 
-        <Text variant="small" muted style={[styles.center, { marginTop: 'auto' }]}>
-          By continuing you agree to the Terms and Privacy Policy.
-        </Text>
-      </Screen>
+          <Text variant="small" muted style={styles.center}>or</Text>
+
+          <Button title="Continue with Apple" variant="dark" icon={<AppleMark size={18} color={colors.onInk} />} onPress={() => comingSoon('Apple')} />
+          <Button title="Continue with Google" variant="secondary" icon={<GoogleMark size={19} />} onPress={() => comingSoon('Google')} />
+
+          <Text variant="small" muted style={[styles.center, { marginTop: 'auto', paddingTop: space.sm }]}>
+            By continuing you agree to the Terms and Privacy Policy.
+          </Text>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const useStyles = themed((colors) => ({
-  content: { flexGrow: 1, gap: space.md, paddingTop: space.xl },
-  header: { alignItems: 'center', gap: space.sm, marginBottom: space.md },
+  root: { flex: 1, backgroundColor: colors.background },
+  page: { flexGrow: 1 },
+  photo: { backgroundColor: colors.block, justifyContent: 'flex-end', padding: space.lg, overflow: 'hidden' },
+  logo: { position: 'absolute', left: space.lg },
+  form: { flex: 1, padding: space.lg, gap: space.md },
   center: { textAlign: 'center' },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginVertical: space.xs },
-  rule: { flex: 1, height: 1, backgroundColor: colors.border },
-  field: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
-  input: { flex: 1, height: '100%', fontFamily: fonts.medium, fontSize: 16, color: colors.text },
+  input: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.soft, backgroundColor: colors.soft, paddingHorizontal: space.lg, fontFamily: fonts.medium, fontSize: 16, color: colors.text },
 }));
