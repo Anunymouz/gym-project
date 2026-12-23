@@ -118,7 +118,7 @@ export default function Activity() {
           ) : !page ? (
             <View style={{ gap: space.sm }}>{[0, 1, 2].map((i) => <Skeleton key={i} height={68} radius={radii.md} />)}</View>
           ) : page.requests.length > 0 ? undefined : (
-            <EmptyState icon={<BellIcon size={28} color={colors.flare} weight="duotone" />} title="Nothing yet" body="New followers, and likes and comments on your posts, show here." />
+            <EmptyState icon={<BellIcon size={28} color={colors.flare} weight="duotone" />} title="Nothing yet" body="New followers, likes and comments on your posts, and replies to you, show here." />
           )
         }
         renderItem={({ item }) => <Item item={item} now={now} />}
@@ -131,13 +131,14 @@ const KINDS = {
   follow: { Icon: UsersThreeIcon, color: colors.violet },
   like: { Icon: HeartIcon, color: colors.flare },
   comment: { Icon: ChatCircleIcon, color: colors.midnight },
+  reply: { Icon: ChatCircleIcon, color: colors.midnight },
 } as const;
 
-/** One line: a follower opens their profile, a like or comment opens the post. */
+/** One line: a follower opens their profile, a like, comment or reply opens the post. */
 function Item({ item, now }: { item: ActivityItem; now: number }) {
   const { Icon, color } = KINDS[item.type];
   const others = item.type === 'like' && item.others > 0 ? ` and ${item.others} ${item.others === 1 ? 'other' : 'others'}` : '';
-  const did = item.type === 'follow' ? ' started following you.' : item.type === 'like' ? ' liked your post.' : ` commented: “${item.text}”`;
+  const did = item.type === 'follow' ? ' started following you.' : item.type === 'like' ? ' liked your post.' : ` ${item.type === 'reply' ? 'replied to you' : 'commented'}: “${item.text}”`;
   const open = () => (item.type === 'follow' ? openPerson(item.person.id) : router.push({ pathname: '/post/[id]', params: { id: item.post.id } }));
   return (
     <View style={[styles.row, item.isNew && styles.new]}>

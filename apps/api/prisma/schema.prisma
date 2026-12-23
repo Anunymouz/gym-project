@@ -263,6 +263,7 @@ model User {
   blockedBy            UserBlock[]           @relation("Blocked")
   following            Follow[]              @relation("Follower")
   followers            Follow[]              @relation("Followed")
+  repliesToMe          PostComment[]         @relation("RepliesTo")
   followRequestsSent   FollowRequest[]       @relation("FollowRequestFrom")
   followRequests       FollowRequest[]       @relation("FollowRequestTo")
   followAlertsSent     FollowAlert[]         @relation("FollowAlertFrom")
@@ -590,12 +591,20 @@ model PostComment {
   postId    String        @db.Uuid
   userId    String        @db.Uuid
   body      String
+  /// A reply: the top comment it's under (replies are one level deep), and who it answers.
+  parentId      String?   @db.Uuid
+  replyToUserId String?   @db.Uuid
   status    ContentStatus @default(published)
   createdAt DateTime      @default(now()) @db.Timestamptz(3)
   post      Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
   user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent    PostComment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   PostComment[] @relation("Replies")
+  replyTo   User?         @relation("RepliesTo", fields: [replyToUserId], references: [id], onDelete: SetNull)
 
   @@index([postId, status, createdAt])
+  @@index([parentId, status, createdAt])
+  @@index([replyToUserId, createdAt(sort: Desc)])
   @@map("post_comments")
 }
 

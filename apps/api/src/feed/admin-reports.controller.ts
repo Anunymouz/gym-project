@@ -7,6 +7,7 @@ import type { AccessClaims } from '../auth/token.service.js';
 import { StorageService } from '../media/storage.service.js';
 import { VideoService } from '../media/video.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { removeThread } from './comments.service.js';
 
 const id = z.uuid();
 const targetTypes = z.enum(['posts', 'comments', 'stories', 'reviews']);
@@ -73,7 +74,7 @@ export class AdminReportsController {
 
   /**
    * Hides a post, comment, story or review from everyone (kept for the record) and closes its open
-   * reports. A removed comment no longer counts on its post.
+   * reports. A removed comment takes its replies with it, and none of them count on its post.
    */
   @Post(':targetType/:targetId/remove')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -86,11 +87,7 @@ export class AdminReportsController {
       if (type === 'posts') ({ count } = await tx.post.updateMany({ where, data }));
       else if (type === 'stories') ({ count } = await tx.story.updateMany({ where, data }));
       else if (type === 'reviews') ({ count } = await tx.review.updateMany({ where, data }));
-      else {
-        const comment = await tx.postComment.findFirst({ where: { id: targetId, status: 'published' }, select: { postId: true } });
-        ({ count } = await tx.postComment.updateMany({ where: { id: targetId, status: 'published' }, data }));
-        if (count && comment) await tx.post.update({ where: { id: comment.postId }, data: { commentCount: { decrement: 1 } } });
-      }
+      else count = await removeThread(tx, targetId);
       if (count === 0) throw new NotFoundException('Not found, or already removed');
       await tx.report.updateMany({ where: { targetType, targetId, status: 'open' }, data: { status: 'actioned', resolvedAt: new Date(), resolvedById: user.userId } });
     });

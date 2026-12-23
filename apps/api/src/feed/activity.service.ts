@@ -10,7 +10,7 @@ const REQUESTS_SHOWN = 50;
 
 interface Happened {
   kind: ActivityItem['type'];
-  /** The follower, the liked post, or the comment. */
+  /** The follower, the liked post, or the comment or reply. */
   id: string;
   at: Date;
   personId: string;
@@ -61,7 +61,7 @@ export class ActivityService {
         if (r.kind === 'follow') return [{ type: 'follow', ...base }];
         const post = posts.get(r.postId!);
         if (!post) return [];
-        return [r.kind === 'like' ? { type: 'like', ...base, others: r.others, post } : { type: 'comment', ...base, text: r.text ?? '', post }];
+        return [r.kind === 'like' ? { type: 'like', ...base, others: r.others, post } : { type: r.kind, ...base, text: r.text ?? '', post }];
       }),
       nextCursor: rows.length > PEOPLE_PAGE_SIZE && last ? encodeCursor({ createdAt: last.at, id: last.id }) : null,
     };
@@ -81,12 +81,13 @@ export class ActivityService {
     await this.prisma.user.update({ where: { id: userId }, data: { activitySeenAt: new Date() } });
   }
 
-  /** New followers, likes (one line per post, by its latest like) and comments on their own posts; not what they did themselves. */
+  /** New followers, likes (one line per post, by its latest like) and comments on their own posts, and replies to them on any post they can open; not what they did themselves. */
   private happened(userId: string, since?: Date | null): Prisma.Sql {
     const recent = (createdAt: Prisma.Sql) => (since ? Prisma.sql`AND ${createdAt} > ${since}` : Prisma.empty);
     const theirPosts = Prisma.sql`p."authorUserId" = ${userId}::uuid AND p."authorKind" = 'member' AND p.status = 'published' AND g.status = 'active'`;
-    const byOthers = Prisma.sql`u.status = 'active' AND u.id <> ${userId}::uuid AND NOT EXISTS (
-      SELECT 1 FROM user_blocks b WHERE (b."blockerId" = ${userId}::uuid AND b."blockedId" = u.id) OR (b."blockerId" = u.id AND b."blockedId" = ${userId}::uuid))`;
+    const notBlocked = (id: Prisma.Sql) => Prisma.sql`NOT EXISTS (
+      SELECT 1 FROM user_blocks b WHERE (b."blockerId" = ${userId}::uuid AND b."blockedId" = ${id}) OR (b."blockerId" = ${id} AND b."blockedId" = ${userId}::uuid))`;
+    const byOthers = Prisma.sql`u.status = 'active' AND u.id <> ${userId}::uuid AND ${notBlocked(Prisma.sql`u.id`)}`;
     return Prisma.sql`
       SELECT 'follow' AS kind, f."followerId" AS id, f."createdAt" AS at, f."followerId" AS "personId", NULL::uuid AS "postId", 0 AS others, NULL AS text
       FROM follows f JOIN users u ON u.id = f."followerId"
@@ -99,6 +100,12 @@ export class ActivityService {
       UNION ALL
       SELECT 'comment', c.id, c."createdAt", c."userId", p.id, 0, c.body
       FROM posts p JOIN gyms g ON g.id = p."gymId" JOIN post_comments c ON c."postId" = p.id JOIN users u ON u.id = c."userId"
-      WHERE ${theirPosts} AND c.status = 'published' AND ${byOthers} ${recent(Prisma.sql`c."createdAt"`)}`;
+      WHERE ${theirPosts} AND c.status = 'published' AND c."replyToUserId" IS DISTINCT FROM ${userId}::uuid AND ${byOthers} ${recent(Prisma.sql`c."createdAt"`)}
+      UNION ALL
+      SELECT 'reply', c.id, c."createdAt", c."userId", p.id, 0, c.body
+      FROM post_comments c JOIN posts p ON p.id = c."postId" JOIN gyms g ON g.id = p."gymId" JOIN users u ON u.id = c."userId" JOIN users a ON a.id = p."authorUserId"
+      WHERE c."replyToUserId" = ${userId}::uuid AND c.status = 'published' AND p.status = 'published' AND g.status = 'active' AND ${byOthers} ${recent(Prisma.sql`c."createdAt"`)}
+        AND (p."authorKind" = 'gym' OR a.id = ${userId}::uuid OR (${notBlocked(Prisma.sql`a.id`)}
+          AND (NOT a."isPrivate" OR EXISTS (SELECT 1 FROM follows f WHERE f."followerId" = ${userId}::uuid AND f."followedId" = a.id))))`;
   }
 }

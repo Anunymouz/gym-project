@@ -1,22 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MAX_COMMENT_LENGTH, type FeedPost, type PostComment } from '@bgym/shared';
+import { MAX_COMMENT_LENGTH, type CommentThread as Thread, type FeedPost, type PostComment } from '@bgym/shared';
 import { ActionSheet, type SheetAction } from '@/components/feed/action-sheet';
-import { Avatar } from '@/components/feed/avatar';
+import { CommentThread } from '@/components/feed/comment-thread';
 import { CommunityRules } from '@/components/feed/community-rules';
 import { PostCard } from '@/components/feed/post-card';
 import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
 import { Header } from '@/components/header';
-import { ChatCircleIcon, FlagIcon, PaperPlaneRightIcon, TrashIcon, WifiSlashIcon } from '@/components/icons';
+import { ChatCircleIcon, FlagIcon, PaperPlaneRightIcon, TrashIcon, WifiSlashIcon, XIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { ApiError, postsApi } from '@/lib/api';
-import { openPerson } from '@/lib/follows';
 import { findGym } from '@/lib/join-gym';
-import { timeAgo } from '@/lib/time-ago';
 import { colors, fonts, radii, space } from '@/theme';
 
 /** One post with its comments (opened from the feed, a shared link or a notification). */
@@ -25,16 +23,18 @@ export default function PostScreen() {
   const insets = useSafeAreaInsets();
   const [post, setPost] = useState<FeedPost | null>(null);
   const [missing, setMissing] = useState<string | null>(null);
-  const [comments, setComments] = useState<PostComment[]>([]);
+  const [comments, setComments] = useState<Thread[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [canComment, setCanComment] = useState(true);
   const [draft, setDraft] = useState('');
+  const [replyingTo, setReplyingTo] = useState<PostComment | null>(null);
   const [sending, setSending] = useState(false);
   const [needsRules, setNeedsRules] = useState(false);
   const [menuFor, setMenuFor] = useState<PostComment | null>(null);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const [now] = useState(() => Date.now());
-  const list = useRef<FlatList<PostComment>>(null);
+  const list = useRef<FlatList<Thread>>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     let live = true;
@@ -62,26 +62,48 @@ export default function PostScreen() {
     setCursor(page.nextCursor);
   };
 
+  const moreReplies = async (t: Thread) => {
+    if (!t.repliesCursor) return;
+    const page = await postsApi.replies(t.id, t.repliesCursor).catch(() => null);
+    if (!page) return;
+    setComments((l) =>
+      l.map((c) => {
+        if (c.id !== t.id) return c;
+        // A reply just written may already be here, ahead of these.
+        const replies = [...c.replies, ...page.replies.filter((n) => !c.replies.some((x) => x.id === n.id))].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        return { ...c, replies, repliesCursor: page.nextCursor, replyCount: page.nextCursor ? c.replyCount : replies.length };
+      }),
+    );
+  };
+  const reply = (c: PostComment) => {
+    setReplyingTo(c);
+    input.current?.focus();
+  };
+
   const send = async () => {
     const body = draft.trim();
     if (!body || sending) return;
     setSending(true);
     try {
-      const c = await postsApi.comment(id, body);
-      setComments((list) => [...list, c]);
+      const c = await postsApi.comment(id, { body, replyTo: replyingTo?.id });
+      setComments((l) => (c.parentId ? l.map((t) => (t.id === c.parentId ? { ...t, replies: [...t.replies, c], replyCount: t.replyCount + 1 } : t)) : [...l, { ...c, replies: [], replyCount: 0, repliesCursor: null }]));
+      setReplyingTo(null);
       setPost((p) => (p ? { ...p, commentCount: p.commentCount + 1 } : p));
       setDraft('');
-      setTimeout(() => list.current?.scrollToEnd({ animated: true }), 100);
+      if (!c.parentId) setTimeout(() => list.current?.scrollToEnd({ animated: true }), 100);
     } catch (e) {
       if (e instanceof ApiError && e.status === 403 && /community rules/i.test(e.message)) setNeedsRules(true);
-      else Alert.alert('Couldn’t comment', e instanceof Error ? e.message : 'Try again.');
+      else {
+        if (e instanceof ApiError && e.status === 404) setReplyingTo(null); // the comment was deleted meanwhile
+        Alert.alert('Couldn’t comment', e instanceof Error ? e.message : 'Try again.');
+      }
     } finally {
       setSending(false);
     }
   };
 
   const removeComment = (c: PostComment) =>
-    Alert.alert('Delete this comment?', undefined, [
+    Alert.alert('Delete this comment?', comments.some((t) => t.id === c.id && t.replyCount > 0) ? 'Its replies will be deleted too.' : undefined, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -89,7 +111,8 @@ export default function PostScreen() {
         onPress: () =>
           void postsApi.removeComment(c.id).then(
             (r) => {
-              setComments((l) => l.filter((x) => x.id !== c.id));
+              setComments((l) => l.filter((x) => x.id !== c.id).map((t) => (t.id === c.parentId ? { ...t, replies: t.replies.filter((x) => x.id !== c.id), replyCount: t.replyCount - 1 } : t)));
+              setReplyingTo((r) => (r && (r.id === c.id || r.parentId === c.id) ? null : r));
               setPost((p) => (p ? { ...p, commentCount: r.commentCount } : p));
             },
             () => Alert.alert('Couldn’t delete', 'Try again.'),
@@ -121,6 +144,7 @@ export default function PostScreen() {
       ) : (
         <FlatList
           ref={list}
+          keyboardShouldPersistTaps="handled"
           data={comments}
           keyExtractor={(c) => c.id}
           contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: space.xl }}
@@ -136,20 +160,7 @@ export default function PostScreen() {
               )}
             </View>
           }
-          renderItem={({ item }) => (
-            <View style={styles.comment}>
-              <Pressable accessibilityRole="link" accessibilityLabel={`Open ${item.author.name}'s profile`} onPress={() => openPerson(item.author.id)}>
-                <Avatar author={{ kind: 'member', ...item.author }} gym={post.gym} size={34} />
-              </Pressable>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text variant="small"><Text variant="smallBold" onPress={() => openPerson(item.author.id)}>{item.author.name}</Text>  <Text variant="small" muted>{timeAgo(item.createdAt, now)}</Text></Text>
-                <Text>{item.body}</Text>
-              </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Comment options" hitSlop={8} onPress={() => setMenuFor(item)} style={{ padding: 4 }}>
-                <Text muted style={{ fontSize: 18, lineHeight: 18 }}>⋯</Text>
-              </Pressable>
-            </View>
-          )}
+          renderItem={({ item }) => <CommentThread thread={item} now={now} onReply={canComment ? reply : undefined} onMenu={setMenuFor} onMore={moreReplies} />}
           onEndReached={() => void more()}
           onEndReachedThreshold={0.4}
         />
@@ -169,20 +180,29 @@ export default function PostScreen() {
       )}
 
       {post && canComment && !needsRules && (
-        <View style={[styles.composer, { paddingBottom: insets.bottom + space.sm }]}>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            placeholder="Add a comment…"
-            placeholderTextColor={colors.textMuted}
-            maxLength={MAX_COMMENT_LENGTH}
-            multiline
-            style={styles.input}
-            accessibilityLabel="Comment"
-          />
-          <Pressable accessibilityRole="button" accessibilityLabel="Send comment" disabled={!draft.trim() || sending} onPress={() => void send()} style={[styles.send, (!draft.trim() || sending) && { opacity: 0.4 }]}>
-            <PaperPlaneRightIcon size={20} color={colors.white} weight="fill" />
-          </Pressable>
+        <View style={[styles.bottom, { paddingBottom: insets.bottom + space.sm }]}>
+          {replyingTo && (
+            <View style={styles.replying}>
+              <Text variant="small" muted numberOfLines={1} style={{ flex: 1 }}>Replying to <Text variant="smallBold">{replyingTo.author.name}</Text></Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Stop replying" hitSlop={10} onPress={() => setReplyingTo(null)}><XIcon size={16} color={colors.textMuted} weight="bold" /></Pressable>
+            </View>
+          )}
+          <View style={styles.composer}>
+            <TextInput
+              ref={input}
+              value={draft}
+              onChangeText={setDraft}
+              placeholder={replyingTo ? 'Write a reply…' : 'Add a comment…'}
+              placeholderTextColor={colors.textMuted}
+              maxLength={MAX_COMMENT_LENGTH}
+              multiline
+              style={styles.input}
+              accessibilityLabel="Comment"
+            />
+            <Pressable accessibilityRole="button" accessibilityLabel="Send comment" disabled={!draft.trim() || sending} onPress={() => void send()} style={[styles.send, (!draft.trim() || sending) && { opacity: 0.4 }]}>
+              <PaperPlaneRightIcon size={20} color={colors.white} weight="fill" />
+            </Pressable>
+          </View>
         </View>
       )}
 
@@ -195,9 +215,10 @@ export default function PostScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   noComments: { alignItems: 'center', gap: space.sm, paddingVertical: space.lg },
-  comment: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   rules: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(8,10,26,0.45)', justifyContent: 'center', padding: space.lg },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border },
+  bottom: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border },
+  replying: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   join: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border },
   joinButton: { minHeight: 44, justifyContent: 'center', backgroundColor: colors.flare, borderRadius: radii.pill, paddingHorizontal: space.lg },
   input: { flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: colors.background, borderRadius: 22, paddingHorizontal: space.lg, paddingTop: 12, paddingBottom: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.text },

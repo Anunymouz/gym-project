@@ -27,6 +27,7 @@ import {
   type MyPackage,
   type TrainerCard,
   type TrainerDetail,
+  type CommentInput,
   type CommentPage,
   type ActivityPage,
   type FollowResult,
@@ -38,6 +39,7 @@ import {
   type FeedPage,
   type FeedPost,
   type PostComment,
+  type ReplyPage,
   type ReportInput,
   type StoryTray,
   type MyReview,
@@ -333,6 +335,7 @@ export const feedApi = {
   report: (postId: string, input: ReportInput) => authed<void>(`/v1/posts/${postId}/report`, { method: 'POST', body: JSON.stringify(input) }),
 };
 
+const commentMedia = <T extends PostComment>(c: T): T => ({ ...c, author: authorMedia(c.author) });
 export const postsApi = {
   get: async (id: string) => withMedia(await authed<FeedPost>(`/v1/posts/${id}`)),
   /** Text plus photos, or a ready video (by its upload id). */
@@ -347,11 +350,14 @@ export const postsApi = {
   remove: (id: string) => authed<void>(`/v1/posts/${id}`, { method: 'DELETE' }),
   comments: async (id: string, cursor?: string | null) => {
     const page = await authed<CommentPage>(`/v1/posts/${id}/comments${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
-    return { ...page, comments: page.comments.map((c) => ({ ...c, author: authorMedia(c.author) })) };
+    return { ...page, comments: page.comments.map((c) => ({ ...commentMedia(c), replies: c.replies.map(commentMedia) })) };
   },
-  comment: async (id: string, body: string) => {
-    const c = await authed<PostComment>(`/v1/posts/${id}/comments`, { method: 'POST', body: JSON.stringify({ body }) });
-    return { ...c, author: authorMedia(c.author) };
+  replies: async (commentId: string, cursor: string): Promise<ReplyPage> => {
+    const page = await authed<ReplyPage>(`/v1/comments/${commentId}/replies?cursor=${encodeURIComponent(cursor)}`);
+    return { ...page, replies: page.replies.map(commentMedia) };
+  },
+  comment: async (id: string, input: CommentInput) => {
+    return commentMedia(await authed<PostComment>(`/v1/posts/${id}/comments`, { method: 'POST', body: JSON.stringify(input) }));
   },
   removeComment: (commentId: string) => authed<{ commentCount: number }>(`/v1/comments/${commentId}`, { method: 'DELETE' }),
   reportComment: (commentId: string, input: ReportInput) => authed<void>(`/v1/comments/${commentId}/report`, { method: 'POST', body: JSON.stringify(input) }),
