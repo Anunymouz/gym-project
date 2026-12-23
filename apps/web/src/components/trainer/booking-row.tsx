@@ -35,30 +35,30 @@ export function BookingRow({ booking: initial, showDay, now }: { booking: Traine
   const status = b.status === 'cancelled' && b.cancelledBy ? { ...STATUS.cancelled, label: `Cancelled by ${b.cancelledBy === 'member' ? 'client' : b.cancelledBy === 'trainer' ? 'you' : 'BGYM'}` } : STATUS[b.status];
 
   return (
-    <li className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-white p-4">
-      <div className="w-24 shrink-0">
-        {showDay && <p className="text-xs font-bold text-mute uppercase">{day(b.startsAt)}</p>}
-        <p className="text-lg font-extrabold tabular-nums">{time(b.startsAt)}</p>
+    <li className="flex flex-wrap items-center gap-4 border-t border-line pt-4 first:border-t-0 first:pt-0">
+      <div className="w-20 shrink-0">
+        {showDay && <p className="text-xs font-bold text-mute">{day(b.startsAt)}</p>}
+        <p className="text-2xl font-display tabular-nums">{time(b.startsAt)}</p>
         <p className="text-xs text-mute">to {time(b.endsAt)}</p>
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[60%] flex-1 sm:min-w-0">
         <p className="font-bold">{b.client.name}</p>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mute">
-          {b.client.phone && <a href={`tel:${b.client.phone}`} className="inline-flex items-center gap-1 hover:text-flare"><Phone size={14} aria-hidden /> {b.client.phone}</a>}
+          {b.client.phone && <a href={`tel:${b.client.phone}`} className="inline-flex items-center gap-1 hover:text-flare-text"><Phone size={14} aria-hidden /> {b.client.phone}</a>}
           <span className="inline-flex items-center gap-1">{b.paidWith === 'package' ? <Package size={14} aria-hidden /> : <Wallet size={14} aria-hidden />} {b.paidWith === 'package' ? 'From a package' : 'Paid'}</span>
         </p>
-        {b.note && <p className="mt-1 rounded-control bg-cloud px-2.5 py-1.5 text-sm">“{b.note}”</p>}
+        {b.note && <p className="mt-1 rounded-control bg-soft px-2.5 py-1.5 text-sm">“{b.note}”</p>}
       </div>
       <Badge tone={status.tone}>{status.label}</Badge>
       {b.status === 'confirmed' && (
         <div className="flex flex-wrap gap-2">
           {started ? (
             <>
-              <button type="button" disabled={pending} onClick={() => act('complete')} className="inline-flex h-10 items-center gap-1.5 rounded-control bg-success px-3 text-sm font-bold text-white disabled:opacity-60"><CheckCircle size={16} weight="bold" aria-hidden /> Completed</button>
-              <button type="button" disabled={pending} onClick={() => act('no_show')} className="inline-flex h-10 items-center gap-1.5 rounded-control border-[1.5px] border-line bg-white px-3 text-sm font-bold hover:bg-cloud disabled:opacity-60"><UserMinus size={16} aria-hidden /> No-show</button>
+              <button type="button" disabled={pending} onClick={() => act('complete')} className="inline-flex h-10 items-center gap-1.5 rounded-control bg-success px-3 text-sm font-bold text-on-ink disabled:opacity-60"><CheckCircle size={16} weight="bold" aria-hidden /> Completed</button>
+              <button type="button" disabled={pending} onClick={() => act('no_show')} className="inline-flex h-10 items-center gap-1.5 rounded-control border-[1.5px] border-outline bg-surface px-3 text-sm font-bold hover:bg-soft disabled:opacity-60"><UserMinus size={16} aria-hidden /> No-show</button>
             </>
           ) : (
-            <button type="button" disabled={pending} onClick={() => act('cancel')} className="inline-flex h-10 items-center gap-1.5 rounded-control border-[1.5px] border-line bg-white px-3 text-sm font-bold text-danger hover:bg-danger-50 disabled:opacity-60">
+            <button type="button" disabled={pending} onClick={() => act('cancel')} className="inline-flex h-10 items-center gap-1.5 rounded-control border-[1.5px] border-outline bg-surface px-3 text-sm font-bold text-danger hover:bg-danger-soft disabled:opacity-60">
               {pending ? <CircleNotch size={16} className="animate-spin" aria-hidden /> : <Prohibit size={16} aria-hidden />} Cancel
             </button>
           )}

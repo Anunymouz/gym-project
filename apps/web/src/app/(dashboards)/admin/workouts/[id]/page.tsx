@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { WorkoutBuilder } from '@/components/workouts/workout-builder';
 import { api } from '@/lib/api.server';
 
-export const metadata: Metadata = { title: 'Workout · Admin' };
+export const metadata: Metadata = { title: 'Workout, Admin' };
 
 export default function Page({ params }: PageProps<'/admin/workouts/[id]'>) {
   return (
@@ -23,7 +23,7 @@ async function Edit({ params }: { params: PageProps<'/admin/workouts/[id]'>['par
   const [workout, library] = await Promise.all([api<AdminWorkout>(`/v1/admin/workouts/${encodeURIComponent(id)}`), api<ExerciseItem[]>('/v1/admin/exercises')]);
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/admin/workouts" className="inline-flex items-center gap-1.5 self-start text-sm font-bold text-mute hover:text-flare"><ArrowLeft size={16} aria-hidden /> Workouts</Link>
+      <Link href="/admin/workouts" className="inline-flex items-center gap-1.5 self-start text-sm font-bold text-mute hover:text-flare-text"><ArrowLeft size={16} aria-hidden /> Workouts</Link>
       <PageHeader title={workout.title} />
       <WorkoutBuilder initial={workout} library={library} />
     </div>

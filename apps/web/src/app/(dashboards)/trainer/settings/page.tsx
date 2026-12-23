@@ -24,7 +24,7 @@ async function Settings() {
   const [me, payout, banks] = await Promise.all([api<TrainerMe>('/v1/trainer/me'), api<GymPayout>('/v1/trainer/payout'), api<PayoutBank[]>('/v1/trainer/payout/banks')]);
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Settings" subtitle={`${me.name ?? me.email} · trainer at ${me.gym.name}`} />
+      <PageHeader title="Settings" subtitle={`${me.name ?? me.email}, trainer at ${me.gym.name}`} />
       <PhotoCard photoUrl={me.photoUrl} name={me.name} />
       <ProfileForm me={me} />
       <PayoutSection

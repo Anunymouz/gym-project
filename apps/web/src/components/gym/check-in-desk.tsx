@@ -156,9 +156,9 @@ export function CheckInDesk({ gymName }: { gymName: string }) {
   };
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[1.25fr_1fr]">
-      <section aria-label="Scan a member pass" className="flex flex-col gap-4 rounded-card border border-line bg-white p-4 sm:p-5">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[14px] bg-midnight">
+    <div className="grid gap-x-12 gap-y-6 *:min-w-0 xl:grid-cols-[1.25fr_1fr]">
+      <section aria-label="Scan a member pass" className="flex flex-col gap-4 border-t border-line pt-5">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-block">
           <video ref={video} muted playsInline className={clsx('size-full object-cover', camera !== 'on' && 'hidden')} />
           <canvas ref={canvas} className="hidden" />
           {camera === 'on' && (
@@ -195,27 +195,27 @@ export function CheckInDesk({ gymName }: { gymName: string }) {
         </div>
         <div className="flex items-center justify-between gap-3 text-sm">
           <p className="text-mute" aria-live="polite">{pending ? 'Checking…' : camera === 'on' ? 'Scanning. Hold the pass steady about 20 cm away.' : 'Camera off'}</p>
-          {camera === 'on' && <button type="button" onClick={stop} className="font-bold text-mute hover:text-midnight">Stop camera</button>}
+          {camera === 'on' && <button type="button" onClick={stop} className="font-bold text-mute hover:text-ink">Stop camera</button>}
         </div>
       </section>
 
       <div className="flex flex-col gap-5">
-        <section aria-labelledby="email-title" className="rounded-card border border-line bg-white p-5">
-          <h2 id="email-title" className="font-bold">No pass? Look them up</h2>
+        <section aria-labelledby="email-title" className="border-t border-line pt-5">
+          <h2 id="email-title" className="font-display text-2xl">No pass? Look them up</h2>
           <p className="mt-1 text-sm text-mute">Check in a member by the email on their BGYM account.</p>
           <form onSubmit={onEmail} className="mt-3 flex gap-2">
             <label htmlFor="checkin-email" className="sr-only">Member email</label>
             <div className="relative flex-1">
               <EnvelopeSimple size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mute" aria-hidden />
               <input id="checkin-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="member@email.com" autoComplete="off"
-                className="h-11 w-full rounded-control border border-line bg-white pr-3 pl-10 text-sm outline-none focus:border-flare" />
+                className="h-11 w-full rounded-control border border-transparent bg-soft pr-3 pl-10 text-sm outline-none focus:border-flare" />
             </div>
-            <button type="submit" disabled={pending || !email} className="h-11 rounded-control bg-midnight px-4 text-sm font-bold text-white hover:bg-indigo disabled:opacity-60">Check in</button>
+            <button type="submit" disabled={pending || !email} className="h-11 rounded-control bg-ink px-4 text-sm font-bold text-on-ink hover:opacity-85 disabled:opacity-60">Check in</button>
           </form>
         </section>
 
-        <section aria-labelledby="recent-title" className="rounded-card border border-line bg-white p-5">
-          <h2 id="recent-title" className="font-bold">This session</h2>
+        <section aria-labelledby="recent-title" className="border-t border-line pt-5">
+          <h2 id="recent-title" className="font-display text-2xl">This session</h2>
           {history.length === 0 ? (
             <p className="mt-2 text-sm text-mute">Check-ins you make here will be listed until you leave the page.</p>
           ) : (
@@ -240,7 +240,7 @@ export function CheckInDesk({ gymName }: { gymName: string }) {
 
 function ResultIcon({ result, size }: { result: CheckInResult; size: number }) {
   if (result.result === 'ok') return <CheckCircle size={size} weight="fill" className="shrink-0 text-success" aria-label="Checked in" />;
-  if (result.result === 'error') return <WarningCircle size={size} weight="fill" className="shrink-0 text-flare" aria-label="Error" />;
+  if (result.result === 'error') return <WarningCircle size={size} weight="fill" className="shrink-0 text-flare-text" aria-label="Error" />;
   return <XCircle size={size} weight="fill" className="shrink-0 text-danger" aria-label="Refused" />;
 }
 
@@ -253,12 +253,12 @@ function ResultOverlay({ entry, onDone }: { entry: Entry; onDone: () => void }) 
   const ok = r.result === 'ok';
   const noMember = entry.via === 'email' && r.result === 'invalid';
   return (
-    <div role="status" className={clsx('absolute inset-0 grid place-items-center p-6 text-center text-white motion-safe:animate-[fade-in_160ms_ease-out]', ok ? 'bg-success/95' : r.result === 'error' ? 'bg-flare/95' : 'bg-danger/95')}>
+    <div role="status" className={clsx('absolute inset-0 grid place-items-center p-6 text-center text-white motion-safe:animate-[fade-in_160ms_ease-out]', ok ? 'bg-[#157a3c]' : r.result === 'error' ? 'bg-[#121212]' : 'bg-[#c81e1e]')}>
       <div className="flex flex-col items-center gap-2">
         {ok ? <CheckCircle size={64} weight="fill" aria-hidden /> : r.result === 'error' ? <WarningCircle size={64} weight="fill" aria-hidden /> : <XCircle size={64} weight="fill" aria-hidden />}
-        <p className="text-2xl font-extrabold">{ok && r.member ? r.member.name ?? 'Member' : noMember ? 'No membership found' : headline[r.result]}</p>
+        <p className="font-display text-5xl text-balance sm:text-7xl">{ok && r.member ? r.member.name ?? 'Member' : noMember ? 'No membership found' : headline[r.result]}</p>
         <p className="max-w-xs text-white/90">
-          {r.result === 'ok' ? `${r.plan ?? 'Membership'}${r.endsAt ? ` · until ${new Date(r.endsAt).toLocaleDateString('en-GH', { day: 'numeric', month: 'short' })}` : ''}` : r.result === 'error' ? r.message : noMember ? 'Nobody with that email has a membership here. Check the spelling, or ask them to join in the BGYM app.' : help[r.result]}
+          {r.result === 'ok' ? `${r.plan ?? 'Membership'}${r.endsAt ? `, until ${new Date(r.endsAt).toLocaleDateString('en-GH', { day: 'numeric', month: 'short' })}` : ''}` : r.result === 'error' ? r.message : noMember ? 'Nobody with that email has a membership here. Check the spelling, or ask them to join in the BGYM app.' : help[r.result]}
         </p>
       </div>
     </div>

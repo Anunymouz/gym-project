@@ -21,7 +21,7 @@ async function Desk() {
   if (!gym) return null;
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Check-in" subtitle={`${gym.name} · scan the member’s pass in the BGYM app`} />
+      <PageHeader title="Check-in" subtitle={`${gym.name}, scan the member’s pass in the BGYM app`} />
       <CheckInDesk gymName={gym.name} />
     </div>
   );

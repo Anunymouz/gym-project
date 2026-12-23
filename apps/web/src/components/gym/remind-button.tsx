@@ -40,7 +40,7 @@ export function RemindButton({
             setState(res.ok ? { done: true } : { error: res.error });
           })
         }
-        className="inline-flex h-8 items-center gap-1.5 rounded-full bg-flare-50 px-3 text-xs font-bold whitespace-nowrap text-flare transition-colors hover:bg-flare-100 disabled:opacity-60"
+        className="inline-flex h-8 items-center gap-1.5 rounded-control bg-flare-soft px-3 text-xs font-bold whitespace-nowrap text-flare-text transition-colors hover:opacity-80 disabled:opacity-60"
       >
         {pending ? (
           <CircleNotch size={14} className="animate-spin" aria-hidden />

@@ -53,16 +53,16 @@ export function PhotosSection({ initial, canEdit }: { initial: GymPhotoItem[]; c
     });
 
   return (
-    <section id="photos" className="scroll-mt-6 rounded-card border border-line bg-white p-5">
+    <section id="photos" className="scroll-mt-6 border-t border-line pt-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold">Photos</h2>
+          <h2 className="text-2xl font-display">Photos</h2>
           <p className="text-sm text-mute">Show members your gym floor, equipment and changing rooms. The first photo is your cover in the app. Up to {MAX_GYM_PHOTOS}.</p>
         </div>
         {canEdit && (
           <>
             <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void addFiles([...(e.target.files ?? [])])} />
-            <button type="button" disabled={busy || room <= 0} onClick={() => input.current?.click()} className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-4 text-sm font-bold text-white hover:bg-[#f04e14] disabled:opacity-50">
+            <button type="button" disabled={busy || room <= 0} onClick={() => input.current?.click()} className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-4 text-sm font-bold text-on-flare hover:bg-flare-hover disabled:opacity-50">
               {busy ? <CircleNotch size={18} className="animate-spin" aria-hidden /> : <UploadSimple size={18} weight="bold" aria-hidden />}
               Add photos
             </button>
@@ -71,7 +71,7 @@ export function PhotosSection({ initial, canEdit }: { initial: GymPhotoItem[]; c
       </div>
 
       {uploads.length > 0 && (
-        <ul aria-live="polite" className="mb-4 flex flex-col gap-1.5 rounded-control bg-cloud p-3 text-sm">
+        <ul aria-live="polite" className="mb-4 flex flex-col gap-1.5 rounded-control bg-soft p-3 text-sm">
           {uploads.map((u, i) => (
             <li key={i} className="flex items-center gap-2">
               {u.state === 'done' ? <CheckCircle size={18} weight="fill" className="text-success" aria-hidden /> : u.state === 'error' ? <WarningCircle size={18} weight="fill" className="text-danger" aria-hidden /> : <CircleNotch size={18} className="animate-spin text-mute" aria-hidden />}
@@ -86,22 +86,22 @@ export function PhotosSection({ initial, canEdit }: { initial: GymPhotoItem[]; c
       {error && <p role="alert" className="mb-3 text-sm font-semibold text-danger">{error}</p>}
 
       {photos.length === 0 ? (
-        <button type="button" disabled={!canEdit} onClick={() => input.current?.click()} className="grid w-full place-items-center rounded-card border-2 border-dashed border-[#C9CDE0] px-6 py-12 text-center hover:bg-cloud disabled:hover:bg-transparent">
-          <ImageSquare size={40} weight="duotone" className="text-violet" aria-hidden />
+        <button type="button" disabled={!canEdit} onClick={() => input.current?.click()} className="grid w-full place-items-center rounded-card border-2 border-dashed border-outline px-6 py-12 text-center hover:bg-soft disabled:hover:bg-transparent">
+          <ImageSquare size={40} weight="duotone" className="text-mute" aria-hidden />
           <span className="mt-2 font-bold">No photos yet</span>
           <span className="text-sm text-mute">{canEdit ? 'Add a few bright, wide shots. Landscape photos look best.' : 'An owner or manager can add photos.'}</span>
         </button>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {photos.map((p) => (
-            <li key={p.id} className="group relative overflow-hidden rounded-control bg-cloud">
+            <li key={p.id} className="group relative overflow-hidden rounded-control bg-soft">
               {/* eslint-disable-next-line @next/next/no-img-element -- already resized server-side */}
               <img src={mediaSrc(p.thumbUrl)} alt="" width={480} height={Math.round((480 * p.height) / p.width)} loading="lazy" className="aspect-[4/3] w-full object-cover" />
-              {p.isCover && <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-midnight/85 px-2 py-0.5 text-xs font-bold text-white"><Star size={12} weight="fill" aria-hidden /> Cover</span>}
+              {p.isCover && <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-block/85 px-2 py-0.5 text-xs font-bold text-white"><Star size={12} weight="fill" aria-hidden /> Cover</span>}
               {canEdit && (
                 <div className="absolute inset-x-2 bottom-2 flex justify-end gap-1.5 opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
                   {!p.isCover && (
-                    <button type="button" disabled={pending} onClick={() => act(() => makeCoverPhoto(p.id))} className="h-8 rounded-full bg-white/95 px-3 text-xs font-bold shadow hover:bg-white">
+                    <button type="button" disabled={pending} onClick={() => act(() => makeCoverPhoto(p.id))} className="h-8 rounded-control bg-white/95 px-3 text-xs font-bold shadow hover:bg-surface">
                       Make cover
                     </button>
                   )}
@@ -110,7 +110,7 @@ export function PhotosSection({ initial, canEdit }: { initial: GymPhotoItem[]; c
                     disabled={pending}
                     onClick={() => { if (confirm('Delete this photo? Members will no longer see it.')) act(() => deleteGymPhoto(p.id)); }}
                     aria-label="Delete photo"
-                    className="grid size-8 place-items-center rounded-full bg-white/95 text-danger shadow hover:bg-white"
+                    className="grid size-8 place-items-center rounded-full bg-white/95 text-danger shadow hover:bg-surface"
                   >
                     <Trash size={16} aria-hidden />
                   </button>

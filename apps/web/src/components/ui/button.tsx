@@ -4,9 +4,9 @@ import type { ButtonHTMLAttributes } from 'react';
 type Variant = 'primary' | 'secondary' | 'dark';
 
 const styles: Record<Variant, string> = {
-  primary: 'bg-flare text-white hover:bg-[#f04e14]',
-  secondary: 'border-[1.5px] border-line bg-white text-midnight hover:bg-cloud',
-  dark: 'bg-midnight text-white hover:bg-indigo',
+  primary: 'bg-flare text-on-flare hover:bg-flare-hover',
+  secondary: 'border-[1.5px] border-outline bg-surface text-ink hover:bg-soft',
+  dark: 'bg-ink text-on-ink hover:opacity-85',
 };
 
 export function Button({ variant = 'primary', className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {

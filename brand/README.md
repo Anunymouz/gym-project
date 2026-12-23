@@ -40,9 +40,9 @@ All text is converted to outlines, so no font needs to be installed to use the f
 Signature gradient (app icon, splash screen): `#231B5E → #0D1028 → #080A1A`, with a soft Flare glow at the top.
 
 ## Typography
-**Outfit** (SIL Open Font License, free for commercial use). ExtraBold 800 for the wordmark and headlines; Regular 400 / SemiBold 600 for UI and body text.
+**Outfit** (SIL Open Font License, free for commercial use), ExtraBold 800, is the wordmark’s typeface.
 
-The member app uses **Big Shoulders Display** (headings and numbers) and **Archivo** (everything else), both SIL Open Font License. They have the ₵ sign, which Outfit lacks. App colours for light and dark live in `apps/mobile/src/theme.tsx`; the logo and the opening animation don't change.
+The member app and the website use **Big Shoulders Display** (headings and numbers) and **Archivo** (everything else), both SIL Open Font License. They have the ₵ sign, which Outfit lacks. App colours for light and dark live in `apps/mobile/src/theme.tsx`, and the website’s in `apps/web/src/app/globals.css`; the logo and the opening animation don't change.
 
 ## Usage rules
 - Clear space around the logo: at least the height of one dumbbell.

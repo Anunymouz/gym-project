@@ -61,21 +61,21 @@ export function StoriesManager({ initial, canPost }: { initial: StaffStory[]; ca
   };
 
   return (
-    <section aria-labelledby="stories-title" className="rounded-card border border-line bg-white p-5">
+    <section aria-labelledby="stories-title" className="border-t border-line pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="stories-title" className="text-lg font-extrabold">Stories</h2>
+        <h2 id="stories-title" className="text-2xl font-display">Stories</h2>
         <p className="text-sm text-mute">Photos and short videos for your members. Gone after 24 hours.</p>
       </div>
       <div className="mt-4 flex gap-3 overflow-x-auto pb-1">
         {canPost && (
-          <button type="button" onClick={() => input.current?.click()} disabled={busy} className="grid h-48 w-28 shrink-0 place-items-center rounded-xl border-2 border-dashed border-[#C9CDE0] text-sm font-bold text-mute hover:border-flare hover:text-flare disabled:opacity-50">
+          <button type="button" onClick={() => input.current?.click()} disabled={busy} className="grid h-48 w-28 shrink-0 place-items-center rounded-card border-2 border-dashed border-outline text-sm font-bold text-mute hover:border-flare hover:text-flare-text disabled:opacity-50">
             <span className="flex flex-col items-center gap-1.5"><Plus size={22} weight="bold" aria-hidden /> Add story</span>
           </button>
         )}
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" hidden onChange={(e) => void pick(e.target.files?.[0])} />
         {stories.length === 0 && !canPost && <p className="text-sm text-mute">No stories right now.</p>}
         {stories.map((s) => (
-          <figure key={s.id} className="relative h-48 w-28 shrink-0 overflow-hidden rounded-xl bg-midnight text-white">
+          <figure key={s.id} className="relative h-48 w-28 shrink-0 overflow-hidden rounded-card bg-block text-white">
             {/* eslint-disable-next-line @next/next/no-img-element -- server-resized */}
             <img src={mediaSrc(s.thumbUrl)} alt={s.caption ?? ''} className="absolute inset-0 size-full object-cover opacity-90" />
             <div className="absolute inset-0 bg-linear-to-b from-black/50 via-transparent to-black/70" />
@@ -96,21 +96,21 @@ export function StoriesManager({ initial, canPost }: { initial: StaffStory[]; ca
       </div>
 
       {file && (
-        <div className="mt-4 flex flex-col gap-3 rounded-control bg-cloud p-4 sm:flex-row">
+        <div className="mt-4 flex flex-col gap-3 rounded-control bg-soft p-4 sm:flex-row">
           <div className="relative w-28 shrink-0">
             {file.video ? (
-              <video src={file.preview} muted playsInline className="h-48 w-28 rounded-xl bg-midnight object-cover" />
+              <video src={file.preview} muted playsInline className="h-48 w-28 rounded-card bg-block object-cover" />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element -- local preview
-              <img src={file.preview} alt="" className="h-48 w-28 rounded-xl object-cover" />
+              <img src={file.preview} alt="" className="h-48 w-28 rounded-card object-cover" />
             )}
-            <button type="button" onClick={() => setFile(null)} aria-label="Remove" className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-midnight text-white shadow"><X size={12} weight="bold" /></button>
+            <button type="button" onClick={() => setFile(null)} aria-label="Remove" className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-block text-white shadow"><X size={12} weight="bold" /></button>
           </div>
           <div className="flex flex-1 flex-col gap-3">
             <label htmlFor="story-caption" className="text-sm font-bold">Caption (optional)</label>
-            <input id="story-caption" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={MAX_STORY_CAPTION} placeholder="Open till 10pm tonight 💪" className="h-11 rounded-control border border-line bg-white px-3 outline-none focus:border-flare" />
+            <input id="story-caption" value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={MAX_STORY_CAPTION} placeholder="Open till 10pm tonight 💪" className="h-11 rounded-control border border-transparent bg-soft px-3 outline-none focus:border-flare" />
             {progress && <p role="status" className="text-sm font-semibold">{progress.stage === 'uploading' ? `Uploading video ${Math.round(progress.fraction * 100)}%` : 'Getting the video ready…'}</p>}
-            <button type="button" onClick={() => void share()} disabled={busy} className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-control bg-flare px-5 text-sm font-bold text-white hover:bg-[#f04e14] disabled:opacity-50">
+            <button type="button" onClick={() => void share()} disabled={busy} className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-control bg-flare px-5 text-sm font-bold text-on-flare hover:bg-flare-hover disabled:opacity-50">
               {busy && <CircleNotch size={18} className="animate-spin" aria-hidden />} Share story
             </button>
           </div>

@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { CircleNotch, Package, Plus } from '@phosphor-icons/react';
+import { CircleNotch, Plus } from '@phosphor-icons/react';
 import { formatGhs, pesewas, type TrainerPackageItem } from '@bgym/shared';
 import { createTrainerPackage, setPackageActive } from '@/app/(dashboards)/trainer-actions';
 import { Badge } from '@/components/ui/badge';
 
-const field = 'h-11 w-full rounded-control border border-line bg-white px-3 outline-none focus:border-flare aria-[invalid=true]:border-danger';
+const field = 'h-11 w-full rounded-control border border-transparent bg-soft px-3 outline-none focus:border-flare aria-[invalid=true]:border-danger';
 const ghs = (p: number) => formatGhs(pesewas(p));
 
 /** Coaching packages: N sessions within a period, at a fixed price. */
@@ -21,7 +21,7 @@ export function PackagesManager({ initial, sessionPricePesewas }: { initial: Tra
   const saving = sessionPricePesewas > 0 && sessions > 0 && price > 0 ? Math.round((1 - price / (sessions * sessionPricePesewas)) * 100) : null;
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+    <div className="grid gap-x-12 gap-y-6 *:min-w-0 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -35,10 +35,10 @@ export function PackagesManager({ initial, sessionPricePesewas }: { initial: Tra
             }
           });
         }}
-        className="flex flex-col gap-4 self-start rounded-card border border-line bg-white p-5"
+        className="flex flex-col gap-4 self-start border-t border-line pt-5"
       >
         <div>
-          <h2 className="text-lg font-extrabold">New package</h2>
+          <h2 className="text-2xl font-display">New package</h2>
           <p className="text-sm text-mute">Clients pay once and book the sessions whenever suits them, before it ends.</p>
         </div>
         <div className="flex flex-col gap-1.5">
@@ -69,25 +69,24 @@ export function PackagesManager({ initial, sessionPricePesewas }: { initial: Tra
           <input id="pkg-desc" value={form.description} maxLength={300} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Two sessions a week with a written plan" className={field} />
         </div>
         {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
-        <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 self-start rounded-control bg-flare px-5 text-sm font-bold text-white hover:bg-[#f04e14] disabled:opacity-60">
+        <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 self-start rounded-control bg-flare px-5 text-sm font-bold text-on-flare hover:bg-flare-hover disabled:opacity-60">
           {pending ? <CircleNotch size={18} className="animate-spin" aria-hidden /> : <Plus size={18} weight="bold" aria-hidden />} Create package
         </button>
         <p className="text-xs text-mute">To protect clients who’ve bought it, a package can’t be edited. Turn it off and create a new one instead.</p>
       </form>
 
       <section aria-labelledby="pkgs" className="flex flex-col gap-3">
-        <h2 id="pkgs" className="font-bold">Your packages</h2>
-        {packages.length === 0 && <p className="rounded-card border border-dashed border-[#C9CDE0] bg-white px-6 py-12 text-center text-mute">No packages yet. Packages help clients commit, and give you steadier income.</p>}
+        <h2 id="pkgs" className="font-display text-2xl">Your packages</h2>
+        {packages.length === 0 && <p className="border-t border-line py-10 text-mute">No packages yet. Packages help clients commit, and give you steadier income.</p>}
         {packages.map((p) => (
-          <article key={p.id} className={`flex flex-wrap items-center gap-4 rounded-card border border-line bg-white p-5 ${p.isActive ? '' : 'opacity-60'}`}>
-            <span className="grid size-12 place-items-center rounded-2xl bg-violet-50 text-violet"><Package size={24} weight="duotone" aria-hidden /></span>
+          <article key={p.id} className={`flex flex-wrap items-center gap-4 border-t border-line pt-5 ${p.isActive ? '' : 'opacity-60'}`}>
             <div className="min-w-0 flex-1">
               <p className="font-bold">{p.name} {!p.isActive && <Badge tone="danger">Off</Badge>}</p>
-              <p className="text-sm text-mute">{p.sessionsCount} sessions · {p.validityDays} days · {ghs(Math.round(p.pricePesewas / p.sessionsCount))} a session</p>
+              <p className="text-sm text-mute">{p.sessionsCount} sessions, {p.validityDays} days, {ghs(Math.round(p.pricePesewas / p.sessionsCount))} a session</p>
               {p.description && <p className="text-sm">{p.description}</p>}
             </div>
-            <p className="text-xl font-extrabold tabular-nums">{ghs(p.pricePesewas)}</p>
-            <button type="button" disabled={pending} onClick={() => start(async () => { const res = await setPackageActive(p.id, !p.isActive); if (res.data) setPackages(res.data); setError(res.error ?? null); })} className="h-10 rounded-control border-[1.5px] border-line bg-white px-3 text-sm font-bold hover:bg-cloud">
+            <p className="text-3xl font-display tabular-nums">{ghs(p.pricePesewas)}</p>
+            <button type="button" disabled={pending} onClick={() => start(async () => { const res = await setPackageActive(p.id, !p.isActive); if (res.data) setPackages(res.data); setError(res.error ?? null); })} className="h-10 rounded-control border-[1.5px] border-outline bg-surface px-3 text-sm font-bold hover:bg-soft">
               {p.isActive ? 'Turn off' : 'Turn on'}
             </button>
           </article>

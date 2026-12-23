@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { ExerciseEditor } from '@/components/workouts/exercise-editor';
 import { api } from '@/lib/api.server';
 
-export const metadata: Metadata = { title: 'Exercise · Admin' };
+export const metadata: Metadata = { title: 'Exercise, Admin' };
 
 export default function Page({ params }: PageProps<'/admin/workouts/exercises/[id]'>) {
   return (
@@ -23,7 +23,7 @@ async function Edit({ params }: { params: PageProps<'/admin/workouts/exercises/[
   const exercise = await api<ExerciseItem>(`/v1/admin/exercises/${encodeURIComponent(id)}`);
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/admin/workouts/exercises" className="inline-flex items-center gap-1.5 self-start text-sm font-bold text-mute hover:text-flare"><ArrowLeft size={16} aria-hidden /> Exercise library</Link>
+      <Link href="/admin/workouts/exercises" className="inline-flex items-center gap-1.5 self-start text-sm font-bold text-mute hover:text-flare-text"><ArrowLeft size={16} aria-hidden /> Exercise library</Link>
       <PageHeader title={exercise.name} />
       <ExerciseEditor initial={exercise} />
     </div>

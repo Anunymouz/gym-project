@@ -8,7 +8,7 @@ import { formatDate } from '@/lib/format';
 
 // Monday first, like most calendars in Ghana.
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
-const input = 'h-10 rounded-control border border-line bg-white px-2 tabular-nums outline-none focus:border-flare';
+const input = 'h-10 rounded-control border border-transparent bg-soft px-2 tabular-nums outline-none focus:border-flare';
 
 /** Weekly hours (several blocks per day) and days off. Times are Accra time. */
 export function AvailabilityEditor({ initial }: { initial: TrainerAvailability }) {
@@ -30,14 +30,14 @@ export function AvailabilityEditor({ initial }: { initial: TrainerAvailability }
   };
 
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      <section className="rounded-card border border-line bg-white p-5">
+    <div className="grid gap-x-12 gap-y-6 *:min-w-0 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <section className="border-t border-line pt-5">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="text-lg font-extrabold">Weekly hours</h2>
+            <h2 className="text-2xl font-display">Weekly hours</h2>
             <p className="text-sm text-mute">When members can book you, in Accra time. Sessions start every 30 minutes inside these hours.</p>
           </div>
-          <button type="button" onClick={copyMonday} disabled={!rules.some((r) => r.weekday === 1)} className="h-9 rounded-control border-[1.5px] border-line px-3 text-sm font-bold hover:bg-cloud disabled:opacity-50">Copy Monday to weekdays</button>
+          <button type="button" onClick={copyMonday} disabled={!rules.some((r) => r.weekday === 1)} className="h-9 rounded-control border-[1.5px] border-outline px-3 text-sm font-bold hover:bg-soft disabled:opacity-50">Copy Monday to weekdays</button>
         </div>
         <ul className="flex flex-col divide-y divide-line">
           {ORDER.map((weekday) => {
@@ -54,11 +54,11 @@ export function AvailabilityEditor({ initial }: { initial: TrainerAvailability }
                       <span className="text-mute">to</span>
                       <label className="sr-only" htmlFor={`e${i}`}>{WEEKDAYS[weekday]} until</label>
                       <input id={`e${i}`} type="time" step={1800} value={r.endTime} onChange={(e) => update(i, { endTime: e.target.value })} className={input} />
-                      <button type="button" aria-label="Remove these hours" onClick={() => setRules((l) => l.filter((_, j) => j !== i))} className="grid size-9 place-items-center rounded-full text-mute hover:bg-danger-50 hover:text-danger"><X size={16} aria-hidden /></button>
+                      <button type="button" aria-label="Remove these hours" onClick={() => setRules((l) => l.filter((_, j) => j !== i))} className="grid size-9 place-items-center rounded-full text-mute hover:bg-danger-soft hover:text-danger"><X size={16} aria-hidden /></button>
                     </div>
                   ))}
                 </div>
-                <button type="button" onClick={() => add(weekday)} aria-label={`Add hours on ${WEEKDAYS[weekday]}`} className="inline-flex h-9 items-center gap-1 rounded-control px-2.5 text-sm font-bold text-flare hover:bg-flare-50"><Plus size={16} weight="bold" aria-hidden /> Hours</button>
+                <button type="button" onClick={() => add(weekday)} aria-label={`Add hours on ${WEEKDAYS[weekday]}`} className="inline-flex h-9 items-center gap-1 rounded-control px-2.5 text-sm font-bold text-flare-text hover:bg-flare-soft"><Plus size={16} weight="bold" aria-hidden /> Hours</button>
               </li>
             );
           })}
@@ -68,7 +68,7 @@ export function AvailabilityEditor({ initial }: { initial: TrainerAvailability }
             type="button"
             disabled={saving}
             onClick={() => startSaving(async () => { const res = await saveAvailability({ rules }); if (res.data) setRules(res.data.rules); setMessage(res.error ? { error: res.error } : { ok: 'Hours saved.' }); })}
-            className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-5 text-sm font-bold text-white hover:bg-[#f04e14] disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-5 text-sm font-bold text-on-flare hover:bg-flare-hover disabled:opacity-60"
           >
             {saving && <CircleNotch size={18} className="animate-spin" aria-hidden />} Save hours
           </button>
@@ -78,8 +78,8 @@ export function AvailabilityEditor({ initial }: { initial: TrainerAvailability }
         <p className="mt-2 text-xs text-mute">Changing your hours doesn’t cancel sessions already booked.</p>
       </section>
 
-      <section className="self-start rounded-card border border-line bg-white p-5">
-        <h2 className="text-lg font-extrabold">Time off</h2>
+      <section className="self-start border-t border-line pt-5">
+        <h2 className="text-2xl font-display">Time off</h2>
         <p className="text-sm text-mute">Days (or part of a day) you can’t train anyone. Cancel any sessions already booked from Bookings.</p>
         <form
           onSubmit={(e) => {
@@ -108,14 +108,14 @@ export function AvailabilityEditor({ initial }: { initial: TrainerAvailability }
               <input aria-label="Until" type="time" step={1800} value={off.endTime} onChange={(e) => setOff({ ...off, endTime: e.target.value })} className={input} />
             </div>
           )}
-          <button type="submit" disabled={busy || !off.date} className="inline-flex h-10 items-center gap-2 self-start rounded-control bg-midnight px-4 text-sm font-bold text-white disabled:opacity-50"><CalendarX size={18} aria-hidden /> Add time off</button>
+          <button type="submit" disabled={busy || !off.date} className="inline-flex h-10 items-center gap-2 self-start rounded-control bg-ink px-4 text-sm font-bold text-on-ink disabled:opacity-50"><CalendarX size={18} aria-hidden /> Add time off</button>
         </form>
         <ul className="mt-4 flex flex-col gap-2">
           {timeOff.length === 0 && <li className="text-sm text-mute">No time off planned.</li>}
           {timeOff.map((t) => (
-            <li key={t.id} className="flex items-center justify-between gap-2 rounded-control bg-cloud px-3 py-2 text-sm">
-              <span><span className="font-bold">{formatDate(`${t.date}T12:00:00Z`)}</span> · {t.startTime ? `${t.startTime}–${t.endTime}` : 'All day'}</span>
-              <button type="button" aria-label="Remove time off" disabled={busy} onClick={() => startBusy(async () => { const res = await removeTimeOff(t.id); if (res.data) setTimeOff(res.data.timeOff); })} className="grid size-8 place-items-center rounded-full text-mute hover:bg-white hover:text-danger"><Trash size={16} aria-hidden /></button>
+            <li key={t.id} className="flex items-center justify-between gap-2 rounded-control bg-soft px-3 py-2 text-sm">
+              <span><span className="font-bold">{formatDate(`${t.date}T12:00:00Z`)}</span>, {t.startTime ? `${t.startTime}–${t.endTime}` : 'All day'}</span>
+              <button type="button" aria-label="Remove time off" disabled={busy} onClick={() => startBusy(async () => { const res = await removeTimeOff(t.id); if (res.data) setTimeOff(res.data.timeOff); })} className="grid size-8 place-items-center rounded-full text-mute hover:bg-surface hover:text-danger"><Trash size={16} aria-hidden /></button>
             </li>
           ))}
         </ul>

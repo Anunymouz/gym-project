@@ -17,15 +17,15 @@ export const gymStatus: Record<AdminGym['status'], { label: string; tone: BadgeT
 export function AdminGymCard({ gym, defaultFeeBps }: { gym: AdminGym; defaultFeeBps: number }) {
   const mapUrl = `https://www.google.com/maps?q=${gym.location.lat},${gym.location.lng}`;
   return (
-    <article className="rounded-card border border-line bg-white p-5">
+    <article className="border-t border-line pt-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-extrabold">{gym.name}</h2>
+            <h2 className="text-2xl font-display">{gym.name}</h2>
             <Badge tone={gymStatus[gym.status].tone}>{gymStatus[gym.status].label}</Badge>
           </div>
           <p className="text-sm text-mute">
-            {gym.addressText} · {gym.submittedAt ? `sent ${formatDate(gym.submittedAt)}` : `created ${formatDate(gym.createdAt)}`}
+            {gym.addressText}, {gym.submittedAt ? `sent ${formatDate(gym.submittedAt)}` : `created ${formatDate(gym.createdAt)}`}
           </p>
         </div>
         <GymDecision gymId={gym.id} gymName={gym.name} status={gym.status} canApprove={gym.payoutReady && gym.plans.some((p) => p.isActive) && gym.photos.length > 0} />
@@ -37,7 +37,7 @@ export function AdminGymCard({ gym, defaultFeeBps }: { gym: AdminGym; defaultFee
             <li key={src} className="shrink-0">
               <a href={mediaSrc(src.replace('_t.webp', '.webp'))} target="_blank" rel="noopener noreferrer" aria-label={`Open photo ${i + 1}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- server-resized thumbnail */}
-                <img src={mediaSrc(src)} alt="" width={160} height={120} loading="lazy" className="h-[90px] w-[120px] rounded-lg object-cover" />
+                <img src={mediaSrc(src)} alt="" width={160} height={120} loading="lazy" className="h-[90px] w-[120px] rounded-control object-cover" />
               </a>
             </li>
           ))}
@@ -48,9 +48,9 @@ export function AdminGymCard({ gym, defaultFeeBps }: { gym: AdminGym; defaultFee
 
       <div className="mt-4 grid gap-4 md:grid-cols-3">
         <div className="flex flex-col gap-1.5 text-sm">
-          <p className="inline-flex items-center gap-1.5"><UserCircle size={18} className="text-mute" aria-hidden /> {gym.owner ? `${gym.owner.name ?? 'No name'} · ${gym.owner.email}` : 'No owner'}</p>
+          <p className="inline-flex items-center gap-1.5"><UserCircle size={18} className="text-mute" aria-hidden /> {gym.owner ? `${gym.owner.name ?? 'No name'}, ${gym.owner.email}` : 'No owner'}</p>
           {gym.phone && <p className="inline-flex items-center gap-1.5"><Phone size={18} className="text-mute" aria-hidden /> <a href={`tel:${gym.phone}`} className="hover:underline">{gym.phone}</a></p>}
-          <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-flare hover:underline">
+          <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-flare-text hover:underline">
             <MapPin size={18} aria-hidden /> Check location on Google Maps <ArrowSquareOut size={14} aria-hidden />
           </a>
           <p className={`inline-flex items-center gap-1.5 font-semibold ${gym.payoutReady ? 'text-success' : 'text-danger'}`}>
@@ -59,18 +59,18 @@ export function AdminGymCard({ gym, defaultFeeBps }: { gym: AdminGym; defaultFee
           </p>
           <GymFeeEditor gymId={gym.id} gymName={gym.name} feeBps={gym.feeBps} defaultBps={defaultFeeBps} />
         </div>
-        <p className="text-sm text-midnight/80 md:col-span-1">{gym.description ?? <span className="text-mute">No description</span>}</p>
+        <p className="text-sm text-ink/80 md:col-span-1">{gym.description ?? <span className="text-mute">No description</span>}</p>
         <ul className="flex flex-col gap-1 text-sm">
           {gym.plans.length === 0 && <li className="text-mute">No plans</li>}
           {gym.plans.map((p) => (
             <li key={p.name} className={p.isActive ? 'flex justify-between gap-2' : 'flex justify-between gap-2 text-mute line-through'}>
-              <span>{p.name} <span className="text-mute">· {planPeriodLabel(p.durationDays)}</span></span>
+              <span>{p.name} <span className="text-mute">{planPeriodLabel(p.durationDays)}</span></span>
               <span className="font-bold tabular-nums">{formatGhs(pesewas(p.pricePesewas))}</span>
             </li>
           ))}
         </ul>
       </div>
-      {gym.reviewNote && <p className="mt-4 rounded-control bg-cloud p-3 text-sm"><span className="font-bold">Last note to the owner:</span> {gym.reviewNote}</p>}
+      {gym.reviewNote && <p className="mt-4 rounded-control bg-soft p-3 text-sm"><span className="font-bold">Last note to the owner:</span> {gym.reviewNote}</p>}
     </article>
   );
 }

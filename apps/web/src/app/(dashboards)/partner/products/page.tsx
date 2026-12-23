@@ -26,7 +26,7 @@ async function Products() {
       <PageHeader
         title="Products"
         subtitle="New products and changes to live ones are checked by the BGYM team before members see them."
-        actions={<Link href="/partner/products/new" className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-4 text-sm font-bold text-white hover:bg-[#f04e14]"><Plus size={18} weight="bold" aria-hidden /> New product</Link>}
+        actions={<Link href="/partner/products/new" className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-4 text-sm font-bold text-on-flare hover:bg-flare-hover"><Plus size={18} weight="bold" aria-hidden /> New product</Link>}
       />
       <ProductTable products={products} base="/partner/products" />
     </div>

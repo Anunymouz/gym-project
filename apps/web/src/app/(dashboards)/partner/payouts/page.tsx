@@ -31,9 +31,9 @@ async function Payouts() {
     <div className="flex flex-col gap-5">
       <PageHeader title="Payouts" subtitle={`Paystack sends your share of each sale to your payout account. BGYM’s commission: ${formatPercent(me.commissionBps)}. Delivery fees go to BGYM, which pays the riders.`} />
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
-        <StatCard label="You receive this month" value={ghs(gross - fee)} note={`${sold.length} orders`} tone="success" />
-        <StatCard label="Sales" value={ghs(gross)} note="items, before commission" tone="info" />
-        <StatCard label="BGYM’s commission" value={ghs(fee)} note={formatPercent(me.commissionBps)} tone="warning" />
+        <StatCard label="You receive this month" value={ghs(gross - fee)} note={`${sold.length} orders`} />
+        <StatCard label="Sales" value={ghs(gross)} note="items, before commission" />
+        <StatCard label="BGYM’s commission" value={ghs(fee)} note={formatPercent(me.commissionBps)} />
       </div>
       <PayoutSection payout={payout} banks={banks} ownerEmail={me.users[0]?.email ?? ''} description="Where your share of each sale is sent by Paystack, minus BGYM’s commission." requestCode={requestPartnerPayoutCode} save={savePartnerPayout} />
     </div>

@@ -26,7 +26,7 @@ async function Store() {
       <PageHeader title="Store & partners" subtitle={review.length ? `${review.length} product${review.length > 1 ? 's' : ''} waiting for review` : 'The BGYM Store: partners’ products, BGYM’s own, orders and delivery.'} />
       <StoreTabs current="/admin/store" />
       <section aria-labelledby="review" className="flex flex-col gap-3">
-        <h2 id="review" className="text-lg font-extrabold">Waiting for review</h2>
+        <h2 id="review" className="text-2xl font-display">Waiting for review</h2>
         <ReviewQueue initial={review} />
       </section>
       <PartnersManager initial={sellers} />

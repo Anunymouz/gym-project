@@ -36,21 +36,21 @@ export async function GymSetup({ gym }: { gym: StaffGym }) {
 
   const done = Object.values(r.steps).filter(Boolean).length;
   return (
-    <section aria-labelledby="setup-title" className="rounded-card border-2 border-flare/30 bg-white p-5">
+    <section aria-labelledby="setup-title" className="border-t-[3px] border-flare pt-5">
       {r.reviewNote && (
-        <div className="mb-4 flex gap-3 rounded-control bg-flare-50 p-3 text-sm">
-          <WarningCircle size={22} weight="fill" className="shrink-0 text-flare" aria-hidden />
+        <div className="mb-4 flex gap-3 rounded-control bg-flare-soft p-3 text-sm">
+          <WarningCircle size={22} weight="fill" className="shrink-0 text-flare-text" aria-hidden />
           <p><span className="font-bold">The BGYM team asked for changes:</span> {r.reviewNote}</p>
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="setup-title" className="text-lg font-extrabold">Get {gym.name} live on BGYM</h2>
-          <p className="text-sm text-mute">{done} of {steps.length} done · your gym is hidden from members until it’s approved.</p>
+          <h2 id="setup-title" className="text-2xl font-display">Get {gym.name} live on BGYM</h2>
+          <p className="text-sm text-mute">{done} of {steps.length} done. Your gym is hidden from members until it’s approved.</p>
         </div>
         {gym.role === 'owner' ? <SubmitForReview disabled={!r.canSubmit} /> : <p className="text-sm text-mute">The owner sends it for review.</p>}
       </div>
-      <div className="mt-3 h-2 rounded-full bg-cloud" aria-hidden>
+      <div className="mt-3 h-2 rounded-full bg-soft" aria-hidden>
         <div className="h-2 rounded-full bg-flare transition-all" style={{ width: `${(done / steps.length) * 100}%` }} />
       </div>
       <ol className="mt-4 grid gap-2 md:grid-cols-2">
@@ -58,7 +58,7 @@ export async function GymSetup({ gym }: { gym: StaffGym }) {
           const ok = r.steps[s.key];
           return (
             <li key={s.key}>
-              <Link href={s.href} className="flex gap-3 rounded-control border border-line p-3 hover:bg-cloud">
+              <Link href={s.href} className="flex gap-3 rounded-control border border-line p-3 hover:bg-soft">
                 {ok ? <CheckCircle size={24} weight="fill" className="shrink-0 text-success" aria-label="Done" /> : <Circle size={24} className="shrink-0 text-mute" aria-label="To do" />}
                 <span>
                   <span className={ok ? 'block font-bold text-mute line-through' : 'block font-bold'}>{s.title}</span>
@@ -75,11 +75,11 @@ export async function GymSetup({ gym }: { gym: StaffGym }) {
 
 function Banner({ tone, icon, title, children }: { tone: 'info' | 'danger'; icon: React.ReactNode; title: string; children: React.ReactNode }) {
   return (
-    <section className={tone === 'danger' ? 'flex gap-3 rounded-card bg-danger-50 p-5 text-danger' : 'flex gap-3 rounded-card bg-violet-50 p-5 text-violet'}>
+    <section className={tone === 'danger' ? 'flex gap-3 rounded-card bg-danger-soft p-5 text-danger' : 'flex gap-3 rounded-card bg-link-soft p-5 text-ink'}>
       <span className="shrink-0">{icon}</span>
       <div>
-        <h2 className="text-lg font-extrabold">{title}</h2>
-        <p className="mt-0.5 text-midnight/80">{children}</p>
+        <h2 className="text-2xl font-display">{title}</h2>
+        <p className="mt-0.5 text-ink/80">{children}</p>
       </div>
     </section>
   );

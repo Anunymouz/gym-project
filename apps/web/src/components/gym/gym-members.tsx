@@ -1,11 +1,11 @@
-import Link from 'next/link';
-import clsx from 'clsx';
-import { MagnifyingGlass, UsersThree } from '@phosphor-icons/react/ssr';
+import { Avatar } from '@/components/ui/avatar';
+import { MagnifyingGlass } from '@phosphor-icons/react/ssr';
 import { membersQuerySchema, type GymMember, type MembersQuery, type StaffGym } from '@bgym/shared';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
+import { Tabs } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/ui/page-header';
 import { api } from '@/lib/api.server';
-import { formatDate, formatDateTime, initials, remindedLabel, requestTime } from '@/lib/format';
+import { formatDate, formatDateTime, remindedLabel, requestTime } from '@/lib/format';
 import { RemindButton } from './remind-button';
 
 const filters: Array<{ id: MembersQuery['filter']; label: string }> = [
@@ -31,38 +31,26 @@ export async function GymMembers({ gym, searchParams }: { gym: StaffGym; searchP
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Members" subtitle={`${gym.name} · ${members.length} ${members.length === 1 ? 'person' : 'people'}`} />
+      <PageHeader title="Members" subtitle={`${gym.name}, ${members.length} ${members.length === 1 ? 'person' : 'people'}`} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Filter members" className="flex gap-1 overflow-x-auto rounded-control bg-white p-1 ring-1 ring-line">
-          {filters.map((f) => (
-            <Link
-              key={f.id}
-              href={hrefFor(f.id)}
-              aria-current={query.filter === f.id ? 'page' : undefined}
-              className={clsx('rounded-lg px-3 py-1.5 text-sm font-bold whitespace-nowrap', query.filter === f.id ? 'bg-midnight text-white' : 'text-mute hover:text-midnight')}
-            >
-              {f.label}
-            </Link>
-          ))}
-        </nav>
+        <Tabs label="Filter members" items={filters.map((f) => ({ href: hrefFor(f.id), label: f.label }))} current={hrefFor(query.filter)} />
         <form role="search" action="/gym/members" className="relative w-full sm:w-72">
           <input type="hidden" name="filter" value={query.filter} />
           <label htmlFor="member-search" className="sr-only">Search members</label>
           <MagnifyingGlass size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mute" aria-hidden />
           <input id="member-search" name="q" type="search" defaultValue={query.q ?? ''} maxLength={80} placeholder="Search name or email"
-            className="h-11 w-full rounded-control border border-line bg-white pr-3 pl-10 text-sm outline-none focus:border-flare" />
+            className="h-11 w-full rounded-control border border-transparent bg-soft pr-3 pl-10 text-sm outline-none focus:border-flare" />
         </form>
       </div>
 
       {members.length === 0 ? (
-        <div className="grid place-items-center rounded-card border border-line bg-white px-6 py-14 text-center">
-          <UsersThree size={36} weight="duotone" className="text-violet" aria-hidden />
-          <p className="mt-3 font-bold">{query.q ? `No members match “${query.q}”` : 'No members here yet'}</p>
+        <div className="flex flex-col items-start border-t border-line py-10">
+          <p className="font-display text-2xl">{query.q ? `No members match “${query.q}”` : 'No members here yet'}</p>
           <p className="mt-1 text-mute">{query.q ? 'Check the spelling or try their email.' : 'Members appear as soon as they pay in the BGYM app.'}</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-card border border-line bg-white">
+        <div className="relative overflow-x-auto border-t border-line">
           <table className="w-full min-w-[820px] text-left text-sm">
             <thead className="text-mute">
               <tr className="border-b border-line">
@@ -74,7 +62,7 @@ export async function GymMembers({ gym, searchParams }: { gym: StaffGym; searchP
                 <tr key={m.userId} className="border-b border-line last:border-0">
                   <td className="px-5 py-3">
                     <span className="flex items-center gap-3">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-violet-50 text-sm font-bold text-violet" aria-hidden>{initials(m.name, m.email)}</span>
+                      <Avatar name={m.name} fallback={m.email} className="size-9" />
                       <span className="min-w-0">
                         <span className="block font-bold">{m.name ?? 'No name yet'}</span>
                         <span className="block text-mute">{m.email}</span>

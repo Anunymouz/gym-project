@@ -6,7 +6,7 @@ import type { GymPayout, PayoutBank, UpdatePayoutInput } from '@bgym/shared';
 import { requestPayoutCode, savePayout, type PayoutState } from '@/app/(dashboards)/gym-actions';
 import { formatDate } from '@/lib/format';
 
-const field = 'h-11 w-full rounded-control border border-line bg-white px-3 outline-none focus:border-flare aria-[invalid=true]:border-danger';
+const field = 'h-11 w-full rounded-control border border-transparent bg-soft px-3 outline-none focus:border-flare aria-[invalid=true]:border-danger';
 
 /**
  * A payout account (a gym's, or a trainer's): shown masked; changing it needs a code from
@@ -40,25 +40,25 @@ export function PayoutSection({
   const bankList = banks.filter((b) => b.method === 'bank');
 
   return (
-    <section id="payout" className="scroll-mt-6 rounded-card border border-line bg-white p-5">
+    <section id="payout" className="scroll-mt-6 border-t border-line pt-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-extrabold">Payout account</h2>
+          <h2 className="text-2xl font-display">Payout account</h2>
           <p className="text-sm text-mute">{description}</p>
         </div>
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-mute"><ShieldCheck size={16} aria-hidden /> Confirmed by email code</span>
       </div>
 
       {payout.connected && !editing && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-cloud p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-soft p-4">
           <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-full bg-white text-midnight">{payout.method === 'mobile_money' ? <DeviceMobile size={22} aria-hidden /> : <Bank size={22} aria-hidden />}</span>
+            <span className="grid size-11 place-items-center rounded-full bg-surface text-ink">{payout.method === 'mobile_money' ? <DeviceMobile size={22} aria-hidden /> : <Bank size={22} aria-hidden />}</span>
             <div>
               <p className="font-bold">{payout.bankName} ···· {payout.accountLast4}</p>
-              <p className="text-sm text-mute">{payout.accountName}{payout.updatedAt ? ` · updated ${formatDate(payout.updatedAt)}` : ''}</p>
+              <p className="text-sm text-mute">{payout.accountName}{payout.updatedAt ? `, updated ${formatDate(payout.updatedAt)}` : ''}</p>
             </div>
           </div>
-          <button type="button" onClick={() => { setEditing(true); setState({}); }} className="h-10 rounded-control border-[1.5px] border-line bg-white px-4 text-sm font-bold hover:bg-cloud">Change account</button>
+          <button type="button" onClick={() => { setEditing(true); setState({}); }} className="h-10 rounded-control border-[1.5px] border-outline bg-surface px-4 text-sm font-bold hover:bg-soft">Change account</button>
         </div>
       )}
       {state.saved && !editing && (
@@ -102,7 +102,7 @@ export function PayoutSection({
             {err.accountName && <p className="text-sm font-semibold text-danger">{err.accountName}</p>}
           </div>
 
-          <div className="flex flex-col gap-2 rounded-control bg-cloud p-4 md:col-span-2">
+          <div className="flex flex-col gap-2 rounded-control bg-soft p-4 md:col-span-2">
             <p className="text-sm">
               To protect your money, confirm with a code we email to <span className="font-bold">{ownerEmail}</span>.
             </p>
@@ -111,7 +111,7 @@ export function PayoutSection({
                 type="button"
                 disabled={sending}
                 onClick={() => startSending(async () => { const r = await requestCode(); setState(r.error ? { error: r.error } : {}); if (!r.error) setCodeSent(true); })}
-                className="inline-flex h-11 items-center gap-2 rounded-control bg-midnight px-4 text-sm font-bold text-white hover:bg-indigo disabled:opacity-60"
+                className="inline-flex h-11 items-center gap-2 rounded-control bg-ink px-4 text-sm font-bold text-on-ink hover:opacity-85 disabled:opacity-60"
               >
                 {sending ? <CircleNotch size={18} className="animate-spin" aria-hidden /> : <EnvelopeSimple size={18} aria-hidden />}
                 {codeSent ? 'Send a new code' : 'Email me a code'}
@@ -119,7 +119,7 @@ export function PayoutSection({
               {codeSent && (
                 <div className="flex flex-col gap-1">
                   <label htmlFor="payoutCode" className="text-sm font-bold">6-digit code</label>
-                  <input id="payoutCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.replace(/\D/g, '') })} aria-invalid={!!err.code} className="h-11 w-36 rounded-control border border-line bg-white px-3 text-center text-lg font-extrabold tracking-[0.3em] outline-none focus:border-flare" />
+                  <input id="payoutCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.replace(/\D/g, '') })} aria-invalid={!!err.code} className="h-11 w-36 rounded-control border border-transparent bg-soft px-3 text-center text-2xl font-display tracking-[0.3em] outline-none focus:border-flare" />
                 </div>
               )}
             </div>
@@ -129,9 +129,9 @@ export function PayoutSection({
           {state.error && <p role="alert" className="text-sm font-semibold text-danger md:col-span-2">{state.error}</p>}
           <div className="flex gap-2 md:col-span-2">
             {payout.connected && (
-              <button type="button" onClick={() => { setEditing(false); setState({}); }} className="h-11 rounded-control border-[1.5px] border-line px-4 text-sm font-bold hover:bg-cloud">Cancel</button>
+              <button type="button" onClick={() => { setEditing(false); setState({}); }} className="h-11 rounded-control border-[1.5px] border-outline px-4 text-sm font-bold hover:bg-soft">Cancel</button>
             )}
-            <button type="submit" disabled={saving || !codeSent || form.code.length !== 6 || !form.bankCode} className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-4 text-sm font-bold text-white hover:bg-[#f04e14] disabled:opacity-50">
+            <button type="submit" disabled={saving || !codeSent || form.code.length !== 6 || !form.bankCode} className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-4 text-sm font-bold text-on-flare hover:bg-flare-hover disabled:opacity-50">
               {saving && <CircleNotch size={18} className="animate-spin" aria-hidden />}
               Save payout account
             </button>

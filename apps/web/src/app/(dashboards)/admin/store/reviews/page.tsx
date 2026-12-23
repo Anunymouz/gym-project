@@ -7,7 +7,7 @@ import { ReviewsInbox } from '@/components/reviews/reviews-inbox';
 import { PageHeader } from '@/components/ui/page-header';
 import { api } from '@/lib/api.server';
 
-export const metadata: Metadata = { title: 'Store reviews · Admin' };
+export const metadata: Metadata = { title: 'Store reviews, Admin' };
 
 export default function Page() {
   return (

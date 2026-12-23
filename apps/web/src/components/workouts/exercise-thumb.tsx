@@ -10,7 +10,7 @@ import { mediaSrc } from '@/lib/media';
 export function ExerciseThumb({ media, className = 'size-14' }: { media: ExerciseMedia | null | undefined; className?: string }) {
   const src = media && media.type !== 'animation' ? media.thumbUrl ?? (media.type === 'image' ? media.url : null) : null;
   return (
-    <span className={`relative grid shrink-0 place-items-center overflow-hidden rounded-lg bg-cloud text-mute ${className}`}>
+    <span className={`relative grid shrink-0 place-items-center overflow-hidden rounded-control bg-soft text-mute ${className}`}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- server-resized
         <img src={mediaSrc(src)} alt="" className="size-full object-cover" />
@@ -19,7 +19,7 @@ export function ExerciseThumb({ media, className = 'size-14' }: { media: Exercis
       ) : (
         <ImageSquare size={22} aria-hidden />
       )}
-      {media?.type === 'video' && <span className="absolute right-1 bottom-1 grid size-5 place-items-center rounded-full bg-midnight/80 text-white"><FilmStrip size={12} aria-hidden /></span>}
+      {media?.type === 'video' && <span className="absolute right-1 bottom-1 grid size-5 place-items-center rounded-full bg-block/80 text-white"><FilmStrip size={12} aria-hidden /></span>}
     </span>
   );
 }
