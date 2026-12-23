@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { COMMENTS_PAGE_SIZE, type CommentPage, type PostComment, type ReportInput } from '@bgym/shared';
 import { AuditService } from '../audit/audit.service.js';
 import { StorageService } from '../media/storage.service.js';
@@ -10,8 +10,8 @@ import { fileReport, PostsService } from './posts.service.js';
 const commentSelect = { id: true, body: true, createdAt: true, userId: true, user: { select: { id: true, name: true, avatarThumbKey: true } } } as const;
 
 /**
- * Comments on posts. Anyone who can see a post can read its comments; members and staff of
- * the gym can comment. A comment can be deleted by its writer, by the post's author, and by
+ * Comments on posts. Anyone who can see a post can read its comments; people who belong
+ * to a gym can comment. A comment can be deleted by its writer, by the post's author, and by
  * the gym's owners and managers (and the BGYM team).
  */
 @Injectable()
@@ -43,12 +43,13 @@ export class CommentsService {
     return {
       comments: page.map((c) => this.toComment(c, audience, post)),
       nextCursor: rows.length > COMMENTS_PAGE_SIZE ? encodeCursor(page.at(-1)!) : null,
+      canComment: this.access.canInteract(audience),
     };
   }
 
   async add(viewer: Viewer, postId: string, body: string): Promise<PostComment> {
     const { post, audience } = await this.posts.visible(viewer, postId);
-    if (!this.access.inCommunity(audience, post.gymId)) throw new ForbiddenException('Join this gym to comment on its posts.');
+    this.access.requireCanInteract(audience);
     await this.access.requireRules(viewer.userId);
     const comment = await this.prisma.$transaction(async (tx) => {
       const created = await tx.postComment.create({ data: { postId, userId: viewer.userId, body }, select: commentSelect });

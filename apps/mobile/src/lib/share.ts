@@ -8,7 +8,7 @@ export const postLink = (id: string) => `${WEB_URL}/p/${id}`;
 
 /**
  * Opens the system share sheet with a link to the post. A gym's own post is visible to anyone
- * with the link; a member's post is only shown to people in that gym.
+ * with the link; a member's post is shown to people signed in to BGYM.
  */
 export async function sharePost(post: FeedPost): Promise<void> {
   const url = postLink(post.id);

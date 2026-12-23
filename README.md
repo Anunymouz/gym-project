@@ -51,6 +51,7 @@ Open http://localhost:3000/gym and sign in with a demo account (loaded by `pnpm 
 | `trainer@bgym-demo.test`, `trainer2@bgym-demo.test` | Trainers (Kwame Asante, Akua Boateng): open http://localhost:3000/trainer |
 | `partner@bgym-demo.test` | Store partner (Accra Nutrition Hub): open http://localhost:3000/partner |
 | `ama.owusu@bgym-demo.test`, `nana.yeboah@bgym-demo.test`, … | Members, for the app (feed, stories, booking trainers, the store) |
+| `kwesi.appiah@bgym-demo.test` | The member to see the feed with: own posts and story, following three people with stories |
 
 Maps in the app: Expo Go works as is. For your own Android build, add a Google Maps API key (`android.config.googleMaps.apiKey` in `apps/mobile/app.json`); iOS uses Apple Maps.
 

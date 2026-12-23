@@ -53,8 +53,10 @@
 5. Tracking: Confirmed → Preparing → Picked up → Delivered (with courier details/live link when available).
 
 ### M9. Home feed
-1. Home tab shows posts from member's active gyms, newest first.
-2. Tap gym name → gym page. Like a post. Report inappropriate content.
+1. Home tab shows posts from every gym and its members, newest first, to everyone signed in. Stories at the top come from people you follow and your own gyms.
+2. Tap gym name → gym page. Share a post. Report inappropriate content.
+3. With a membership at any gym: like, comment, post, add a story, follow people. Without one, trying to → **Find a gym**.
+4. Tap a person's name → their profile (posts, gyms, followers, following) → **Follow**.
 
 ### M10. Leave a review
 1. Gym, trainer or product page → Reviews → **Write a review** (also from a past booking or a delivered order).

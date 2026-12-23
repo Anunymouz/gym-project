@@ -43,6 +43,8 @@ export interface FeedPost {
   commentCount: number;
   /** The viewer wrote it, so they can delete it. */
   mine: boolean;
+  /** The viewer follows the member who wrote it. */
+  followingAuthor: boolean;
   createdAt: string;
 }
 
@@ -65,6 +67,8 @@ export interface PostComment {
 export interface CommentPage {
   comments: PostComment[];
   nextCursor: string | null;
+  /** The viewer belongs to a gym, so they can comment (everyone else only reads). */
+  canComment: boolean;
 }
 export const commentSchema = z.object({
   body: z.string().trim().min(1, 'Write a comment').max(MAX_COMMENT_LENGTH, `Keep it under ${MAX_COMMENT_LENGTH} characters`),
@@ -137,6 +141,42 @@ export const storyBodySchema = z.object({
 });
 export type StoryInput = z.infer<typeof storyBodySchema>;
 
+// ── People ──
+export const PEOPLE_PAGE_SIZE = 30;
+export interface PersonProfile {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  /** Gyms they're a member of and have posted from. */
+  gyms: { name: string; slug: string }[];
+  posts: number;
+  followers: number;
+  following: number;
+  followedByMe: boolean;
+  followsMe: boolean;
+  mine: boolean;
+}
+export interface PersonPosts {
+  posts: FeedPost[];
+  nextCursor: string | null;
+}
+export interface PersonListItem {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  followedByMe: boolean;
+  mine: boolean;
+}
+export interface PeoplePage {
+  people: PersonListItem[];
+  nextCursor: string | null;
+}
+export interface FollowResult {
+  following: boolean;
+  /** How many followers the person has now. */
+  followers: number;
+}
+
 export interface BlockedUser {
   id: string;
   name: string;
@@ -148,7 +188,7 @@ export interface FeedPage {
   posts: FeedPost[];
   /** Pass back as ?cursor= for the next (older) page; null at the end. */
   nextCursor: string | null;
-  /** How many gyms the member's feed follows (0 = no active membership yet). */
+  /** How many gyms the viewer belongs to (0 = they can look, but not like, comment or post). */
   gyms: number;
 }
 

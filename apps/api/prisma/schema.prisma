@@ -257,6 +257,8 @@ model User {
   videoUploads         VideoUpload[]
   blocking             UserBlock[]           @relation("Blocker")
   blockedBy            UserBlock[]           @relation("Blocked")
+  following            Follow[]              @relation("Follower")
+  followers            Follow[]              @relation("Followed")
   bookings             Booking[]
   packages             PackagePurchase[]
   workoutSessions      WorkoutSession[]
@@ -522,7 +524,7 @@ model Post {
   id           String        @id @default(uuid(7)) @db.Uuid
   gymId        String        @db.Uuid
   authorUserId String        @db.Uuid
-  /// gym = posted by staff as the gym; member = a member's own post, seen by that gym's members.
+  /// gym = posted by staff as the gym; member = a member's own post, from their gym. Both are seen by everyone signed in.
   authorKind   PostAuthorKind @default(gym)
   body         String?
   status       ContentStatus @default(published)
@@ -536,6 +538,7 @@ model Post {
   likes        PostLike[]
   comments     PostComment[]
 
+  @@index([status, createdAt(sort: Desc), id(sort: Desc)])
   @@index([gymId, status, createdAt(sort: Desc)])
   @@index([authorUserId, createdAt(sort: Desc)])
   @@map("posts")
@@ -639,6 +642,7 @@ model Story {
   views         StoryView[]
   likes         StoryLike[]
 
+  @@index([status, expiresAt])
   @@index([gymId, status, expiresAt])
   @@index([authorUserId, expiresAt])
   @@map("stories")
@@ -677,6 +681,20 @@ model UserBlock {
   @@id([blockerId, blockedId])
   @@index([blockedId])
   @@map("user_blocks")
+}
+
+/// One person following another: the follower sees the followed person's stories.
+model Follow {
+  followerId String   @db.Uuid
+  followedId String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  follower   User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followed   User     @relation("Followed", fields: [followedId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followedId])
+  @@index([followerId, createdAt(sort: Desc)])
+  @@index([followedId, createdAt(sort: Desc)])
+  @@map("follows")
 }
 
 // ───────────────────────────── Trainers ─────────────────────────────

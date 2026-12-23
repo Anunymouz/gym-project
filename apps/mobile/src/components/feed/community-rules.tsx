@@ -15,7 +15,7 @@ export const COMMUNITY_RULES = [
 ];
 
 /** Shown once, before someone's first post, story, comment or review. */
-export function CommunityRules({ onAccepted, intro = 'Your posts are seen by the members of your gym.' }: { onAccepted: () => void; intro?: string }) {
+export function CommunityRules({ onAccepted, intro = 'Everyone on BGYM can see what you post.' }: { onAccepted: () => void; intro?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const accept = async () => {

@@ -43,6 +43,11 @@ export function StoryTray({ tray, onCreate }: { tray: Tray; onCreate: () => void
           <Text variant="small" numberOfLines={1} style={[styles.name, !g.allSeen && { fontWeight: '700' }]}>{g.author.kind === 'gym' ? g.gym.name : g.author.name.split(' ')[0]}</Text>
         </Pressable>
       ))}
+      {others.length === 0 && (
+        <View style={styles.hint}>
+          <Text variant="small" muted>Follow people to see their stories here.</Text>
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -51,6 +56,7 @@ const styles = StyleSheet.create({
   scroll: { marginHorizontal: -space.lg },
   row: { paddingHorizontal: space.lg, gap: space.md },
   item: { width: SIZE + 12, alignItems: 'center', gap: 4 },
+  hint: { justifyContent: 'center', maxWidth: 190, height: SIZE },
   name: { maxWidth: SIZE + 12, textAlign: 'center' },
   plus: { position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.flare, borderWidth: 2.5, borderColor: colors.background, alignItems: 'center', justifyContent: 'center' },
 });

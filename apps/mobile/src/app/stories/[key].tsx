@@ -14,7 +14,9 @@ import { Avatar } from '@/components/feed/avatar';
 import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
 import { DotsThreeIcon, EyeIcon, FlagIcon, HeartIcon, ProhibitIcon, TrashIcon, XIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
-import { communityApi, storiesApi } from '@/lib/api';
+import { ApiError, storiesApi } from '@/lib/api';
+import { blockPerson } from '@/lib/follows';
+import { askToJoinGym } from '@/lib/join-gym';
 import { storyStore } from '@/lib/story-store';
 import { timeAgo } from '@/lib/time-ago';
 import { colors, space } from '@/theme';
@@ -111,8 +113,12 @@ export default function StoryViewer() {
     try {
       await storiesApi.like(story.id, on);
       storyStore.update(story.id, { likedByMe: on });
-    } catch {
+    } catch (e) {
       setLiked((l) => ({ ...l, [story.id]: !on }));
+      if (e instanceof ApiError && e.status === 403) {
+        pause();
+        askToJoinGym(resume);
+      }
     }
   };
   const actions: SheetAction[] = group.mine
@@ -137,7 +143,7 @@ export default function StoryViewer() {
               onPress: () =>
                 Alert.alert(`Block ${author.name}?`, 'You won’t see each other’s posts, comments or stories.', [
                   { text: 'Cancel', style: 'cancel', onPress: resume },
-                  { text: 'Block', style: 'destructive', onPress: () => void communityApi.block(author.id).then(() => { storyStore.removeAuthor(author.id); close(); }) },
+                  { text: 'Block', style: 'destructive', onPress: () => void blockPerson(author.id).then(close) },
                 ]),
             }]
           : []),
@@ -163,11 +169,18 @@ export default function StoryViewer() {
           ))}
         </View>
         <View style={styles.header} pointerEvents="box-none">
-          <Avatar author={author} gym={group.gym} size={34} />
-          <View style={{ flex: 1 }}>
-            <Text variant="bodyBold" style={{ color: colors.white }} numberOfLines={1}>{group.mine ? 'Your story' : author.kind === 'gym' ? group.gym.name : author.name}</Text>
-            <Text variant="small" style={{ color: colors.onDarkMuted }} numberOfLines={1}>{author.kind === 'member' ? `${group.gym.name} · ` : ''}{timeAgo(story.createdAt, now)}</Text>
-          </View>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={author.kind === 'gym' ? `Open ${group.gym.name}` : `Open ${author.name}'s profile`}
+            onPress={() => router.replace(author.kind === 'gym' ? { pathname: '/gym/[slug]', params: { slug: group.gym.slug } } : { pathname: '/person/[id]', params: { id: author.id } })}
+            style={styles.author}
+          >
+            <Avatar author={author} gym={group.gym} size={34} />
+            <View style={{ flex: 1 }}>
+              <Text variant="bodyBold" style={{ color: colors.white }} numberOfLines={1}>{group.mine ? 'Your story' : author.kind === 'gym' ? group.gym.name : author.name}</Text>
+              <Text variant="small" style={{ color: colors.onDarkMuted }} numberOfLines={1}>{author.kind === 'member' ? `${group.gym.name} · ` : ''}{timeAgo(story.createdAt, now)}</Text>
+            </View>
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="More options" hitSlop={10} onPress={() => { pause(); setMenu(true); }} style={styles.icon}>
             <DotsThreeIcon size={24} color={colors.white} weight="bold" />
           </Pressable>
@@ -238,6 +251,7 @@ const styles = StyleSheet.create({
   bar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.35)', overflow: 'hidden' },
   barFill: { height: 3, backgroundColor: colors.white },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   icon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, gap: space.md },
   caption: { color: colors.white, fontSize: 16, lineHeight: 23, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 },
