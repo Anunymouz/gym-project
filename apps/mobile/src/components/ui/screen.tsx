@@ -16,7 +16,7 @@ export function Screen({
   scroll?: boolean;
   edges?: Edge[];
   style?: ViewStyle;
-  /** Inside the tab navigator: leave room for a gap above the menu. */
+  /** Inside the tab navigator: leave room for the floating tab bar. */
   tabs?: boolean;
 }) {
   const styles = useStyles();

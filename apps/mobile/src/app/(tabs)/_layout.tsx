@@ -3,7 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentType } from 'react';
 import type { ColorValue } from 'react-native';
 import type { IconProps } from 'phosphor-react-native';
-import { TabBar } from '@/components/tab-bar';
+import { FloatingTabBar } from '@/components/tab-bar';
 import { BarbellIcon, HouseIcon, MapPinIcon, UserCircleIcon, UsersThreeIcon } from '@/components/icons';
 import { homeFor } from '@/lib/routes';
 import { useSession } from '@/lib/session';
@@ -18,7 +18,7 @@ export default function TabsLayout() {
   if (status !== 'ready') return <Redirect href={homeFor(status)} />;
 
   return (
-    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
+    <Tabs tabBar={(props) => <FloatingTabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="home" options={{ title: 'Home', tabBarIcon: tab(HouseIcon) }} />
       <Tabs.Screen name="workouts" options={{ title: 'Workouts', tabBarIcon: tab(BarbellIcon) }} />
       <Tabs.Screen name="gyms" options={{ title: 'Gyms', tabBarIcon: tab(MapPinIcon) }} />
