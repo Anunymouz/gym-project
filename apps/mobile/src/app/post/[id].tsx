@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/motion/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { ApiError, postsApi } from '@/lib/api';
+import { openPerson } from '@/lib/follows';
 import { findGym } from '@/lib/join-gym';
 import { timeAgo } from '@/lib/time-ago';
 import { colors, fonts, radii, space } from '@/theme';
@@ -137,9 +138,11 @@ export default function PostScreen() {
           }
           renderItem={({ item }) => (
             <View style={styles.comment}>
-              <Avatar author={{ kind: 'member', ...item.author }} gym={post.gym} size={34} />
+              <Pressable accessibilityRole="link" accessibilityLabel={`Open ${item.author.name}'s profile`} onPress={() => openPerson(item.author.id)}>
+                <Avatar author={{ kind: 'member', ...item.author }} gym={post.gym} size={34} />
+              </Pressable>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text variant="small"><Text variant="smallBold">{item.author.name}</Text>  <Text variant="small" muted>{timeAgo(item.createdAt, now)}</Text></Text>
+                <Text variant="small"><Text variant="smallBold" onPress={() => openPerson(item.author.id)}>{item.author.name}</Text>  <Text variant="small" muted>{timeAgo(item.createdAt, now)}</Text></Text>
                 <Text>{item.body}</Text>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel="Comment options" hitSlop={8} onPress={() => setMenuFor(item)} style={{ padding: 4 }}>

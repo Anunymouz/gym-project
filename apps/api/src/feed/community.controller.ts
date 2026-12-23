@@ -29,7 +29,7 @@ export class CommunityController {
     return rows.map((r) => ({ id: r.blocked.id, name: r.blocked.name ?? 'BGYM member', avatarUrl: this.storage.avatarUrl(r.blocked.avatarThumbKey), blockedAt: r.createdAt.toISOString() }));
   }
 
-  /** You and they stop seeing each other's posts, comments and stories. They aren't told. */
+  /** You and they stop following and seeing each other's posts, comments and stories. They aren't told. */
   @Put('blocks/:userId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Throttle({ default: { limit: 60, ttl: 60 * 60_000 } })
@@ -37,7 +37,10 @@ export class CommunityController {
     if (blockedId === user.userId) throw new BadRequestException('You can’t block yourself.');
     const exists = await this.prisma.user.count({ where: { id: blockedId } });
     if (!exists) throw new NotFoundException('Person not found');
-    await this.prisma.userBlock.createMany({ data: [{ blockerId: user.userId, blockedId }], skipDuplicates: true });
+    await this.prisma.$transaction([
+      this.prisma.userBlock.createMany({ data: [{ blockerId: user.userId, blockedId }], skipDuplicates: true }),
+      this.prisma.follow.deleteMany({ where: { OR: [{ followerId: user.userId, followedId: blockedId }, { followerId: blockedId, followedId: user.userId }] } }),
+    ]);
   }
 
   @Delete('blocks/:userId')

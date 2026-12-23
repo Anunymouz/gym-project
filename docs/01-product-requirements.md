@@ -21,8 +21,9 @@ All web dashboards must be fully responsive (phone, tablet, laptop, desktop). Th
 ## 3. Mobile app — five bottom tabs
 
 ### 3.1 Home (feed)
-- An open community: everyone signed in sees posts (images, videos, text) and stories **from every gym and its members**, newest first, each with the gym's name.
-- **Taking part needs a gym:** people with an active membership at any gym can like, comment, post and add stories (D46).
+- An open community: everyone signed in sees posts (images, videos, text) **from every gym and its members**, newest first, each with the gym's name.
+- **Taking part needs a gym:** people with an active membership at any gym can like, comment, post, add stories and follow people (D46).
+- **Stories come from people you follow**, plus the gyms you belong to (D47). Everyone has a profile with their posts, followers and following.
 - People without a gym see the same feed, with a prompt to explore the Gyms tab.
 - Entry point to the Store (banner/shortcut).
 

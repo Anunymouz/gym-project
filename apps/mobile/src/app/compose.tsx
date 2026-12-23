@@ -167,7 +167,7 @@ export default function Compose() {
               </ScrollView>
             </View>
           ) : (
-            <Text variant="small" muted>Everyone on BGYM can see this{mode === 'story' ? ' for 24 hours' : ''}. Posting from <Text variant="smallBold">{gyms[0]!.name}</Text></Text>
+            <Text variant="small" muted>{mode === 'story' ? 'Your followers can see this for 24 hours.' : 'Everyone on BGYM can see this.'} Posting from <Text variant="smallBold">{gyms[0]!.name}</Text></Text>
           )}
 
           <TextInput

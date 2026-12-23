@@ -43,6 +43,8 @@ export interface FeedPost {
   commentCount: number;
   /** The viewer wrote it, so they can delete it. */
   mine: boolean;
+  /** The viewer follows the member who wrote it. */
+  followingAuthor: boolean;
   createdAt: string;
 }
 
@@ -138,6 +140,42 @@ export const storyBodySchema = z.object({
   videoId: z.uuid().optional(),
 });
 export type StoryInput = z.infer<typeof storyBodySchema>;
+
+// ── People ──
+export const PEOPLE_PAGE_SIZE = 30;
+export interface PersonProfile {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  /** Gyms they're a member of and have posted from. */
+  gyms: { name: string; slug: string }[];
+  posts: number;
+  followers: number;
+  following: number;
+  followedByMe: boolean;
+  followsMe: boolean;
+  mine: boolean;
+}
+export interface PersonPosts {
+  posts: FeedPost[];
+  nextCursor: string | null;
+}
+export interface PersonListItem {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  followedByMe: boolean;
+  mine: boolean;
+}
+export interface PeoplePage {
+  people: PersonListItem[];
+  nextCursor: string | null;
+}
+export interface FollowResult {
+  following: boolean;
+  /** How many followers the person has now. */
+  followers: number;
+}
 
 export interface BlockedUser {
   id: string;

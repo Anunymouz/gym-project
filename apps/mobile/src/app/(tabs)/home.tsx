@@ -18,6 +18,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { feedApi, storiesApi } from '@/lib/api';
 import { feedEvents } from '@/lib/feed-events';
+import { followStore } from '@/lib/follows';
 import { storyStore } from '@/lib/story-store';
 import { colors, radii, space } from '@/theme';
 
@@ -55,6 +56,12 @@ export default function Home() {
         setNow(Date.now());
         setState((s) => (s.status === 'ready' ? { ...s, posts: [post, ...s.posts.filter((p) => p.id !== post.id)] } : s));
       }),
+    [],
+  );
+  // Following someone brings their stories in; blocking takes their posts away.
+  useEffect(() => followStore.subscribe(() => void storiesApi.tray().then((t) => storyStore.set(t), () => undefined)), []);
+  useEffect(
+    () => feedEvents.onBlocked((id) => setState((s) => (s.status === 'ready' ? { ...s, posts: s.posts.filter((p) => !(p.author.kind === 'member' && p.author.id === id)) } : s))),
     [],
   );
   const member = (state.status === 'ready' && state.gyms > 0) || !!tray?.postableGyms.length;
@@ -130,7 +137,7 @@ export default function Home() {
             <Image source={require('@/assets/images/photos/feed.jpg')} style={styles.joinPhoto} contentFit="cover" />
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="bodyBold">Be part of the community</Text>
-              <Text variant="small" muted>Join a gym to like, comment and share your own training.</Text>
+              <Text variant="small" muted>Join a gym to like, comment, follow people and share your own training.</Text>
             </View>
           </View>
           <Button title="Find a gym near you" onPress={() => router.navigate('/gyms')} />

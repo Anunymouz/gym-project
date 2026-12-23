@@ -3,15 +3,17 @@ import { router, type Href } from 'expo-router';
 import type { ComponentType } from 'react';
 import type { IconProps } from 'phosphor-react-native';
 import { Header } from '@/components/header';
-import { BellIcon, CaretRightIcon, MapPinIcon, PencilSimpleIcon, ProhibitIcon, QrCodeIcon, ReceiptIcon, ShoppingBagIcon, UserCircleIcon } from '@/components/icons';
+import { BellIcon, CaretRightIcon, MapPinIcon, PencilSimpleIcon, ProhibitIcon, QrCodeIcon, ReceiptIcon, ShoppingBagIcon, UserCircleIcon, UsersThreeIcon } from '@/components/icons';
 import { UserAvatar } from '@/components/profile/avatar-editor';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
+import { openPerson } from '@/lib/follows';
 import { useSession } from '@/lib/session';
 import { colors, radii, space } from '@/theme';
 
 const rows: { label: string; detail: string; Icon: ComponentType<IconProps>; href?: Href }[] = [
+  { label: 'My profile', detail: 'Your posts, followers and following', Icon: UsersThreeIcon },
   { label: 'My memberships', detail: 'QR codes and renewals', Icon: QrCodeIcon, href: '/memberships' },
   { label: 'My bookings', detail: 'Trainer sessions and packages', Icon: UserCircleIcon, href: '/bookings' },
   { label: 'My orders', detail: 'Store orders and delivery', Icon: ShoppingBagIcon, href: '/orders' },
@@ -23,6 +25,7 @@ const rows: { label: string; detail: string; Icon: ComponentType<IconProps>; hre
 
 export default function Me() {
   const { user, area, signOut } = useSession();
+  const open = (label: string, href?: Href) => (href ? router.push(href) : label === 'My profile' && user ? openPerson(user.id) : undefined);
   return (
     <Screen scroll tabs>
       <Header title="Me" />
@@ -43,7 +46,7 @@ export default function Me() {
       </Pressable>
       <View style={styles.list}>
         {rows.map(({ label, detail, Icon, href }, i) => (
-          <Pressable key={label} accessibilityRole="button" onPress={href ? () => router.push(href) : undefined} style={[styles.row, i < rows.length - 1 && styles.rowBorder]}>
+          <Pressable key={label} accessibilityRole="button" onPress={() => open(label, href)} style={[styles.row, i < rows.length - 1 && styles.rowBorder]}>
             <View style={styles.rowIcon}><Icon size={19} color={colors.text} /></View>
             <View style={{ flex: 1 }}>
               <Text variant="bodyBold">{label}</Text>

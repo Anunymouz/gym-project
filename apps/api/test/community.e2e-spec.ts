@@ -219,7 +219,7 @@ describe('Gym communities: member posts, video, comments, stories, blocks (e2e)'
     expect((await http().get(`/v1/posts/${post.id}`).set(kofi.auth).expect(200)).body.commentCount).toBe(0);
   });
 
-  it('runs stories: 24 hours, views counted once, likes, and open to everyone on BGYM', async () => {
+  it('runs stories: 24 hours, views counted once, likes, and only for followers', async () => {
     const ama = await memberOf(gymId, 'storyteller');
     const kofi = await memberOf(gymId, 'watcher');
     const other = await memberOf(otherGymId, 'elsewhere');
@@ -233,6 +233,11 @@ describe('Gym communities: member posts, video, comments, stories, blocks (e2e)'
     expect(mine.groups[0]).toMatchObject({ mine: true, author: { kind: 'member', id: ama.id }, stories: [{ caption: 'Morning sweat', viewCount: 0, likeCount: 0, seen: true }] });
     await http().post(`/v1/staff/gyms/${gymId}/stories`).set(owner.auth).field('caption', 'Open till 10 tonight').attach('photos', photo, 'g.jpg').expect(201);
 
+    // In the same gym, but not following yet: only the gym's own story shows.
+    const before = (await http().get('/v1/stories').set(kofi.auth).expect(200)).body.groups as { key: string }[];
+    expect(before.some((g) => g.key === `gym:${gymId}`)).toBe(true);
+    expect(before.some((g) => g.key === `member:${ama.id}`)).toBe(false);
+    await http().put(`/v1/me/following/${ama.id}`).set(kofi.auth).expect(200);
     const tray = (await http().get('/v1/stories').set(kofi.auth).expect(200)).body;
     const amaGroup = tray.groups.find((g: { author: { id?: string } }) => g.author.id === ama.id);
     const gymGroup = tray.groups.find((g: { key: string }) => g.key === `gym:${gymId}`);
@@ -241,13 +246,19 @@ describe('Gym communities: member posts, video, comments, stories, blocks (e2e)'
     expect(gymGroup.author).toEqual({ kind: 'gym' });
     for (const viewer of [other, gymless]) {
       const groups = (await http().get('/v1/stories').set(viewer.auth).expect(200)).body.groups as { key: string; gym: { name: string } }[];
-      expect(groups.find((g) => g.key === `gym:${gymId}`)).toBeDefined();
-      expect(groups.find((g) => g.key === `member:${ama.id}`)?.gym.name).toBe('Legon Strength Club');
+      expect(groups.find((g) => g.key === `gym:${gymId}` || g.key === `member:${ama.id}`)).toBeUndefined();
     }
+    // Following works across gyms.
+    await http().put(`/v1/me/following/${ama.id}`).set(other.auth).expect(200);
+    const across = (await http().get('/v1/stories').set(other.auth).expect(200)).body.groups as { key: string; gym: { name: string } }[];
+    expect(across.find((g) => g.key === `member:${ama.id}`)?.gym.name).toBe('Legon Strength Club');
 
     const storyId = amaGroup.stories[0].id;
-    await http().post(`/v1/stories/${storyId}/view`).set(gymless.auth).expect(204);
-    expect((await http().put(`/v1/stories/${storyId}/like`).set(gymless.auth).expect(403)).body.code).toBe('gym_required');
+    await http().post(`/v1/stories/${storyId}/view`).set(gymless.auth).expect(404);
+    await http().put(`/v1/stories/${storyId}/like`).set(gymless.auth).expect(404);
+    await http().post(`/v1/stories/${storyId}/view`).set(other.auth).expect(204);
+    await http().delete(`/v1/me/following/${ama.id}`).set(other.auth).expect(200);
+    await http().post(`/v1/stories/${storyId}/view`).set(other.auth).expect(404); // unfollowed
     await http().post(`/v1/stories/${storyId}/view`).set(kofi.auth).expect(204);
     await http().post(`/v1/stories/${storyId}/view`).set(kofi.auth).expect(204);
     await http().post(`/v1/stories/${storyId}/view`).set(ama.auth).expect(204); // own view: not counted
@@ -273,6 +284,11 @@ describe('Gym communities: member posts, video, comments, stories, blocks (e2e)'
     await http().post(`/v1/posts/${amaPost.id}/comments`).set(troll.auth).send({ body: 'Rude comment' }).expect(201);
     await http().post('/v1/stories').set(troll.auth).field('gymId', gymId).attach('photos', photo, 's.jpg').expect(201);
 
+    await http().put(`/v1/me/following/${troll.id}`).set(ama.auth).expect(200);
+    await http().put(`/v1/me/following/${ama.id}`).set(troll.auth).expect(200);
+    const trollStory = async () => ((await http().get('/v1/stories').set(ama.auth).expect(200)).body.groups as { key: string }[]).some((g) => g.key === `member:${troll.id}`);
+    expect(await trollStory()).toBe(true);
+
     await http().put(`/v1/me/blocks/${ama.id}`).set(ama.auth).expect(400);
     await http().put(`/v1/me/blocks/${troll.id}`).set(ama.auth).expect(204);
     await http().put(`/v1/me/blocks/${troll.id}`).set(ama.auth).expect(204);
@@ -282,7 +298,12 @@ describe('Gym communities: member posts, video, comments, stories, blocks (e2e)'
     expect(await feedIds(troll.auth)).not.toContain(amaPost.id);
     await http().get(`/v1/posts/${amaPost.id}`).set(troll.auth).expect(404);
     expect((await http().get(`/v1/posts/${amaPost.id}/comments`).set(ama.auth).expect(200)).body.comments).toEqual([]);
-    expect((await http().get('/v1/stories').set(ama.auth).expect(200)).body.groups.some((g: { author: { id?: string } }) => g.author.id === troll.id)).toBe(false);
+    expect(await trollStory()).toBe(false);
+    // Blocking also ends following, both ways, and neither can open the other's profile or follow again.
+    expect(await prisma.follow.count({ where: { followerId: { in: [ama.id, troll.id] } } })).toBe(0);
+    await http().get(`/v1/people/${ama.id}`).set(troll.auth).expect(404);
+    await http().get(`/v1/people/${ama.id}/posts`).set(troll.auth).expect(404);
+    await http().put(`/v1/me/following/${ama.id}`).set(troll.auth).expect(404);
 
     await http().delete(`/v1/me/blocks/${troll.id}`).set(ama.auth).expect(204);
     expect(await feedIds(ama.auth)).toContain(trollPost.id);

@@ -148,7 +148,7 @@ async function seedDemo(): Promise<void> {
   console.log(`Demo: owner${DEMO_DOMAIN} (owner) and frontdesk${DEMO_DOMAIN} (front desk) at ${gym.name}, ${demoMembers.length} members; admin${DEMO_DOMAIN} (BGYM team); trainers ${trainers.join(', ')}; store partner partner${DEMO_DOMAIN} (Accra Nutrition Hub).`);
 }
 
-/** Demo posts, comments and stories from three gyms, so Home has a feed for everyone. Stories last 24 hours: seed again for new ones. */
+/** Demo posts, comments, follows and stories from three gyms, so Home has a feed for everyone. Stories last 24 hours: seed again for new ones. */
 async function seedFeed(gymId: string, ownerId: string): Promise<void> {
   const users = new Map((await prisma.user.findMany({ where: { email: { endsWith: DEMO_DOMAIN } }, select: { id: true, name: true } })).map((u) => [u.name, u.id]));
   // Two people from other gyms, so the feed isn't all one gym.
@@ -193,6 +193,12 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
       },
     });
   }
+
+  const follows: Array<[by: string, who: string]> = [
+    ['Kwesi Appiah', 'Mawuli Adjei'], ['Kwesi Appiah', 'Ama Owusu'], ['Ama Owusu', 'Naa Lamptey'], ['Ama Owusu', 'Kwesi Appiah'],
+    ['Mawuli Adjei', 'Kwesi Appiah'], ['Mawuli Adjei', 'Naa Lamptey'], ['Naa Lamptey', 'Mawuli Adjei'], ['Efua Mensah', 'Mawuli Adjei'],
+  ];
+  await prisma.follow.createMany({ data: follows.map(([by, who]) => ({ followerId: users.get(by)!, followedId: users.get(who)! })) });
 
   const stories: Array<[by: string | null, hoursAgo: number, caption: string, photo: string]> = [
     ['Mawuli Adjei', 1, 'Dumbbell day', 'workout-dumbbell.jpg'],

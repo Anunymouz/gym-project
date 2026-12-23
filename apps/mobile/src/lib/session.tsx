@@ -3,6 +3,8 @@ import type { AuthUser, UpdateProfileInput } from '@bgym/shared';
 import { ApiError, authApi, hasStoredSession, refreshSession, saveTokens, setSessionEndedHandler } from './api';
 import { disablePushForSignOut, enablePush } from './push';
 import { secureStorage } from './secure-storage';
+import { followStore } from './follows';
+import { storyStore } from './story-store';
 
 /**
  * Who is signed in, and where they search for gyms.
@@ -62,6 +64,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const reset = useCallback(async () => {
     await Promise.all([secureStorage.remove(USER_KEY), secureStorage.remove(AREA_KEY)]).catch(() => undefined);
+    // The next person to sign in on this phone starts fresh.
+    storyStore.set(null);
+    followStore.clear();
     setUser(null);
     setArea(null);
     setStatus('signedOut');

@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import type { Role } from '../generated/prisma/client.js';
+import type { Prisma, Role } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 export interface Viewer {
@@ -21,8 +21,9 @@ export interface Audience {
 
 /**
  * The rules for the BGYM community, in one place:
- * - everyone signed in sees every gym's and every member's posts, comments and stories;
- * - liking and commenting need a gym: an active membership or a staff role, at any gym;
+ * - everyone signed in sees every gym's and every member's posts and comments;
+ * - a member's stories are for their followers; a gym's stories are for its members and staff;
+ * - liking, commenting and following need a gym: an active membership or a staff role, at any gym;
  * - posting needs an active membership at the gym the post is from;
  * - blocking hides both people from each other.
  */
@@ -51,13 +52,13 @@ export class CommunityAccessService {
     return [...new Set([...a.memberOf, ...a.staffAt.keys()])];
   }
 
-  /** Can like and comment: belongs to any gym (or is on the BGYM team). Everyone else only looks. */
+  /** Can like, comment and follow: belongs to any gym (or is on the BGYM team). Everyone else only looks. */
   canInteract(a: Audience): boolean {
     return a.admin || a.memberOf.size > 0 || a.staffAt.size > 0;
   }
 
   requireCanInteract(a: Audience): void {
-    if (!this.canInteract(a)) throw new ForbiddenException({ message: 'Join a gym to like and comment.', code: 'gym_required' });
+    if (!this.canInteract(a)) throw new ForbiddenException({ message: 'Join a gym to like, comment and follow people.', code: 'gym_required' });
   }
 
   /** Owners and managers moderate their gym's posts; so does the BGYM team. */
@@ -66,9 +67,23 @@ export class CommunityAccessService {
     return a.admin || role === 'owner' || role === 'manager';
   }
 
-  /** Everything is open to everyone signed in, except between people who blocked each other. */
+  /** Posts are open to everyone signed in, except between people who blocked each other. */
   canSee(a: Audience, item: { authorKind: 'gym' | 'member'; authorUserId: string }): boolean {
     return item.authorKind === 'gym' || !a.hidden.has(item.authorUserId);
+  }
+
+  /** The live stories someone may see: their own, their gyms', and those of the people they follow. */
+  storiesFor(a: Audience): Prisma.StoryWhereInput {
+    return {
+      status: 'published',
+      expiresAt: { gt: new Date() },
+      gym: { status: 'active' },
+      OR: [
+        { authorKind: 'member', authorUserId: a.userId },
+        { authorKind: 'gym', gymId: { in: this.communityGyms(a) } },
+        { authorKind: 'member', authorUserId: { notIn: [...a.hidden] }, author: { followers: { some: { followerId: a.userId } } } },
+      ],
+    };
   }
 
   /** Posting a member post or story: an active membership, and the community rules accepted. */

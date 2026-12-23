@@ -64,7 +64,7 @@ export function StoriesManager({ initial, canPost }: { initial: StaffStory[]; ca
     <section aria-labelledby="stories-title" className="rounded-card border border-line bg-white p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="stories-title" className="text-lg font-extrabold">Stories</h2>
-        <p className="text-sm text-mute">Photos and short videos, seen by everyone on BGYM. Gone after 24 hours.</p>
+        <p className="text-sm text-mute">Photos and short videos for your members. Gone after 24 hours.</p>
       </div>
       <div className="mt-4 flex gap-3 overflow-x-auto pb-1">
         {canPost && (

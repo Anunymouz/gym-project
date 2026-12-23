@@ -257,6 +257,8 @@ model User {
   videoUploads         VideoUpload[]
   blocking             UserBlock[]           @relation("Blocker")
   blockedBy            UserBlock[]           @relation("Blocked")
+  following            Follow[]              @relation("Follower")
+  followers            Follow[]              @relation("Followed")
   bookings             Booking[]
   packages             PackagePurchase[]
   workoutSessions      WorkoutSession[]
@@ -679,6 +681,20 @@ model UserBlock {
   @@id([blockerId, blockedId])
   @@index([blockedId])
   @@map("user_blocks")
+}
+
+/// One person following another: the follower sees the followed person's stories.
+model Follow {
+  followerId String   @db.Uuid
+  followedId String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  follower   User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followed   User     @relation("Followed", fields: [followedId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followedId])
+  @@index([followerId, createdAt(sort: Desc)])
+  @@index([followedId, createdAt(sort: Desc)])
+  @@map("follows")
 }
 
 // ───────────────────────────── Trainers ─────────────────────────────

@@ -29,8 +29,8 @@ export interface NewStory {
 
 /**
  * Stories: one photo or a video up to 60 seconds, gone after 24 hours. Gyms and their members
- * post them; everyone signed in sees them in the tray at the top of Home. Authors see
- * how many people viewed and liked each one.
+ * post them; a member's followers, and a gym's own members, see them in the tray at the
+ * top of Home. Authors see how many people viewed and liked each one.
  */
 @Injectable()
 export class StoriesService {
@@ -45,15 +45,9 @@ export class StoriesService {
 
   async tray(viewer: Viewer): Promise<StoryTray> {
     const a = await this.access.audience(viewer);
-    const now = new Date();
     const [rows, user, gyms] = await Promise.all([
       this.prisma.story.findMany({
-        where: {
-          status: 'published',
-          expiresAt: { gt: now },
-          gym: { status: 'active' },
-          NOT: { authorKind: 'member', authorUserId: { in: [...a.hidden] } },
-        },
+        where: this.access.storiesFor(a),
         // The newest when there are too many to send, then each person's in the order they happened.
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 500,
@@ -182,11 +176,9 @@ export class StoriesService {
   }
 
   private async visible(viewer: Viewer, storyId: string): Promise<StoryRow> {
-    const [story, a] = await Promise.all([
-      this.prisma.story.findFirst({ where: { id: storyId, status: 'published', expiresAt: { gt: new Date() }, gym: { status: 'active' } }, select: storySelect }),
-      this.access.audience(viewer),
-    ]);
-    if (!story || !this.access.canSee(a, story)) throw new NotFoundException('Story not found');
+    const a = await this.access.audience(viewer);
+    const story = await this.prisma.story.findFirst({ where: { id: storyId, ...this.access.storiesFor(a) }, select: storySelect });
+    if (!story) throw new NotFoundException('Story not found');
     return story;
   }
 

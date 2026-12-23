@@ -7,13 +7,15 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } 
 import type { FeedPost } from '@bgym/shared';
 import { BarbellIcon, ChatCircleIcon, DotsThreeIcon, FlagIcon, HeartIcon, ProhibitIcon, ShareFatIcon, TrashIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
-import { ApiError, communityApi, feedApi, postsApi } from '@/lib/api';
+import { ApiError, feedApi, postsApi } from '@/lib/api';
+import { blockPerson, openPerson } from '@/lib/follows';
 import { askToJoinGym } from '@/lib/join-gym';
 import { sharePost } from '@/lib/share';
 import { timeAgo } from '@/lib/time-ago';
 import { colors, radii, space } from '@/theme';
 import { ActionSheet, type SheetAction } from './action-sheet';
 import { Avatar } from './avatar';
+import { FollowButton } from './follow-button';
 import { PostVideo } from './post-video';
 import type { ReportTarget } from './report-sheet';
 
@@ -24,7 +26,7 @@ export interface PostCardEvents {
 }
 
 /** A post: who, their gym and when, text, photos or a video, then like, comment and share. */
-export function PostCard({ post, now, onReport, onGone, showGym = true, openable = true }: { post: FeedPost; now: number; showGym?: boolean; openable?: boolean } & PostCardEvents) {
+export function PostCard({ post, now, onReport, onGone, showGym = true, openable = true, onProfile = false }: { post: FeedPost; now: number; showGym?: boolean; openable?: boolean; /** Already on the author's profile: no link to it, no Follow button. */ onProfile?: boolean } & PostCardEvents) {
   // Media fill the card's inner width; measured so the card works in any layout.
   const [width, setWidth] = useState(0);
   const [liked, setLiked] = useState(post.likedByMe);
@@ -59,6 +61,10 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
   const openPost = () => {
     if (openable) router.push({ pathname: '/post/[id]', params: { id: post.id } });
   };
+  const openAuthor = () => {
+    if (!member) openGym();
+    else if (!onProfile) openPerson(member.id);
+  };
   const confirmDelete = () =>
     Alert.alert('Delete this post?', 'It will be removed for everyone.', [
       { text: 'Cancel', style: 'cancel' },
@@ -72,7 +78,7 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
     member &&
     Alert.alert(`Block ${member.name}?`, 'You won’t see each other’s posts, comments or stories. They won’t be told. You can unblock them from Me.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Block', style: 'destructive', onPress: () => void communityApi.block(member.id).then(() => onGone?.(post, 'blocked'), () => Alert.alert('Couldn’t block', 'Try again.')) },
+      { text: 'Block', style: 'destructive', onPress: () => void blockPerson(member.id).then(() => onGone?.(post, 'blocked'), () => Alert.alert('Couldn’t block', 'Try again.')) },
     ]);
 
   const actions: SheetAction[] = post.mine
@@ -90,25 +96,29 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
       <View style={styles.head}>
         {showGym || member ? (
           <View style={styles.who}>
-            <Pressable accessibilityRole="link" accessibilityLabel={member ? `${member.name}, at ${post.gym.name}` : `Open ${post.gym.name}`} onPress={member ? openPost : openGym}>
+            <Pressable accessibilityRole="link" accessibilityLabel={member ? `Open ${member.name}'s profile` : `Open ${post.gym.name}`} onPress={openAuthor}>
               <Avatar author={post.author} gym={post.gym} size={40} />
             </Pressable>
             <View style={{ flex: 1 }}>
-              <Text variant="bodyBold" numberOfLines={1} onPress={member ? openPost : openGym}>{member ? member.name : post.gym.name}</Text>
               <View style={styles.sub}>
-                {member && showGym && (
-                  <Pressable accessibilityRole="link" accessibilityLabel={`Open ${post.gym.name}`} onPress={openGym} hitSlop={6} style={styles.gym}>
-                    <BarbellIcon size={14} color={colors.violet} weight="bold" />
-                    <Text variant="smallBold" numberOfLines={1} style={styles.gymName}>{post.gym.name}</Text>
-                  </Pressable>
-                )}
-                <Text variant="small" muted>{member && showGym ? '· ' : ''}{timeAgo(post.createdAt, now)}</Text>
+                <Text variant="bodyBold" numberOfLines={1} onPress={openAuthor} style={styles.shrink}>{member ? member.name : post.gym.name}</Text>
+                {member && showGym && <Text variant="small" muted numberOfLines={1}>· {timeAgo(post.createdAt, now)}</Text>}
               </View>
+              {member && showGym ? (
+                <Pressable accessibilityRole="link" accessibilityLabel={`Open ${post.gym.name}`} onPress={openGym} hitSlop={6} style={styles.gym}>
+                  <BarbellIcon size={14} color={colors.violet} weight="bold" />
+                  <Text variant="smallBold" numberOfLines={1} style={[styles.shrink, { color: colors.violet }]}>{post.gym.name}</Text>
+                </Pressable>
+              ) : (
+                <Text variant="small" muted>{timeAgo(post.createdAt, now)}</Text>
+              )}
             </View>
           </View>
         ) : (
           <Text variant="small" muted style={{ flex: 1 }}>{timeAgo(post.createdAt, now)}</Text>
         )}
+        {/* Stays as "Following" after a tap; people already followed don't need the button. */}
+        {member && !post.mine && !post.followingAuthor && !onProfile && <FollowButton person={member} initial={false} />}
         <Pressable accessibilityRole="button" accessibilityLabel="More options" hitSlop={10} onPress={() => setMenu(true)} style={styles.more}>
           <DotsThreeIcon size={22} color={colors.textMuted} weight="bold" />
         </Pressable>
@@ -170,8 +180,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   sub: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  gym: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  gymName: { flexShrink: 1, color: colors.violet },
+  gym: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 4 },
+  shrink: { flexShrink: 1 },
   more: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   body: { fontSize: 15, lineHeight: 22 },
   counter: { position: 'absolute', top: 10, right: 10, backgroundColor: 'rgba(8,10,26,0.6)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },

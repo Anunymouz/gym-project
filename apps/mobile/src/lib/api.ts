@@ -28,6 +28,10 @@ import {
   type TrainerCard,
   type TrainerDetail,
   type CommentPage,
+  type FollowResult,
+  type PeoplePage,
+  type PersonPosts,
+  type PersonProfile,
   type FeedPage,
   type FeedPost,
   type PostComment,
@@ -389,6 +393,19 @@ export const communityApi = {
   blocks: async () => (await authed<BlockedUser[]>('/v1/me/blocks')).map(authorMedia),
   block: (userId: string) => authed<void>(`/v1/me/blocks/${userId}`, { method: 'PUT' }),
   unblock: (userId: string) => authed<void>(`/v1/me/blocks/${userId}`, { method: 'DELETE' }),
+};
+
+export const peopleApi = {
+  profile: async (id: string) => authorMedia(await authed<PersonProfile>(`/v1/people/${id}`)),
+  posts: async (id: string, cursor?: string | null): Promise<PersonPosts> => {
+    const page = await authed<PersonPosts>(`/v1/people/${id}/posts${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+    return { ...page, posts: page.posts.map(withMedia) };
+  },
+  list: async (id: string, which: 'followers' | 'following', cursor?: string | null): Promise<PeoplePage> => {
+    const page = await authed<PeoplePage>(`/v1/people/${id}/${which}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+    return { ...page, people: page.people.map(authorMedia) };
+  },
+  follow: (id: string, on: boolean) => authed<FollowResult>(`/v1/me/following/${id}`, { method: on ? 'PUT' : 'DELETE' }),
 };
 
 export const videoApi = {
