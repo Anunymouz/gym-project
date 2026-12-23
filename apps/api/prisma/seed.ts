@@ -194,7 +194,7 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
       data: {
         ...author, body, createdAt, likeCount: likedBy.length, commentCount: comments.length,
         ...(media && { media: { create: media } }),
-        likes: { create: likedBy.map((name) => ({ userId: users.get(name)! })) },
+        likes: { create: likedBy.map((name, i) => ({ userId: users.get(name)!, createdAt: new Date(createdAt.getTime() + (i + 1) * 15 * 60_000) })) },
         comments: { create: comments.map(([name, text], i) => ({ userId: users.get(name)!, body: text, createdAt: new Date(createdAt.getTime() + (i + 1) * 20 * 60_000) })) },
       },
     });

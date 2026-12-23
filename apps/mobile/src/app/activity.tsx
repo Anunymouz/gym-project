@@ -1,12 +1,13 @@
 import { useCallback, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { ActivityPage, PersonListItem } from '@bgym/shared';
+import type { ActivityItem, ActivityPage, PersonListItem } from '@bgym/shared';
 import { Avatar } from '@/components/feed/avatar';
 import { FollowButton } from '@/components/feed/follow-button';
 import { Header, IconButton } from '@/components/header';
-import { BellIcon, CaretRightIcon, DeviceMobileIcon, GearSixIcon, UsersThreeIcon, WifiSlashIcon } from '@/components/icons';
+import { BellIcon, CaretRightIcon, ChatCircleIcon, DeviceMobileIcon, GearSixIcon, HeartIcon, UsersThreeIcon, WifiSlashIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -17,7 +18,7 @@ import { pushStatus } from '@/lib/push';
 import { timeAgo } from '@/lib/time-ago';
 import { colors, radii, space } from '@/theme';
 
-/** Who asked to follow you, then who started following you, newest first (the bell on Home, or a tapped notification). */
+/** Who asked to follow you, then new followers, likes and comments, newest first (the bell on Home, or a tapped notification). */
 export default function Activity() {
   const [page, setPage] = useState<ActivityPage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,14 +68,14 @@ export default function Activity() {
     busy.current = true;
     const next = await peopleApi.activity(page.nextCursor).catch(() => null);
     busy.current = false;
-    if (next) setPage((p) => ({ requests: p?.requests ?? [], items: [...(p?.items ?? []), ...next.items.filter((n) => !p?.items.some((x) => x.person.id === n.person.id))], nextCursor: next.nextCursor }));
+    if (next) setPage((p) => ({ requests: p?.requests ?? [], items: [...(p?.items ?? []), ...next.items.filter((n) => !p?.items.some((x) => x.id === n.id))], nextCursor: next.nextCursor }));
   };
 
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
       <FlatList
         data={page?.items ?? []}
-        keyExtractor={(i) => i.person.id}
+        keyExtractor={(i) => i.id}
         contentContainerStyle={styles.content}
         onEndReached={() => void more()}
         onEndReachedThreshold={0.5}
@@ -85,7 +86,7 @@ export default function Activity() {
             {phoneOff && (
               <Pressable accessibilityRole="button" onPress={() => router.push('/notifications')} style={styles.row}>
                 <DeviceMobileIcon size={22} color={colors.violet} weight="duotone" />
-                <Text variant="small" style={{ flex: 1 }}>Turn on notifications to hear about new followers on this phone.</Text>
+                <Text variant="small" style={{ flex: 1 }}>Turn on notifications to hear about followers, likes and comments on this phone.</Text>
                 <CaretRightIcon size={16} color={colors.textMuted} />
               </Pressable>
             )}
@@ -106,7 +107,7 @@ export default function Activity() {
                     </Pressable>
                   </View>
                 ))}
-                {page.items.length > 0 && <Text variant="bodyBold" style={{ marginTop: space.sm }}>Followers</Text>}
+                {page.items.length > 0 && <Text variant="bodyBold" style={{ marginTop: space.sm }}>Recent</Text>}
               </View>
             )}
           </View>
@@ -117,23 +118,42 @@ export default function Activity() {
           ) : !page ? (
             <View style={{ gap: space.sm }}>{[0, 1, 2].map((i) => <Skeleton key={i} height={68} radius={radii.md} />)}</View>
           ) : page.requests.length > 0 ? undefined : (
-            <EmptyState icon={<BellIcon size={28} color={colors.flare} weight="duotone" />} title="Nothing yet" body="When someone follows you, it shows here." />
+            <EmptyState icon={<BellIcon size={28} color={colors.flare} weight="duotone" />} title="Nothing yet" body="New followers, and likes and comments on your posts, show here." />
           )
         }
-        renderItem={({ item }) => (
-          <View style={[styles.row, item.isNew && styles.new]}>
-            <Pressable accessibilityRole="link" accessibilityLabel={`${item.isNew ? 'New: ' : ''}${item.person.name} started following you. Open their profile`} onPress={() => openPerson(item.person.id)} style={styles.person}>
-              <View>
-                <Avatar author={{ kind: 'member', ...item.person }} gym={{ name: item.person.name, coverUrl: null }} size={44} />
-                <View style={styles.badge}><UsersThreeIcon size={11} color={colors.white} weight="fill" /></View>
-              </View>
-              <Text style={{ flex: 1 }}><Text variant="bodyBold">{item.person.name}</Text> started following you. <Text variant="small" muted>{timeAgo(item.at, now)}</Text></Text>
-            </Pressable>
-            <FollowButton person={item.person} initial={followState(item.person)} back />
-          </View>
-        )}
+        renderItem={({ item }) => <Item item={item} now={now} />}
       />
     </SafeAreaView>
+  );
+}
+
+const KINDS = {
+  follow: { Icon: UsersThreeIcon, color: colors.violet },
+  like: { Icon: HeartIcon, color: colors.flare },
+  comment: { Icon: ChatCircleIcon, color: colors.midnight },
+} as const;
+
+/** One line: a follower opens their profile, a like or comment opens the post. */
+function Item({ item, now }: { item: ActivityItem; now: number }) {
+  const { Icon, color } = KINDS[item.type];
+  const others = item.type === 'like' && item.others > 0 ? ` and ${item.others} ${item.others === 1 ? 'other' : 'others'}` : '';
+  const did = item.type === 'follow' ? ' started following you.' : item.type === 'like' ? ' liked your post.' : ` commented: “${item.text}”`;
+  const open = () => (item.type === 'follow' ? openPerson(item.person.id) : router.push({ pathname: '/post/[id]', params: { id: item.post.id } }));
+  return (
+    <View style={[styles.row, item.isNew && styles.new]}>
+      <Pressable accessibilityRole="link" accessibilityLabel={`${item.isNew ? 'New: ' : ''}${item.person.name}${others}${did} ${item.type === 'follow' ? 'Open their profile' : 'Open the post'}`} onPress={open} style={styles.person}>
+        <View>
+          <Avatar author={{ kind: 'member', ...item.person }} gym={{ name: item.person.name, coverUrl: null }} size={44} />
+          <View style={[styles.badge, { backgroundColor: color }]}><Icon size={11} color={colors.white} weight="fill" /></View>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text numberOfLines={3}><Text variant="bodyBold">{item.person.name}</Text>{others && <Text variant="bodyBold">{others}</Text>}{did}</Text>
+          <Text variant="small" muted numberOfLines={1}>{timeAgo(item.at, now)}{item.type !== 'follow' && !item.post.thumbUrl && item.post.text ? ` · ${item.post.text}` : ''}</Text>
+        </View>
+        {item.type !== 'follow' && item.post.thumbUrl && <Image source={{ uri: item.post.thumbUrl }} style={styles.thumb} contentFit="cover" />}
+      </Pressable>
+      {item.type === 'follow' && <FollowButton person={item.person} initial={followState(item.person)} back />}
+    </View>
   );
 }
 
@@ -145,5 +165,6 @@ const styles = StyleSheet.create({
   person: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   answer: { minHeight: 34, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border },
   confirm: { backgroundColor: colors.flare, borderColor: colors.flare },
-  badge: { position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.violet, borderWidth: 2, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  thumb: { width: 46, height: 46, borderRadius: 10, backgroundColor: colors.background },
+  badge: { position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
 });

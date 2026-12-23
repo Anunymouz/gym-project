@@ -64,7 +64,7 @@ async function ensureAndroidChannels(): Promise<void> {
     }),
     Notifications.setNotificationChannelAsync(ANDROID_CHANNELS.community, {
       name: 'Community',
-      description: 'When someone follows you',
+      description: 'New followers, likes and comments',
       importance: AndroidImportance.DEFAULT,
       lightColor: colors.flare,
     }),

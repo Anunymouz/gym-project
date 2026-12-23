@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ANDROID_CHANNELS, PEOPLE_PAGE_SIZE, type ActivityPage, type FollowResult, type PeoplePage, type PersonPosts, type PersonListItem, type PersonProfile, type Privacy } from '@bgym/shared';
+import { ANDROID_CHANNELS, PEOPLE_PAGE_SIZE, type FollowResult, type PeoplePage, type PersonPosts, type PersonListItem, type PersonProfile, type Privacy } from '@bgym/shared';
 import { StorageService } from '../media/storage.service.js';
 import { NotificationSettingsService } from '../notifications/notification-settings.service.js';
 import { PushService } from '../notifications/push.service.js';
@@ -10,8 +10,7 @@ import { PostsService } from './posts.service.js';
 
 /** At most one phone alert per follower in this long, however often they follow and unfollow. */
 const ALERT_AGAIN_AFTER = 30 * 24 * 60 * 60_000;
-const REQUESTS_SHOWN = 50;
-const personSelect = { id: true, name: true, avatarThumbKey: true } as const;
+export const personSelect = { id: true, name: true, avatarThumbKey: true } as const;
 
 /**
  * People's profiles and following. Anyone signed in can open a profile; following needs a gym.
@@ -132,49 +131,6 @@ export class PeopleService {
     };
   }
 
-  /** What happened to you lately, newest first. Someone who unfollowed (or was blocked) is no longer listed. */
-  async activity(userId: string, cursor?: string): Promise<ActivityPage> {
-    const after = decodeCursor(cursor);
-    const [me, requests, rows] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { activitySeenAt: true } }),
-      after ? [] : this.prisma.followRequest.findMany({ where: { followedId: userId, follower: { status: 'active' } }, orderBy: { createdAt: 'desc' }, take: REQUESTS_SHOWN, select: { follower: { select: personSelect } } }),
-      this.prisma.follow.findMany({
-        where: {
-          followedId: userId,
-          follower: { status: 'active' },
-          ...(after && { OR: [{ createdAt: { lt: after.createdAt } }, { createdAt: after.createdAt, followerId: { lt: after.id } }] }),
-        },
-        orderBy: [{ createdAt: 'desc' }, { followerId: 'desc' }],
-        take: PEOPLE_PAGE_SIZE + 1,
-        select: { createdAt: true, follower: { select: personSelect } },
-      }),
-    ]);
-    const page = rows.slice(0, PEOPLE_PAGE_SIZE);
-    const [asking, people] = await Promise.all([this.toPeople(userId, requests.map((r) => r.follower)), this.toPeople(userId, page.map((r) => r.follower))]);
-    const last = page.at(-1);
-    return {
-      requests: asking,
-      items: page.map((r, i) => ({
-        type: 'follow',
-        person: people[i]!,
-        at: r.createdAt.toISOString(),
-        isNew: !me.activitySeenAt || r.createdAt > me.activitySeenAt,
-      })),
-      nextCursor: rows.length > PEOPLE_PAGE_SIZE && last ? encodeCursor({ createdAt: last.createdAt, id: last.follower.id }) : null,
-    };
-  }
-
-  async unread(userId: string): Promise<number> {
-    const { activitySeenAt } = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { activitySeenAt: true } });
-    const where = { followedId: userId, follower: { status: 'active' }, ...(activitySeenAt && { createdAt: { gt: activitySeenAt } }) } as const;
-    const [follows, requests] = await Promise.all([this.prisma.follow.count({ where }), this.prisma.followRequest.count({ where })]);
-    return follows + requests;
-  }
-
-  async markSeen(userId: string): Promise<void> {
-    await this.prisma.user.update({ where: { id: userId }, data: { activitySeenAt: new Date() } });
-  }
-
   /** "… started following you" (or asked to) on their phone, if they want it. Never delays or fails the follow. */
   private alert(followerId: string, followedId: string, did: 'started following you' | 'asked to follow you'): void {
     void (async () => {
@@ -197,7 +153,7 @@ export class PeopleService {
   }
 
   /** People as shown in a list, with whether the viewer follows them or has asked to. */
-  private async toPeople(viewerId: string, people: Array<{ id: string; name: string | null; avatarThumbKey: string | null }>): Promise<PersonListItem[]> {
+  async toPeople(viewerId: string, people: Array<{ id: string; name: string | null; avatarThumbKey: string | null }>): Promise<PersonListItem[]> {
     const mine = { where: { followerId: viewerId, followedId: { in: people.map((p) => p.id) } }, select: { followedId: true } };
     const [follows, requests] = await Promise.all([this.prisma.follow.findMany(mine), this.prisma.followRequest.findMany(mine)]);
     const followed = new Set(follows.map((r) => r.followedId));

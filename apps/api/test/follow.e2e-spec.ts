@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import type { FeedPage } from '@bgym/shared';
+import type { ActivityPage, FeedPage } from '@bgym/shared';
 import { AppModule } from '../src/app.module.js';
 import { TokenService } from '../src/auth/token.service.js';
 import { PushService } from '../src/notifications/push.service.js';
@@ -121,7 +121,7 @@ describe('Following people and their profiles (e2e)', () => {
 
     // In the app: new until seen, with who you follow back.
     await follow(ama, kofi.id).expect(200);
-    expect(await activity()).toEqual({ requests: [], items: [{ type: 'follow', person: { id: kofi.id, name: 'newfan Tester', avatarUrl: null, followedByMe: true, requestedByMe: false, mine: false }, at: expect.any(String), isNew: true }], nextCursor: null });
+    expect(await activity()).toEqual({ requests: [], items: [{ type: 'follow', id: `follow:${kofi.id}`, person: { id: kofi.id, name: 'newfan Tester', avatarUrl: null, followedByMe: true, requestedByMe: false, mine: false }, at: expect.any(String), isNew: true }], nextCursor: null });
     await http().post('/v1/me/activity/seen').set(ama.auth).expect(204);
     expect(await unread()).toBe(0);
     expect((await activity()).items[0].isNew).toBe(false);
@@ -133,6 +133,93 @@ describe('Following people and their profiles (e2e)', () => {
     expect(await unread()).toBe(1);
     expect((await activity()).items.map((i: { person: { id: string }; isNew: boolean }) => [i.person.id, i.isNew])).toEqual([[esi.id, true], [kofi.id, false]]);
     await http().get('/v1/me/activity').expect(401);
+  });
+
+  it('tells people about likes (grouped, at most hourly on the phone) and comments on their posts', async () => {
+    const [ama, kofi, esi, yaw] = [await member('lkama'), await member('lkkofi'), await member('lkesi'), await member('lkyaw')];
+    const push = app.get(PushService);
+    const alerts = async () => {
+      await new Promise((r) => setTimeout(r, 150));
+      return push.outbox.filter((m) => m.userId === ama.id).map((m) => [m.message.body, m.message.data?.url]);
+    };
+    const activity = async (cursor?: string) => (await http().get('/v1/me/activity').query(cursor ? { cursor } : {}).set(ama.auth).expect(200)).body;
+    const unread = async () => (await http().get('/v1/me/activity/unread').set(ama.auth).expect(200)).body.count;
+    const like = (who: Person, id: string, on = true) => http()[on ? 'put' : 'delete'](`/v1/posts/${id}/like`).set(who.auth).expect(200);
+    const comment = async (who: Person, id: string, body: string) => (await http().post(`/v1/posts/${id}/comments`).set(who.auth).send({ body }).expect(201)).body;
+    await http().put('/v1/me/devices').set(ama.auth).send({ token: `ExponentPushToken[${run}likesxxxxx]`, platform: 'ios' }).expect(204);
+    const post = (await http().post('/v1/posts').set(ama.auth).field('gymId', gymId).field('body', 'Squats').expect(201)).body;
+    const url = `/post/${post.id}`;
+
+    // Your own likes and comments aren't news.
+    await like(ama, post.id);
+    await comment(ama, post.id, 'Mine');
+    expect(await alerts()).toEqual([]);
+    expect(await unread()).toBe(0);
+
+    await like(kofi, post.id);
+    expect(await alerts()).toEqual([['lkkofi Tester liked your post.', url]]);
+    await like(esi, post.id);
+    await like(esi, post.id, false);
+    await like(esi, post.id);
+    expect(await alerts()).toHaveLength(1);
+    await prisma.post.update({ where: { id: post.id }, data: { likesAlertedAt: new Date(Date.now() - 61 * 60_000) } });
+    await like(yaw, post.id);
+    expect((await alerts()).at(-1)).toEqual(['lkyaw Tester and 2 others liked your post.', url]);
+    expect(await unread()).toBe(1); // one line for the post, however many likes
+    expect((await activity()).items).toEqual([
+      { type: 'like', id: `like:${post.id}`, person: { id: yaw.id, name: 'lkyaw Tester', avatarUrl: null, followedByMe: false, requestedByMe: false, mine: false }, others: 2, post: { id: post.id, text: 'Squats', thumbUrl: null }, at: expect.any(String), isNew: true },
+    ]);
+
+    const long = 'Great depth! '.repeat(20).trim();
+    const c = await comment(esi, post.id, long);
+    const [body] = (await alerts()).at(-1)!;
+    expect(body).toMatch(/^lkesi Tester commented: “Great depth!.*…”$/);
+    expect(body!.length).toBeLessThan(180);
+    await comment(kofi, post.id, 'Nice');
+    expect((await alerts()).at(-1)).toEqual(['lkkofi Tester commented: “Nice”', url]);
+    await follow(yaw, ama.id).expect(200);
+    const kinds = (await activity()).items.map((i: { type: string; person: { id: string }; text?: string }) => [i.type, i.person.id, i.text]);
+    expect(kinds).toEqual([['follow', yaw.id, undefined], ['comment', kofi.id, 'Nice'], ['comment', esi.id, long], ['like', yaw.id, undefined]]);
+    expect(await unread()).toBe(4);
+    await http().post('/v1/me/activity/seen').set(ama.auth).expect(204);
+    expect(await unread()).toBe(0);
+    await like(esi, post.id, false);
+    await like(esi, post.id);
+    expect(await unread()).toBe(1);
+
+    // Gone from Activity: deleted comments, taken-back likes, and people blocked since.
+    await http().delete(`/v1/comments/${c.id}`).set(esi.auth).expect(200);
+    await like(yaw, post.id, false);
+    await http().put(`/v1/me/blocks/${kofi.id}`).set(ama.auth).expect(204);
+    expect((await activity()).items.map((i: { type: string; person: { id: string }; others?: number }) => [i.type, i.person.id, i.others])).toEqual([['like', esi.id, 0], ['follow', yaw.id, undefined]]);
+
+    // Turned off: nothing on the phone, still in the app.
+    const before = (await alerts()).length;
+    for (const topic of ['likes', 'comments']) await http().patch('/v1/me/notifications').set(ama.auth).send({ topic, channel: 'push', enabled: false }).expect(200);
+    await prisma.post.update({ where: { id: post.id }, data: { likesAlertedAt: null } });
+    await like(yaw, post.id);
+    await comment(yaw, post.id, 'Quiet');
+    expect(await alerts()).toHaveLength(before);
+    expect((await activity()).items[0]).toMatchObject({ type: 'comment', text: 'Quiet' });
+
+    // Page by page, across kinds, without gaps or repeats.
+    const at = Date.now() - 60_000;
+    await prisma.postComment.createMany({ data: Array.from({ length: 70 }, (_, i) => ({ postId: post.id, userId: yaw.id, body: `c${i}`, createdAt: new Date(at - Math.floor(i / 3)) })) });
+    const ids: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: ActivityPage = await activity(cursor ?? undefined);
+      ids.push(...page.items.map((i) => i.id));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(ids).toHaveLength(73);
+    expect(new Set(ids).size).toBe(73);
+
+    // A post that's gone takes its likes and comments with it; so do posts made as a gym.
+    await http().delete(`/v1/posts/${post.id}`).set(ama.auth).expect(204);
+    const gymPost = await prisma.post.create({ data: { gymId, authorUserId: ama.id, authorKind: 'gym', body: 'From the gym' } });
+    await like(yaw, gymPost.id);
+    expect((await activity()).items.map((i: { type: string }) => i.type)).toEqual(['follow']);
   });
 
   describe('private accounts', () => {

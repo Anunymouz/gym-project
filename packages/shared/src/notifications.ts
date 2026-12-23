@@ -34,6 +34,16 @@ export const NOTIFICATION_TOPICS = {
     description: 'When someone follows you or asks to, and when someone accepts your request.',
     defaults: { push: true },
   },
+  likes: {
+    label: 'Likes',
+    description: 'When people like your posts. At most once an hour for each post.',
+    defaults: { push: true },
+  },
+  comments: {
+    label: 'Comments',
+    description: 'When someone comments on your posts.',
+    defaults: { push: true },
+  },
   news: {
     label: 'News and offers',
     description: 'New gyms, features and offers from BGYM. A few times a month at most.',

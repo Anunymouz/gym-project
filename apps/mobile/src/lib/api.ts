@@ -410,7 +410,7 @@ export const peopleApi = {
   },
   activity: async (cursor?: string | null): Promise<ActivityPage> => {
     const page = await authed<ActivityPage>(`/v1/me/activity${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
-    return { ...page, requests: page.requests.map(authorMedia), items: page.items.map((i) => ({ ...i, person: authorMedia(i.person) })) };
+    return { ...page, requests: page.requests.map(authorMedia), items: page.items.map((i) => ({ ...i, person: authorMedia(i.person), ...('post' in i && { post: { ...i.post, thumbUrl: media(i.post.thumbUrl) } }) })) };
   },
   unread: async () => (await authed<{ count: number }>('/v1/me/activity/unread')).count,
   markSeen: () => authed<void>('/v1/me/activity/seen', { method: 'POST' }),
