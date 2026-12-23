@@ -39,6 +39,8 @@ export class CommunityController {
     if (!exists) throw new NotFoundException('Person not found');
     await this.prisma.$transaction([
       this.prisma.userBlock.createMany({ data: [{ blockerId: user.userId, blockedId }], skipDuplicates: true }),
+      // Requests first: one being confirmed right now has become a follow by the time the next line runs.
+      this.prisma.followRequest.deleteMany({ where: { OR: [{ followerId: user.userId, followedId: blockedId }, { followerId: blockedId, followedId: user.userId }] } }),
       this.prisma.follow.deleteMany({ where: { OR: [{ followerId: user.userId, followedId: blockedId }, { followerId: blockedId, followedId: user.userId }] } }),
     ]);
   }

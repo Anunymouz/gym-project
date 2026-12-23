@@ -119,20 +119,20 @@ export class PostsService {
 
   async feed(viewer: Viewer, show: FeedChoice, cursor?: string): Promise<FeedPage> {
     const a = await this.access.audience(viewer);
-    const page = await this.page(viewer.userId, { NOT: { authorKind: 'member', authorUserId: { in: [...a.hidden] } }, ...(show === 'following' && this.access.followingPosts(a)) }, cursor);
+    const page = await this.page(viewer.userId, [this.access.postsFor(a), ...(show === 'following' ? [this.access.followingPosts(a)] : [])], cursor);
     return { ...page, gyms: this.access.communityGyms(a).length };
   }
 
   /** Someone's own posts, for their profile (the caller checks the viewer may see them). */
   byPerson(viewerId: string, personId: string, cursor?: string): Promise<PersonPosts> {
-    return this.page(viewerId, { authorKind: 'member', authorUserId: personId }, cursor);
+    return this.page(viewerId, [{ authorKind: 'member', authorUserId: personId }], cursor);
   }
 
-  private async page(viewerId: string, where: Prisma.PostWhereInput, cursor?: string): Promise<PersonPosts> {
+  private async page(viewerId: string, where: Prisma.PostWhereInput[], cursor?: string): Promise<PersonPosts> {
     const after = decodeCursor(cursor);
     const rows = await this.prisma.post.findMany({
       where: {
-        AND: where, // its own OR must not be replaced by the cursor's
+        AND: where, // apart, so their ORs and the cursor's don't replace each other
         status: 'published',
         gym: { status: 'active' },
         ...(after && { OR: [{ createdAt: { lt: after.createdAt } }, { createdAt: after.createdAt, id: { lt: after.id } }] }),
@@ -199,11 +199,9 @@ export class PostsService {
 
   /** The post, if published, its gym is live, and the viewer may see it (404 otherwise: no probing). */
   async visible(viewer: Viewer, postId: string): Promise<{ post: PostRow; audience: Audience }> {
-    const [post, audience] = await Promise.all([
-      this.prisma.post.findFirst({ where: { id: postId, status: 'published', gym: { status: 'active' } }, select: postSelect }),
-      this.access.audience(viewer),
-    ]);
-    if (!post || !this.access.canSee(audience, post)) throw new NotFoundException('Post not found');
+    const audience = await this.access.audience(viewer);
+    const post = await this.prisma.post.findFirst({ where: { id: postId, status: 'published', gym: { status: 'active' }, ...this.access.postsFor(audience) }, select: postSelect });
+    if (!post) throw new NotFoundException('Post not found');
     return { post, audience };
   }
 

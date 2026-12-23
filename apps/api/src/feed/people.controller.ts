@@ -1,7 +1,7 @@
-import { Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
-import type { ActivityPage, FollowResult, PeoplePage, PersonPosts, PersonProfile } from '@bgym/shared';
+import { privacySchema, type ActivityPage, type FollowResult, type PeoplePage, type PersonPosts, type PersonProfile, type Privacy } from '@bgym/shared';
 import { CurrentUser } from '../auth/decorators.js';
 import type { AccessClaims } from '../auth/token.service.js';
 import { PeopleService } from './people.service.js';
@@ -49,6 +49,30 @@ export class PeopleController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async seen(@CurrentUser() user: AccessClaims): Promise<void> {
     await this.people.markSeen(user.userId);
+  }
+
+  @Put('me/privacy')
+  @Throttle({ default: { limit: 30, ttl: 60 * 60_000 } })
+  privacy(@CurrentUser() user: AccessClaims, @Body({ schema: privacySchema }) body: Privacy): Promise<Privacy> {
+    return this.people.setPrivacy(user.userId, body);
+  }
+
+  @Put('me/follow-requests/:userId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async accept(@CurrentUser() user: AccessClaims, @Param('userId', { schema: id }) userId: string): Promise<void> {
+    await this.people.answer(user.userId, userId, true);
+  }
+
+  @Delete('me/follow-requests/:userId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async decline(@CurrentUser() user: AccessClaims, @Param('userId', { schema: id }) userId: string): Promise<void> {
+    await this.people.answer(user.userId, userId, false);
+  }
+
+  @Delete('me/followers/:userId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async removeFollower(@CurrentUser() user: AccessClaims, @Param('userId', { schema: id }) userId: string): Promise<void> {
+    await this.people.removeFollower(user.userId, userId);
   }
 
   @Put('me/following/:userId')

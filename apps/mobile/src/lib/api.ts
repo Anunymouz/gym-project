@@ -33,6 +33,7 @@ import {
   type PeoplePage,
   type PersonPosts,
   type PersonProfile,
+  type Privacy,
   type FeedChoice,
   type FeedPage,
   type FeedPost,
@@ -409,10 +410,13 @@ export const peopleApi = {
   },
   activity: async (cursor?: string | null): Promise<ActivityPage> => {
     const page = await authed<ActivityPage>(`/v1/me/activity${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
-    return { ...page, items: page.items.map((i) => ({ ...i, person: authorMedia(i.person) })) };
+    return { ...page, requests: page.requests.map(authorMedia), items: page.items.map((i) => ({ ...i, person: authorMedia(i.person) })) };
   },
   unread: async () => (await authed<{ count: number }>('/v1/me/activity/unread')).count,
   markSeen: () => authed<void>('/v1/me/activity/seen', { method: 'POST' }),
+  answerRequest: (id: string, accept: boolean) => authed<void>(`/v1/me/follow-requests/${id}`, { method: accept ? 'PUT' : 'DELETE' }),
+  removeFollower: (id: string) => authed<void>(`/v1/me/followers/${id}`, { method: 'DELETE' }),
+  setPrivacy: (isPrivate: boolean) => authed<Privacy>('/v1/me/privacy', { method: 'PUT', body: JSON.stringify({ isPrivate }) }),
   follow: (id: string, on: boolean) => authed<FollowResult>(`/v1/me/following/${id}`, { method: on ? 'PUT' : 'DELETE' }),
 };
 

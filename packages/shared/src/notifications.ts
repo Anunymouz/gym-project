@@ -31,7 +31,7 @@ export const NOTIFICATION_TOPICS = {
   },
   followers: {
     label: 'New followers',
-    description: 'When someone starts following you.',
+    description: 'When someone follows you or asks to, and when someone accepts your request.',
     defaults: { push: true },
   },
   news: {

@@ -3,21 +3,21 @@ import { Alert, Pressable, StyleSheet } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Text } from '@/components/ui/text';
 import { ApiError, peopleApi } from '@/lib/api';
-import { followStore, useFollowing } from '@/lib/follows';
+import { followStore, useFollowState, type FollowState } from '@/lib/follows';
 import { askToJoinGym } from '@/lib/join-gym';
 import { colors, radii } from '@/theme';
 
-/** Follow / Following. Needs a gym; people without one are asked to join. */
-export function FollowButton({ person, initial, large, back, onChange }: { person: { id: string; name: string }; initial: boolean; large?: boolean; /** They follow you: says "Follow back". */ back?: boolean; onChange?: (followers: number) => void }) {
-  const following = useFollowing(person.id, initial);
+/** Follow / Requested (private accounts) / Following. Needs a gym; people without one are asked to join. */
+export function FollowButton({ person, initial, large, back, onChange }: { person: { id: string; name: string; isPrivate?: boolean }; initial: FollowState; large?: boolean; /** They follow you: says "Follow back". */ back?: boolean; onChange?: (followers: number) => void }) {
+  const state = useFollowState(person.id, initial);
   const [busy, setBusy] = useState(false);
   const toggle = async () => {
-    const next = !following;
+    const next = state === 'none';
     setBusy(true);
     void Haptics.selectionAsync();
     try {
       const r = await peopleApi.follow(person.id, next);
-      followStore.set(person.id, r.following);
+      followStore.set(person.id, r.following ? 'following' : r.requested ? 'requested' : 'none');
       onChange?.(r.followers);
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) askToJoinGym();
@@ -26,17 +26,26 @@ export function FollowButton({ person, initial, large, back, onChange }: { perso
       setBusy(false);
     }
   };
+  const press = () => {
+    // Following a private account again means asking again, so check first.
+    if (state === 'following' && person.isPrivate) {
+      Alert.alert(`Unfollow ${person.name}?`, 'Their account is private. You’ll have to ask to follow them again.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Unfollow', style: 'destructive', onPress: () => void toggle() },
+      ]);
+    } else void toggle();
+  };
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={following ? `Following ${person.name}. Tap to unfollow` : `Follow ${person.name}`}
-      accessibilityState={{ selected: following, busy }}
+      accessibilityLabel={state === 'following' ? `Following ${person.name}. Tap to unfollow` : state === 'requested' ? `Asked to follow ${person.name}. Tap to cancel` : `Follow ${person.name}`}
+      accessibilityState={{ selected: state !== 'none', busy }}
       disabled={busy}
-      onPress={() => void toggle()}
+      onPress={press}
       hitSlop={large ? 0 : 6}
-      style={({ pressed }) => [styles.base, large && styles.large, following && styles.on, (pressed || busy) && { opacity: 0.7 }]}
+      style={({ pressed }) => [styles.base, large && styles.large, state !== 'none' && styles.on, (pressed || busy) && { opacity: 0.7 }]}
     >
-      <Text variant={large ? 'bodyBold' : 'smallBold'} style={{ color: following ? colors.text : colors.white }}>{following ? 'Following' : back ? 'Follow back' : 'Follow'}</Text>
+      <Text variant={large ? 'bodyBold' : 'smallBold'} style={{ color: state === 'none' ? colors.white : colors.text }}>{state === 'following' ? 'Following' : state === 'requested' ? 'Requested' : back ? 'Follow back' : 'Follow'}</Text>
     </Pressable>
   );
 }

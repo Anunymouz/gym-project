@@ -71,6 +71,7 @@ export const MopedIcon: Icon = require('phosphor-react-native/src/icons/Moped').
 export const TruckIcon: Icon = require('phosphor-react-native/src/icons/Truck').TruckIcon;
 export const PencilSimpleIcon: Icon = require('phosphor-react-native/src/icons/PencilSimple').PencilSimpleIcon;
 export const GearSixIcon: Icon = require('phosphor-react-native/src/icons/GearSix').GearSixIcon;
+export const UserMinusIcon: Icon = require('phosphor-react-native/src/icons/UserMinus').UserMinusIcon;
 export const StorefrontIcon: Icon = require('phosphor-react-native/src/icons/Storefront').StorefrontIcon;
 export const TagIcon: Icon = require('phosphor-react-native/src/icons/Tag').TagIcon;
 export const MapPinLineIcon: Icon = require('phosphor-react-native/src/icons/MapPinLine').MapPinLineIcon;

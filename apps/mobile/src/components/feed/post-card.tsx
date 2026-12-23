@@ -118,7 +118,7 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
           <Text variant="small" muted style={{ flex: 1 }}>{timeAgo(post.createdAt, now)}</Text>
         )}
         {/* Stays as "Following" after a tap; people already followed don't need the button. */}
-        {member && !post.mine && !post.followingAuthor && !onProfile && <FollowButton person={member} initial={false} />}
+        {member && !post.mine && !post.followingAuthor && !onProfile && <FollowButton person={member} initial="none" />}
         <Pressable accessibilityRole="button" accessibilityLabel="More options" hitSlop={10} onPress={() => setMenu(true)} style={styles.more}>
           <DotsThreeIcon size={22} color={colors.textMuted} weight="bold" />
         </Pressable>

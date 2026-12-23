@@ -21,7 +21,8 @@ export interface Audience {
 
 /**
  * The rules for the BGYM community, in one place:
- * - everyone signed in sees every gym's and every member's posts and comments;
+ * - everyone signed in sees every gym's and every member's posts and comments, except that a
+ *   private member's posts are only for the followers they approved;
  * - a member's stories are for their followers; a gym's stories are for its members and staff;
  * - liking, commenting and following need a gym: an active membership or a staff role, at any gym;
  * - posting needs an active membership at the gym the post is from;
@@ -67,9 +68,15 @@ export class CommunityAccessService {
     return a.admin || role === 'owner' || role === 'manager';
   }
 
-  /** Posts are open to everyone signed in, except between people who blocked each other. */
-  canSee(a: Audience, item: { authorKind: 'gym' | 'member'; authorUserId: string }): boolean {
-    return item.authorKind === 'gym' || !a.hidden.has(item.authorUserId);
+  /** The posts someone may see: gyms', their own, and members' (private accounts only if they follow them; never across a block). */
+  postsFor(a: Audience): Prisma.PostWhereInput {
+    return {
+      OR: [
+        { authorKind: 'gym' },
+        { authorUserId: a.userId },
+        { authorUserId: { notIn: [...a.hidden] }, author: { OR: [{ isPrivate: false }, { followers: { some: { followerId: a.userId } } }] } },
+      ],
+    };
   }
 
   /** The Following feed: posts by people they follow, by their gyms, and their own. */

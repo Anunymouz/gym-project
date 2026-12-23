@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { PeoplePage } from '@bgym/shared';
+import type { PeoplePage, PersonListItem } from '@bgym/shared';
+import { ActionSheet } from '@/components/feed/action-sheet';
 import { Avatar } from '@/components/feed/avatar';
 import { FollowButton } from '@/components/feed/follow-button';
 import { Header } from '@/components/header';
-import { UsersThreeIcon } from '@/components/icons';
+import { DotsThreeIcon, UserMinusIcon, UsersThreeIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Segment } from '@/components/ui/segment';
 import { Text } from '@/components/ui/text';
 import { peopleApi } from '@/lib/api';
-import { openPerson } from '@/lib/follows';
+import { followState, followStore, openPerson } from '@/lib/follows';
+import { useSession } from '@/lib/session';
 import { colors, radii, space } from '@/theme';
 
 type Show = 'followers' | 'following';
@@ -36,9 +38,15 @@ export default function Follows() {
 function People({ id, show }: { id: string; show: Show }) {
   const [page, setPage] = useState<PeoplePage | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [menu, setMenu] = useState<PersonListItem | null>(null);
   const busy = useRef(false);
+  const { user } = useSession();
+  const mine = user?.id === id;
   useEffect(() => {
-    peopleApi.list(id, show).then(setPage, (e: unknown) => setError(e instanceof Error ? e.message : 'Couldn’t load.'));
+    peopleApi.list(id, show).then((p) => {
+      for (const x of p.people) followStore.refresh(x.id, followState(x));
+      setPage(p);
+    }, (e: unknown) => setError(e instanceof Error ? e.message : 'Couldn’t load.'));
   }, [id, show]);
   const more = async () => {
     if (!page?.nextCursor || busy.current) return;
@@ -47,32 +55,45 @@ function People({ id, show }: { id: string; show: Show }) {
     busy.current = false;
     if (next) setPage((p) => ({ people: [...(p?.people ?? []), ...next.people.filter((n) => !p?.people.some((x) => x.id === n.id))], nextCursor: next.nextCursor }));
   };
+  const remove = (p: PersonListItem) =>
+    peopleApi.removeFollower(p.id).then(
+      () => setPage((l) => l && { ...l, people: l.people.filter((x) => x.id !== p.id) }),
+      () => Alert.alert('Couldn’t remove', 'Try again.'),
+    );
   return (
-    <FlatList
-      data={page?.people ?? []}
-      keyExtractor={(p) => p.id}
-      contentContainerStyle={styles.list}
-      onEndReached={() => void more()}
-      onEndReachedThreshold={0.5}
-      ListEmptyComponent={
-        error ? (
-          <Text style={{ color: colors.danger }}>{error}</Text>
-        ) : !page ? (
-          <View style={{ gap: space.md }}>{[0, 1, 2].map((i) => <Skeleton key={i} height={64} radius={radii.md} />)}</View>
-        ) : (
-          <EmptyState icon={<UsersThreeIcon size={28} color={colors.flare} weight="duotone" />} title={show === 'followers' ? 'No followers yet' : 'Not following anyone yet'} body={show === 'followers' ? 'People who follow this profile show here.' : 'Tap Follow on a post to see that person’s stories on Home.'} />
-        )
-      }
-      renderItem={({ item }) => (
-        <View style={styles.row}>
-          <Pressable accessibilityRole="link" accessibilityLabel={`Open ${item.name}`} onPress={() => openPerson(item.id)} style={styles.person}>
-            <Avatar author={{ kind: 'member', ...item }} gym={{ name: item.name, coverUrl: null }} size={42} />
-            <Text variant="bodyBold" style={{ flex: 1 }} numberOfLines={1}>{item.name}{item.mine ? ' (you)' : ''}</Text>
-          </Pressable>
-          {!item.mine && <FollowButton person={item} initial={item.followedByMe} />}
-        </View>
-      )}
-    />
+    <>
+      <FlatList
+        data={page?.people ?? []}
+        keyExtractor={(p) => p.id}
+        contentContainerStyle={styles.list}
+        onEndReached={() => void more()}
+        onEndReachedThreshold={0.5}
+        ListEmptyComponent={
+          error ? (
+            <Text style={{ color: colors.danger }}>{error}</Text>
+          ) : !page ? (
+            <View style={{ gap: space.md }}>{[0, 1, 2].map((i) => <Skeleton key={i} height={64} radius={radii.md} />)}</View>
+          ) : (
+            <EmptyState icon={<UsersThreeIcon size={28} color={colors.flare} weight="duotone" />} title={show === 'followers' ? 'No followers yet' : 'Not following anyone yet'} body={show === 'followers' ? 'People who follow this profile show here.' : 'Tap Follow on a post to see that person’s stories on Home.'} />
+          )
+        }
+        renderItem={({ item }) => (
+          <View style={styles.row}>
+            <Pressable accessibilityRole="link" accessibilityLabel={`Open ${item.name}`} onPress={() => openPerson(item.id)} style={styles.person}>
+              <Avatar author={{ kind: 'member', ...item }} gym={{ name: item.name, coverUrl: null }} size={42} />
+              <Text variant="bodyBold" style={{ flex: 1 }} numberOfLines={1}>{item.name}{item.mine ? ' (you)' : ''}</Text>
+            </Pressable>
+            {!item.mine && <FollowButton person={item} initial={followState(item)} />}
+            {mine && show === 'followers' && (
+              <Pressable accessibilityRole="button" accessibilityLabel={`More options for ${item.name}`} hitSlop={10} onPress={() => setMenu(item)}>
+                <DotsThreeIcon size={22} color={colors.textMuted} weight="bold" />
+              </Pressable>
+            )}
+          </View>
+        )}
+      />
+      <ActionSheet visible={!!menu} title={menu ? `${menu.name} won’t be told.` : undefined} actions={menu ? [{ label: `Remove ${menu.name} as a follower`, destructive: true, icon: <UserMinusIcon size={22} color={colors.danger} />, onPress: () => void remove(menu) }] : []} onClose={() => setMenu(null)} />
+    </>
   );
 }
 

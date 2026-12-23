@@ -59,13 +59,13 @@ describe('Following people and their profiles (e2e)', () => {
     await follow(ama, crypto.randomUUID()).expect(404);
     await http().put(`/v1/me/following/${ama.id}`).expect(401);
 
-    expect((await follow(kofi, ama.id).expect(200)).body).toEqual({ following: true, followers: 1 });
-    expect((await follow(kofi, ama.id).expect(200)).body).toEqual({ following: true, followers: 1 });
+    expect((await follow(kofi, ama.id).expect(200)).body).toEqual({ following: true, requested: false, followers: 1 });
+    expect((await follow(kofi, ama.id).expect(200)).body).toEqual({ following: true, requested: false, followers: 1 });
     expect(await profile(kofi, ama)).toMatchObject({ followers: 1, following: 0, followedByMe: true, followsMe: false, mine: false });
     expect(await profile(ama, kofi)).toMatchObject({ followers: 0, following: 1, followedByMe: false, followsMe: true });
 
     await prisma.membership.updateMany({ where: { userId: kofi.id }, data: { status: 'expired', endsAt: new Date(Date.now() - 1000) } });
-    expect((await http().delete(`/v1/me/following/${ama.id}`).set(kofi.auth).expect(200)).body).toEqual({ following: false, followers: 0 });
+    expect((await http().delete(`/v1/me/following/${ama.id}`).set(kofi.auth).expect(200)).body).toEqual({ following: false, requested: false, followers: 0 });
     await http().delete(`/v1/me/following/${ama.id}`).set(kofi.auth).expect(200);
   });
 
@@ -78,7 +78,7 @@ describe('Following people and their profiles (e2e)', () => {
     // Posts they made as gym staff belong to the gym, not to them.
     await prisma.post.create({ data: { gymId, authorUserId: ama.id, authorKind: 'gym', body: 'From the gym' } });
     const seen = await profile(reader, ama);
-    expect(seen).toEqual({ id: ama.id, name: 'poster Tester', avatarUrl: null, gyms: [{ name: 'Legon Strength Club', slug: 'legon-strength-club' }], posts: 23, followers: 0, following: 0, followedByMe: false, followsMe: false, mine: false });
+    expect(seen).toEqual({ id: ama.id, name: 'poster Tester', avatarUrl: null, gyms: [{ name: 'Legon Strength Club', slug: 'legon-strength-club' }], posts: 23, followers: 0, following: 0, followedByMe: false, followsMe: false, mine: false, isPrivate: false, requestedByMe: false, canSee: true });
     expect((await profile(ama, ama)).mine).toBe(true);
 
     const page = (await http().get(`/v1/people/${ama.id}/posts`).set(reader.auth).expect(200)).body;
@@ -102,7 +102,7 @@ describe('Following people and their profiles (e2e)', () => {
     const activity = async () => (await http().get('/v1/me/activity').set(ama.auth).expect(200)).body;
     await http().put('/v1/me/devices').set(ama.auth).send({ token: `ExponentPushToken[${run}xxxxxxxxxx]`, platform: 'ios' }).expect(204);
     expect(await unread()).toBe(0);
-    expect(await activity()).toEqual({ items: [], nextCursor: null });
+    expect(await activity()).toEqual({ requests: [], items: [], nextCursor: null });
 
     await follow(kofi, ama.id).expect(200);
     expect(await alerts()).toEqual([expect.objectContaining({ title: 'New follower', body: 'newfan Tester started following you.', data: { url: '/activity' } })]);
@@ -121,7 +121,7 @@ describe('Following people and their profiles (e2e)', () => {
 
     // In the app: new until seen, with who you follow back.
     await follow(ama, kofi.id).expect(200);
-    expect(await activity()).toEqual({ items: [{ type: 'follow', person: { id: kofi.id, name: 'newfan Tester', avatarUrl: null, followedByMe: true, mine: false }, at: expect.any(String), isNew: true }], nextCursor: null });
+    expect(await activity()).toEqual({ requests: [], items: [{ type: 'follow', person: { id: kofi.id, name: 'newfan Tester', avatarUrl: null, followedByMe: true, requestedByMe: false, mine: false }, at: expect.any(String), isNew: true }], nextCursor: null });
     await http().post('/v1/me/activity/seen').set(ama.auth).expect(204);
     expect(await unread()).toBe(0);
     expect((await activity()).items[0].isNew).toBe(false);
@@ -133,6 +133,104 @@ describe('Following people and their profiles (e2e)', () => {
     expect(await unread()).toBe(1);
     expect((await activity()).items.map((i: { person: { id: string }; isNew: boolean }) => [i.person.id, i.isNew])).toEqual([[esi.id, true], [kofi.id, false]]);
     await http().get('/v1/me/activity').expect(401);
+  });
+
+  describe('private accounts', () => {
+    afterEach(() => prisma.post.deleteMany({ where: { body: { startsWith: run } } }));
+    const privacy = (who: Person, isPrivate: boolean) => http().put('/v1/me/privacy').set(who.auth).send({ isPrivate }).expect(200);
+    const answer = (who: Person, asker: Person, yes: boolean) => http()[yes ? 'put' : 'delete'](`/v1/me/follow-requests/${asker.id}`).set(who.auth);
+    const activity = async (who: Person) => (await http().get('/v1/me/activity').set(who.auth).expect(200)).body;
+    const requests = async (who: Person) => (await activity(who)).requests.map((p: { id: string }) => p.id);
+
+    it('hides posts, stories, gyms and follower lists from everyone but approved followers', async () => {
+      const [ama, old, stranger] = [await member('pvama'), await member('pvold'), await member('pvstranger')];
+      const post = (await http().post('/v1/posts').set(ama.auth).field('gymId', gymId).field('body', `${run} private`).expect(201)).body;
+      const comment = (await http().post(`/v1/posts/${post.id}/comments`).set(old.auth).send({ body: 'Nice' }).expect(201)).body;
+      const story = await prisma.story.create({ data: { gymId, authorUserId: ama.id, authorKind: 'member', type: 'image', key: `x/${run}`, thumbKey: `x/${run}t`, width: 10, height: 10, expiresAt: new Date(Date.now() + DAY) } });
+      const gymPost = await prisma.post.create({ data: { gymId, authorUserId: ama.id, authorKind: 'gym', body: `${run} as the gym` } });
+      await follow(old, ama.id).expect(200);
+      expect((await privacy(ama, true)).body).toEqual({ isPrivate: true });
+
+      // Existing followers stay; so does the owner's own view.
+      for (const who of [old, ama]) {
+        expect(await profile(who, ama)).toMatchObject({ isPrivate: true, canSee: true, posts: 1, gyms: [{ slug: 'legon-strength-club' }] });
+        await http().get(`/v1/posts/${post.id}`).set(who.auth).expect(200);
+        expect((await http().get('/v1/feed').set(who.auth).expect(200)).body.posts.map((p: { id: string }) => p.id)).toContain(post.id);
+        await http().get(`/v1/people/${ama.id}/followers`).set(who.auth).expect(200);
+      }
+      // Everyone else sees that the account exists, with its counts, and nothing in it, whichever way they try.
+      expect(await profile(stranger, ama)).toMatchObject({ name: 'pvama Tester', isPrivate: true, canSee: false, posts: 1, followers: 1, gyms: [] });
+      const seen = (await http().get('/v1/feed').set(stranger.auth).expect(200)).body.posts.map((p: { id: string }) => p.id);
+      expect(seen).not.toContain(post.id);
+      expect(seen).toContain(gymPost.id); // what they post as their gym is the gym's
+      for (const path of ['posts', 'followers', 'following']) expect((await http().get(`/v1/people/${ama.id}/${path}`).set(stranger.auth).expect(403)).body.code).toBe('private_account');
+      await http().get(`/v1/posts/${post.id}`).set(stranger.auth).expect(404);
+      await http().get(`/v1/posts/${post.id}/comments`).set(stranger.auth).expect(404);
+      await http().post(`/v1/posts/${post.id}/comments`).set(stranger.auth).send({ body: 'Hi' }).expect(404);
+      await http().put(`/v1/posts/${post.id}/like`).set(stranger.auth).expect(404);
+      await http().post(`/v1/comments/${comment.id}/report`).set(stranger.auth).send({ reason: 'spam' }).expect(404);
+      await http().post(`/v1/stories/${story.id}/view`).set(stranger.auth).expect(404);
+      await http().get(`/v1/posts/${post.id}`).expect(401);
+
+      // Unfollowing (or being removed as a follower) closes it again.
+      await http().delete(`/v1/me/followers/${old.id}`).set(ama.auth).expect(204);
+      await http().get(`/v1/posts/${post.id}`).set(old.auth).expect(404);
+      expect(await profile(old, ama)).toMatchObject({ followedByMe: false, canSee: false, followers: 0 });
+    });
+
+    it('asks first: requests are confirmed, declined or cancelled', async () => {
+      const [ama, kofi, esi] = [await member('rqama'), await member('rqkofi'), await member('rqesi')];
+      const push = app.get(PushService);
+      const alerts = async (who: Person) => {
+        await new Promise((r) => setTimeout(r, 150));
+        return push.outbox.filter((m) => m.userId === who.id).map((m) => m.message.body);
+      };
+      await http().put('/v1/me/devices').set(ama.auth).send({ token: `ExponentPushToken[${run}amaxxxxxxx]`, platform: 'ios' }).expect(204);
+      await http().put('/v1/me/devices').set(kofi.auth).send({ token: `ExponentPushToken[${run}kofixxxxxx]`, platform: 'ios' }).expect(204);
+      await privacy(ama, true);
+
+      expect((await follow(kofi, ama.id).expect(200)).body).toEqual({ following: false, requested: true, followers: 0 });
+      await follow(kofi, ama.id).expect(200);
+      expect(await profile(kofi, ama)).toMatchObject({ followedByMe: false, requestedByMe: true, canSee: false });
+      expect(await requests(ama)).toEqual([kofi.id]);
+      expect(await alerts(ama)).toEqual(['rqkofi Tester asked to follow you.']);
+      expect((await http().get('/v1/me/activity/unread').set(ama.auth)).body.count).toBe(1);
+      await http().post('/v1/me/activity/seen').set(ama.auth).expect(204);
+
+      // Only the person asked can answer, and only once.
+      await answer(esi, kofi, true).expect(404);
+      await answer(ama, kofi, true).expect(204);
+      await answer(ama, kofi, true).expect(404);
+      expect(await profile(kofi, ama)).toMatchObject({ followedByMe: true, requestedByMe: false, canSee: true, followers: 1 });
+      expect(await alerts(kofi)).toEqual(['rqama Tester accepted your follow request.']);
+      expect(await alerts(ama)).toHaveLength(1);
+      // Confirmed by hand, so it's in Activity but isn't news.
+      expect(await activity(ama)).toMatchObject({ requests: [], items: [{ person: { id: kofi.id }, isNew: false }] });
+      expect((await http().get('/v1/me/activity/unread').set(ama.auth)).body.count).toBe(0);
+      // Following again when already approved asks nothing.
+      expect((await follow(kofi, ama.id).expect(200)).body).toEqual({ following: true, requested: false, followers: 1 });
+
+      await follow(esi, ama.id).expect(200);
+      await answer(ama, esi, false).expect(204);
+      expect(await profile(esi, ama)).toMatchObject({ requestedByMe: false, canSee: false });
+      await follow(esi, ama.id).expect(200);
+      expect((await http().delete(`/v1/me/following/${ama.id}`).set(esi.auth).expect(200)).body).toEqual({ following: false, requested: false, followers: 1 });
+      expect(await requests(ama)).toEqual([]);
+      await answer(ama, esi, true).expect(404);
+
+      // Blocking drops their request.
+      await follow(esi, ama.id).expect(200);
+      await http().put(`/v1/me/blocks/${esi.id}`).set(ama.auth).expect(204);
+      await http().delete(`/v1/me/blocks/${esi.id}`).set(ama.auth).expect(204);
+      expect(await requests(ama)).toEqual([]);
+      // Going public accepts everyone waiting.
+      await follow(esi, ama.id).expect(200);
+      await privacy(ama, false);
+      expect(await profile(esi, ama)).toMatchObject({ followedByMe: true, requestedByMe: false, isPrivate: false, followers: 2 });
+      expect(await requests(ama)).toEqual([]);
+      await http().put('/v1/me/privacy').set(ama.auth).send({ isPrivate: 'yes' }).expect(400);
+      await http().put('/v1/me/privacy').send({ isPrivate: true }).expect(401);
+    });
   });
 
   it('has a Following feed: people you follow, your gyms and your own posts, page by page', async () => {
@@ -187,8 +285,8 @@ describe('Following people and their profiles (e2e)', () => {
     const list = async (who: Person, which: 'followers' | 'following', by: Person) => (await http().get(`/v1/people/${who.id}/${which}`).set(by.auth).expect(200)).body;
     expect(await list(ama, 'followers', kofi)).toEqual({
       people: [
-        { id: esi.id, name: 'fan2 Tester', avatarUrl: null, followedByMe: true, mine: false },
-        { id: kofi.id, name: 'fan Tester', avatarUrl: null, followedByMe: false, mine: true },
+        { id: esi.id, name: 'fan2 Tester', avatarUrl: null, followedByMe: true, requestedByMe: false, mine: false },
+        { id: kofi.id, name: 'fan Tester', avatarUrl: null, followedByMe: false, requestedByMe: false, mine: true },
       ],
       nextCursor: null,
     });
