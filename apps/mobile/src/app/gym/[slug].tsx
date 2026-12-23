@@ -275,5 +275,5 @@ function GymTrainers({ slug }: { slug: string }) {
   }, [slug]);
   if (!trainers) return <View style={{ gap: space.md }}>{[0, 1].map((i) => <Skeleton key={i} height={130} radius={radii.lg} />)}</View>;
   if (trainers.length === 0) return <EmptyState icon={<UsersThreeIcon size={28} color={colors.flare} weight="duotone" />} title="No trainers yet" body="This gym hasn’t added personal trainers to BGYM yet." />;
-  return <View style={{ gap: space.lg }}>{trainers.map((t) => <TrainerRow key={t.id} trainer={t} showGym={false} />)}</View>;
+  return <View style={{ gap: space.lg }}>{trainers.map((t) => <TrainerRow key={t.id} trainer={t} />)}</View>;
 }
