@@ -41,7 +41,7 @@ export const NOTIFICATION_TOPICS = {
   },
   comments: {
     label: 'Comments',
-    description: 'When someone comments on your posts.',
+    description: 'When someone comments on your posts or replies to you.',
     defaults: { push: true },
   },
   news: {

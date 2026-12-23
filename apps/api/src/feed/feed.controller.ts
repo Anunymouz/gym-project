@@ -17,6 +17,7 @@ import {
   type FeedPage,
   type FeedPost,
   type PostComment,
+  type ReplyPage,
   type ReportInput,
   type StaffPost,
   type StoryTray,
@@ -158,7 +159,12 @@ export class FeedController {
   @Post('posts/:postId/comments')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   addComment(@CurrentUser() user: AccessClaims, @Param('postId', { schema: id }) postId: string, @Body({ schema: commentSchema }) body: CommentInput): Promise<PostComment> {
-    return this.comments.add(user, postId, body.body);
+    return this.comments.add(user, postId, body);
+  }
+
+  @Get('comments/:commentId/replies')
+  listReplies(@CurrentUser() user: AccessClaims, @Param('commentId', { schema: id }) commentId: string, @Query({ schema: cursorQuery }) query: { cursor?: string }): Promise<ReplyPage> {
+    return this.comments.replies(user, commentId, query.cursor);
   }
 
   @Delete('comments/:commentId')

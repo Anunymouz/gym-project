@@ -8,6 +8,8 @@ export const postBodySchema = z.string().trim().max(MAX_POST_LENGTH, `Keep it un
 
 export const MAX_COMMENT_LENGTH = 500;
 export const COMMENTS_PAGE_SIZE = 30;
+/** Replies shown under a comment before "View more". */
+export const REPLIES_SHOWN = 2;
 /** Longest video in a post / a story, in seconds. Enforced by the server (and Cloudflare Stream). */
 export const MAX_POST_VIDEO_SECONDS = 180;
 export const MAX_STORY_VIDEO_SECONDS = 60;
@@ -63,15 +65,32 @@ export interface PostComment {
   /** The viewer can delete it (theirs, on their post, or they run the gym). */
   canDelete: boolean;
   createdAt: string;
+  /** The top comment this is a reply under; null for a top comment. */
+  parentId: string | null;
+  /** In a reply to another reply: the name of the person it answers. */
+  replyTo: string | null;
+}
+/** A top comment with its first replies, oldest first. */
+export interface CommentThread extends PostComment {
+  replies: PostComment[];
+  replyCount: number;
+  /** For the replies after these; null when they're all here. */
+  repliesCursor: string | null;
+}
+export interface ReplyPage {
+  replies: PostComment[];
+  nextCursor: string | null;
 }
 export interface CommentPage {
-  comments: PostComment[];
+  comments: CommentThread[];
   nextCursor: string | null;
   /** The viewer belongs to a gym, so they can comment (everyone else only reads). */
   canComment: boolean;
 }
 export const commentSchema = z.object({
   body: z.string().trim().min(1, 'Write a comment').max(MAX_COMMENT_LENGTH, `Keep it under ${MAX_COMMENT_LENGTH} characters`),
+  /** The comment (or reply) being answered. */
+  replyTo: z.uuid().optional(),
 });
 export type CommentInput = z.infer<typeof commentSchema>;
 
@@ -191,6 +210,8 @@ export type ActivityItem = {
   | { type: 'follow' }
   | { type: 'like'; /** How many more people like the post. */ others: number; post: PostPreview }
   | { type: 'comment'; text: string; post: PostPreview }
+  /** Someone answered your comment, on anyone's post. */
+  | { type: 'reply'; text: string; post: PostPreview }
 );
 export interface PostPreview {
   id: string;

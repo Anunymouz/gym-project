@@ -174,13 +174,13 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
   };
   const HOUR = DAY / 24;
 
-  type DemoPost = [by: string | null, hoursAgo: number, body: string, photo: string | null, likedBy: string[], comments: Array<[by: string, body: string]>];
+  type DemoPost = [by: string | null, hoursAgo: number, body: string, photo: string | null, likedBy: string[], comments: Array<[by: string, body: string, reply?: 'reply']>]; // reply: answers the comment before it
   const posts: DemoPost[] = [
-    ['Mawuli Adjei', 2, 'Goblet squats felt light today. Eight weeks ago I couldn’t do one without my heels coming up.', 'workout-lower.jpg', ['Ama Owusu', 'Kwesi Appiah', 'Naa Lamptey'], [['Kwesi Appiah', 'Massive. What helped your ankles?'], ['Mawuli Adjei', 'Small plates under my heels, then lower ones every week.']]],
+    ['Mawuli Adjei', 2, 'Goblet squats felt light today. Eight weeks ago I couldn’t do one without my heels coming up.', 'workout-lower.jpg', ['Ama Owusu', 'Kwesi Appiah', 'Naa Lamptey'], [['Kwesi Appiah', 'Massive. What helped your ankles?'], ['Mawuli Adjei', 'Small plates under my heels, then lower ones every week.', 'reply']]],
     [null, 5, 'Saturday strength class is back, 7am on the main floor. Bring water and a friend.', null, ['Kojo Darko', 'Efua Mensah'], [['Efua Mensah', 'I’ll be there!']]],
     ['Naa Lamptey', 9, 'First full HIIT class without stopping. Legs are gone, mood is great.', 'workout-hiit.jpg', ['Ama Owusu', 'Mawuli Adjei', 'Esi Arthur', 'Kobby Tetteh'], [['Ama Owusu', 'Well done! The second half is the hard one.']]],
     ['Ama Owusu', 26, 'Rest day reminder: ten minutes of stretching still counts.', 'workout-mobility.jpg', ['Naa Lamptey', 'Kwesi Appiah'], []],
-    ['Kwesi Appiah', 3, 'New deadlift PR this morning. Slow is smooth, smooth is strong.', 'workout-dumbbell.jpg', ['Mawuli Adjei', 'Ama Owusu', 'Naa Lamptey', 'Yaw Boateng'], [['Naa Lamptey', 'Strong! What’s next?'], ['Kwesi Appiah', 'Five more kilos by February.']]],
+    ['Kwesi Appiah', 3, 'New deadlift PR this morning. Slow is smooth, smooth is strong.', 'workout-dumbbell.jpg', ['Mawuli Adjei', 'Ama Owusu', 'Naa Lamptey', 'Yaw Boateng'], [['Naa Lamptey', 'Strong! What’s next?'], ['Kwesi Appiah', 'Five more kilos by February.', 'reply'], ['Naa Lamptey', 'Holding you to that!', 'reply'], ['Mawuli Adjei', 'Same. We want a video.', 'reply'], ['Ama Owusu', 'That form though.']]],
     ['Kwesi Appiah', 30, 'No equipment, no excuses. Twenty minutes at home before work.', 'workout-bodyweight.jpg', ['Mawuli Adjei', 'Efua Mensah'], [['Ama Owusu', 'Saving this for tomorrow.']]],
     ['Kwesi Appiah', 50, 'Anyone else training before work this week? I’m in at 5:30.', null, ['Nana Yeboah'], [['Mawuli Adjei', '5:30 crew at my gym too. See you out there.']]],
     ['Efua Mensah', 6, 'First pull-up with no band. Only sharing this with you lot.', 'workout-core.jpg', ['Ama Owusu'], [['Ama Owusu', 'So proud of you!']]],
@@ -190,14 +190,21 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
     const createdAt = new Date(Date.now() - hoursAgo * HOUR);
     const author = from(by);
     const media = file ? await photo('posts', author.gymId, file) : null;
-    await prisma.post.create({
+    const post = await prisma.post.create({
       data: {
         ...author, body, createdAt, likeCount: likedBy.length, commentCount: comments.length,
         ...(media && { media: { create: media } }),
         likes: { create: likedBy.map((name, i) => ({ userId: users.get(name)!, createdAt: new Date(createdAt.getTime() + (i + 1) * 15 * 60_000) })) },
-        comments: { create: comments.map(([name, text], i) => ({ userId: users.get(name)!, body: text, createdAt: new Date(createdAt.getTime() + (i + 1) * 20 * 60_000) })) },
       },
     });
+    let top: string | null = null;
+    let before: string | null = null;
+    for (const [i, [name, text, reply]] of comments.entries()) {
+      const userId = users.get(name)!;
+      const c: { id: string } = await prisma.postComment.create({ data: { postId: post.id, userId, body: text, createdAt: new Date(createdAt.getTime() + (i + 1) * 20 * 60_000), ...(reply && { parentId: top, replyToUserId: before }) }, select: { id: true } });
+      if (!reply) top = c.id;
+      before = userId;
+    }
   }
 
   const follows: Array<[by: string, who: string]> = [

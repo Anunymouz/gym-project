@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import type { ActivityPage, FeedPage } from '@bgym/shared';
+import type { ActivityItem, ActivityPage, CommentThread, FeedPage, PostComment } from '@bgym/shared';
 import { AppModule } from '../src/app.module.js';
 import { TokenService } from '../src/auth/token.service.js';
 import { PushService } from '../src/notifications/push.service.js';
@@ -220,6 +220,101 @@ describe('Following people and their profiles (e2e)', () => {
     const gymPost = await prisma.post.create({ data: { gymId, authorUserId: ama.id, authorKind: 'gym', body: 'From the gym' } });
     await like(yaw, gymPost.id);
     expect((await activity()).items.map((i: { type: string }) => i.type)).toEqual(['follow']);
+  });
+
+  describe('replies to comments', () => {
+    const say = (who: Person, postId: string, body: string, replyTo?: string) => http().post(`/v1/posts/${postId}/comments`).set(who.auth).send({ body, replyTo });
+    const said = async (who: Person, postId: string, body: string, replyTo?: string): Promise<PostComment> => (await say(who, postId, body, replyTo).expect(201)).body;
+    const threads = async (who: Person, postId: string): Promise<CommentThread[]> => (await http().get(`/v1/posts/${postId}/comments`).set(who.auth).expect(200)).body.comments;
+    const count = async (who: Person, postId: string) => (await http().get(`/v1/posts/${postId}`).set(who.auth).expect(200)).body.commentCount;
+    const newPost = async (who: Person): Promise<string> => (await http().post('/v1/posts').set(who.auth).field('gymId', gymId).field('body', 'Bench day').expect(201)).body.id;
+
+    it('groups replies under their comment, page by page, and keeps counts exact', async () => {
+      const [ama, kofi, esi] = [await member('rpama'), await member('rpkofi'), await member('rpesi')];
+      const post = await newPost(ama);
+      const first = await said(kofi, post, 'How heavy?');
+      expect(first).toMatchObject({ parentId: null, replyTo: null });
+      const second = await said(esi, post, 'Nice');
+      const answer = await said(ama, post, '80 kg', first.id);
+      expect(answer).toMatchObject({ parentId: first.id, replyTo: null });
+      // Answering a reply stays in the same thread and says who it's for.
+      const back = await said(esi, post, 'Strong!', answer.id);
+      expect(back).toMatchObject({ parentId: first.id, replyTo: 'rpama Tester' });
+      for (let i = 0; i < 3; i++) await said(kofi, post, `more ${i}`, first.id);
+
+      const list = await threads(esi, post);
+      expect(list.map((c) => [c.id, c.replyCount, c.replies.map((r) => r.body)])).toEqual([[first.id, 5, ['80 kg', 'Strong!']], [second.id, 0, []]]);
+      expect(list[1]!.repliesCursor).toBeNull();
+      const more = (await http().get(`/v1/comments/${first.id}/replies`).query({ cursor: list[0]!.repliesCursor }).set(esi.auth).expect(200)).body;
+      expect(more).toMatchObject({ nextCursor: null });
+      expect(more.replies.map((r: PostComment) => r.body)).toEqual(['more 0', 'more 1', 'more 2']);
+      expect(await count(ama, post)).toBe(7);
+
+      // Only comments on this post, that are still there, can be answered.
+      const elsewhere = await said(kofi, await newPost(kofi), 'Other post');
+      await say(ama, post, 'Hi', elsewhere.id).expect(404);
+      await say(ama, post, 'Hi', crypto.randomUUID()).expect(404);
+      await say(ama, post, 'Hi', 'nope').expect(400);
+
+      // Someone blocked: their replies go, and the count with them.
+      await http().put(`/v1/me/blocks/${ama.id}`).set(esi.auth).expect(204);
+      await http().get(`/v1/posts/${post}`).set(esi.auth).expect(404);
+      await http().get(`/v1/comments/${first.id}/replies`).set(esi.auth).expect(404);
+      expect((await threads(ama, post)).map((c) => [c.id, c.replyCount])).toEqual([[first.id, 4]]);
+      await say(ama, post, 'Hi', back.id).expect(404);
+
+      // Deleting a reply removes one; deleting a comment takes its replies with it, once.
+      expect((await http().delete(`/v1/comments/${answer.id}`).set(ama.auth).expect(200)).body).toEqual({ commentCount: 6 });
+      const [a, b] = await Promise.all([http().delete(`/v1/comments/${first.id}`).set(kofi.auth), http().delete(`/v1/comments/${first.id}`).set(ama.auth)]);
+      expect([a.status, b.status]).toContain(200);
+      expect(await count(ama, post)).toBe(1);
+      await say(ama, post, 'Too late', first.id).expect(404);
+      expect(await prisma.postComment.count({ where: { postId: post, status: 'published' } })).toBe(1);
+
+      // The BGYM team removing a comment does the same.
+      const third = await said(kofi, post, 'Rude');
+      await said(kofi, post, 'Ruder', third.id);
+      const boss = await user('rpadmin');
+      await prisma.user.update({ where: { id: boss.id }, data: { roles: ['admin'] } });
+      const auth = { Authorization: `Bearer ${(await app.get(TokenService).startSession(boss.id, ['admin'], {})).accessToken}` };
+      await http().post(`/v1/admin/comments/${third.id}/remove`).set(auth).expect(204);
+      expect(await count(ama, post)).toBe(1);
+    });
+
+    it('tells the person answered, once, and only about posts they can still open', async () => {
+      const [ama, kofi, esi] = [await member('raama'), await member('rakofi'), await member('raesi')];
+      const push = app.get(PushService);
+      const alerts = async (who: Person) => {
+        await new Promise((r) => setTimeout(r, 150));
+        return push.outbox.filter((m) => m.userId === who.id).map((m) => m.message.body);
+      };
+      const activity = async (who: Person): Promise<ActivityItem[]> => (await http().get('/v1/me/activity').set(who.auth).expect(200)).body.items;
+      for (const [who, n] of [[ama, 'raama'], [kofi, 'rakofi']] as const) await http().put('/v1/me/devices').set(who.auth).send({ token: `ExponentPushToken[${run}${n}xxxx]`, platform: 'ios' }).expect(204);
+      const post = await newPost(ama);
+      const question = await said(kofi, post, 'How heavy?');
+      const answer = await said(ama, post, '80 kg', question.id);
+      expect(await alerts(kofi)).toEqual(['raama Tester replied to you: “80 kg”']);
+      await said(kofi, post, 'Wow', answer.id);
+      // The post's author hears about a reply to them once, as a reply.
+      expect(await alerts(ama)).toEqual(['rakofi Tester commented: “How heavy?”', 'rakofi Tester replied to you: “Wow”']);
+      expect((await activity(ama)).map((i) => [i.type, 'text' in i && i.text])).toEqual([['reply', 'Wow'], ['comment', 'How heavy?']]);
+      // Two others talking on the post: the author hears a comment, the person answered a reply.
+      await said(esi, post, 'Same here', question.id);
+      expect((await alerts(ama)).at(-1)).toBe('raesi Tester commented: “Same here”');
+      expect((await alerts(kofi)).at(-1)).toBe('raesi Tester replied to you: “Same here”');
+      // Answering yourself isn't news.
+      const before = (await alerts(kofi)).length;
+      await said(kofi, post, 'Anyone?', question.id);
+      expect(await alerts(kofi)).toHaveLength(before);
+      expect((await activity(kofi)).map((i) => [i.type, i.person.id])).toEqual([['reply', esi.id], ['reply', ama.id]]);
+      expect((await http().get('/v1/me/activity/unread').set(kofi.auth)).body.count).toBe(2);
+
+      // The author goes private and kofi isn't a follower: no more news from a post kofi can't open.
+      await http().put('/v1/me/privacy').set(ama.auth).send({ isPrivate: true }).expect(200);
+      await said(ama, post, 'Private now', question.id);
+      expect(await alerts(kofi)).toHaveLength(before);
+      expect(await activity(kofi)).toEqual([]);
+    });
   });
 
   describe('private accounts', () => {
