@@ -56,6 +56,12 @@
 1. Home tab shows posts from member's active gyms, newest first.
 2. Tap gym name → gym page. Like a post. Report inappropriate content.
 
+### M10. Leave a review
+1. Gym, trainer or product page → Reviews → **Write a review** (also from a past booking or a delivered order).
+2. Choose 1–5 stars, add a comment if you like, post. The first time, accept the community rules.
+3. It shows with first name and last initial. Edit or delete it any time.
+4. The gym, trainer or seller can answer once, in public, from their dashboard → Reviews.
+
 ## Gym
 
 ### G1. Onboarding

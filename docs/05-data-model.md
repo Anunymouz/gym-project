@@ -81,6 +81,9 @@ erDiagram
 - **order_item** — order_id, variant_id, seller_id, title snapshot, unit_price, quantity.
 - **delivery** — order_id, provider (`yango|manual`), external_id, status, courier_name, courier_phone, tracking_url, quoted_fee, actual_cost.
 
+### Reviews
+- **review** — user_id, exactly one of gym_id / trainer_id / product_id, rating (1–5), body, status (`published|removed`), reply, replied_at, replied_by, edited_at. One per person per gym, trainer or product. A database trigger keeps `rating_count` and `rating_sum` on the gym, trainer and product.
+
 ### Payments
 - **payment** — user_id, type (`membership|trainer_session|trainer_package|store_order`), amount, currency, status (`pending|success|failed|refunded`), paystack_reference, channel (`mobile_money|card`), split_details (jsonb), platform_fee, metadata.
 - **payment_event** — payment_id, raw webhook payload, event_type, received_at.
