@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -14,12 +14,14 @@ import { Text } from '@/components/ui/text';
 import { DevPaymentSheet } from '@/components/payment/dev-payment-sheet';
 import { fetchGym, membershipsApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 import { Image } from 'expo-image';
 
 type Phase = 'review' | 'starting' | 'awaiting' | 'confirming' | 'failed';
 
 export default function Checkout() {
+  const colors = useColors();
+  const styles = useStyles();
   const { planId, gym: slug } = useLocalSearchParams<{ planId: string; gym: string }>();
   const { user } = useSession();
   const [gym, setGym] = useState<GymDetail | null>(null);
@@ -109,7 +111,7 @@ export default function Checkout() {
           </View>
         </View>
         <View style={styles.method}>
-          <View style={styles.methodIcon}><CreditCardIcon size={22} color={colors.violet} weight="duotone" /></View>
+          <View style={styles.methodIcon}><CreditCardIcon size={22} color={colors.link} weight="duotone" /></View>
           <View style={{ flex: 1 }}>
             <Text variant="bodyBold">Debit or credit card</Text>
             <Text variant="small" muted>Visa, Mastercard and Verve</Text>
@@ -154,12 +156,12 @@ export default function Checkout() {
   );
 }
 
-const styles = StyleSheet.create({
-  summary: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md },
-  thumb: { width: 60, height: 60, borderRadius: 14, backgroundColor: colors.midnight },
-  method: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md },
-  methodIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
+const useStyles = themed((colors) => ({
+  summary: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md },
+  thumb: { width: 60, height: 60, borderRadius: 14, backgroundColor: colors.block },
+  method: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md },
+  methodIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
   confirming: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   secure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-});
+}));

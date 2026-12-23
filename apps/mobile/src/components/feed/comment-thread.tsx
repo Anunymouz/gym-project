@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import type { CommentThread as Thread, PostComment } from '@bgym/shared';
 import { HeartIcon } from '@/components/icons';
@@ -8,7 +8,7 @@ import { ApiError, postsApi } from '@/lib/api';
 import { openPerson } from '@/lib/follows';
 import { askToJoinGym } from '@/lib/join-gym';
 import { timeAgo } from '@/lib/time-ago';
-import { colors, space } from '@/theme';
+import { space, themed, useColors } from '@/theme';
 import { Avatar } from './avatar';
 
 interface Props {
@@ -20,6 +20,7 @@ interface Props {
 
 /** A comment with its replies under it; the rest load on tap. */
 export function CommentThread({ thread, onMore, ...props }: { thread: Thread; onMore: (thread: Thread) => Promise<void> } & Props) {
+  const styles = useStyles();
   const [loading, setLoading] = useState(false);
   const left = thread.replyCount - thread.replies.length;
   const more = async () => {
@@ -46,6 +47,8 @@ export function CommentThread({ thread, onMore, ...props }: { thread: Thread; on
 }
 
 function Comment({ comment: c, size, now, onReply, onMenu }: { comment: PostComment; size: number } & Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const [like, setLike] = useState({ on: c.likedByMe, count: c.likeCount });
   const toggleLike = async () => {
     const before = like;
@@ -68,7 +71,7 @@ function Comment({ comment: c, size, now, onReply, onMenu }: { comment: PostComm
       </Pressable>
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="small"><Text variant="smallBold" onPress={() => openPerson(c.author.id)}>{c.author.name}</Text>  <Text variant="small" muted>{timeAgo(c.createdAt, now)}</Text></Text>
-        <Text>{c.replyTo && <Text style={{ color: colors.violet }}>@{c.replyTo} </Text>}{c.body}</Text>
+        <Text>{c.replyTo && <Text style={{ color: colors.link }}>@{c.replyTo} </Text>}{c.body}</Text>
         <View style={styles.actions}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${like.on ? 'Unlike' : 'Like'} ${c.author.name}'s comment${like.count ? `, ${like.count} ${like.count === 1 ? 'like' : 'likes'}` : ''}`} accessibilityState={{ selected: like.on }} hitSlop={8} onPress={() => void toggleLike()} style={styles.action}>
             <HeartIcon size={16} color={like.on ? colors.flare : colors.textMuted} weight={like.on ? 'fill' : 'bold'} />
@@ -88,11 +91,11 @@ function Comment({ comment: c, size, now, onReply, onMenu }: { comment: PostComm
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   comment: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   replies: { gap: space.md, paddingLeft: 34 + space.md },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   action: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 },
   more: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 28 },
   line: { width: 24, height: 1, backgroundColor: colors.border },
-});
+}));

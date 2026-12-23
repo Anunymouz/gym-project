@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -12,14 +12,16 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { storeApi } from '@/lib/api';
-import { colors, radii, space } from '@/theme';
+import { type Colors, radii, space, themed, useColors } from '@/theme';
 
-export const STATUS_COLOR: Record<OrderSummary['status'], string> = {
-  pending_payment: colors.textMuted, paid: colors.violet, preparing: colors.violet, ready_for_pickup: colors.violet, out_for_delivery: colors.flare, delivered: colors.success, delivery_failed: colors.danger, cancelled: colors.danger, refunded: colors.danger,
-};
+export const statusColor = (colors: Colors): Record<OrderSummary['status'], string> => ({
+  pending_payment: colors.textMuted, paid: colors.link, preparing: colors.link, ready_for_pickup: colors.link, out_for_delivery: colors.flare, delivered: colors.success, delivery_failed: colors.danger, cancelled: colors.danger, refunded: colors.danger,
+});
 
 /** Me → My orders: every store order with its status. */
 export default function Orders() {
+  const colors = useColors();
+  const styles = useStyles();
   const { placed } = useLocalSearchParams<{ placed?: string }>();
   const [orders, setOrders] = useState<OrderSummary[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -51,7 +53,7 @@ export default function Orders() {
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="bodyBold">{o.number}</Text>
               <Text variant="small" muted numberOfLines={1}>{o.items.map((i) => i.title).join(', ')}</Text>
-              <Text variant="smallBold" style={{ color: STATUS_COLOR[o.status] }}>{ORDER_STATUS_LABELS[o.status]}</Text>
+              <Text variant="smallBold" style={{ color: statusColor(colors)[o.status] }}>{ORDER_STATUS_LABELS[o.status]}</Text>
             </View>
             <Text variant="bodyBold">{formatGhs(pesewas(o.totalPesewas))}</Text>
           </Pressable>
@@ -61,8 +63,8 @@ export default function Orders() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   placed: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.successSoft, borderRadius: radii.lg, padding: space.lg },
-  card: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md },
-  thumb: { width: 52, height: 52, borderRadius: 14, borderWidth: 2, borderColor: colors.white, backgroundColor: colors.background },
-});
+  card: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md },
+  thumb: { width: 52, height: 52, borderRadius: 14, borderWidth: 2, borderColor: colors.surface, backgroundColor: colors.soft },
+}));

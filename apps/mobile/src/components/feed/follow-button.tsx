@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { Alert, Pressable, } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Text } from '@/components/ui/text';
 import { ApiError, peopleApi } from '@/lib/api';
 import { followStore, useFollowState, type FollowState } from '@/lib/follows';
 import { askToJoinGym } from '@/lib/join-gym';
-import { colors, radii } from '@/theme';
+import { radii, themed, useColors } from '@/theme';
 
 /** Follow / Requested (private accounts) / Following. Needs a gym; people without one are asked to join. */
 export function FollowButton({ person, initial, large, back, onChange }: { person: { id: string; name: string; isPrivate?: boolean }; initial: FollowState; large?: boolean; /** They follow you: says "Follow back". */ back?: boolean; onChange?: (followers: number) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const state = useFollowState(person.id, initial);
   const [busy, setBusy] = useState(false);
   const toggle = async () => {
@@ -45,13 +47,13 @@ export function FollowButton({ person, initial, large, back, onChange }: { perso
       hitSlop={large ? 0 : 6}
       style={({ pressed }) => [styles.base, large && styles.large, state !== 'none' && styles.on, (pressed || busy) && { opacity: 0.7 }]}
     >
-      <Text variant={large ? 'bodyBold' : 'smallBold'} style={{ color: state === 'none' ? colors.white : colors.text }}>{state === 'following' ? 'Following' : state === 'requested' ? 'Requested' : back ? 'Follow back' : 'Follow'}</Text>
+      <Text variant={large ? 'bodyBold' : 'smallBold'} style={{ color: state === 'none' ? colors.onFlare : colors.text }}>{state === 'following' ? 'Following' : state === 'requested' ? 'Requested' : back ? 'Follow back' : 'Follow'}</Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   base: { minHeight: 32, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.flare, backgroundColor: colors.flare },
   large: { minHeight: 46, alignSelf: 'stretch', borderRadius: radii.md },
-  on: { backgroundColor: colors.white, borderColor: colors.border },
-});
+  on: { backgroundColor: colors.surface, borderColor: colors.border },
+}));

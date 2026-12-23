@@ -1,14 +1,16 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { formatGhs, pesewas, type TrainerCard as Card } from '@bgym/shared';
 import { MapPinIcon, StarIcon } from '@/components/icons';
 import { RatingBadge, ratingLabel } from '@/components/reviews/stars';
 import { Text } from '@/components/ui/text';
-import { colors, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 /** A trainer in a list: photo, name, gym, specialties and the lowest price per session. */
 export function TrainerCard({ trainer: t, compact }: { trainer: Card; compact?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -44,12 +46,12 @@ export function TrainerCard({ trainer: t, compact }: { trainer: Card; compact?: 
   );
 }
 
-const styles = StyleSheet.create({
-  card: { flexDirection: 'row', gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md, alignItems: 'center' },
-  photo: { width: 96, height: 112, borderRadius: radii.md, backgroundColor: colors.violetSoft },
+const useStyles = themed((colors) => ({
+  card: { flexDirection: 'row', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md, alignItems: 'center' },
+  photo: { width: 96, height: 112, borderRadius: radii.md, backgroundColor: colors.soft },
   mine: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.flareSoft, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
-  mineText: { fontSize: 11, fontWeight: '700', color: colors.flare },
+  mineText: { fontSize: 11, fontFamily: fonts.bold, color: colors.flareText },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-  tag: { backgroundColor: colors.background, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  tagText: { fontSize: 11, fontWeight: '600', color: colors.text },
-});
+  tag: { backgroundColor: colors.soft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  tagText: { fontSize: 11, fontFamily: fonts.semibold, color: colors.text },
+}));

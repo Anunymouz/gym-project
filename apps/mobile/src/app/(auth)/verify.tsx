@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Redirect, router } from 'expo-router';
 import Animated, {
@@ -24,12 +24,14 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { homeFor } from '@/lib/routes';
 import { useSession } from '@/lib/session';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 const LENGTH = 6;
 type Phase = 'entering' | 'verifying' | 'success' | 'error';
 
 export default function Verify() {
+  const colors = useColors();
+  const styles = useStyles();
   const { status, pendingEmail, verifyCode, resendCode } = useSession();
   const [cooldown, setCooldown] = useState(30);
   const [code, setCode] = useState('');
@@ -148,7 +150,7 @@ export default function Verify() {
               <Text variant="small" muted>Resend code in 0:{String(cooldown).padStart(2, '0')}</Text>
             ) : (
               <Pressable accessibilityRole="button" onPress={() => void resend()} hitSlop={8}>
-                <Text variant="smallBold" style={{ color: colors.flare }}>Resend code</Text>
+                <Text variant="smallBold" style={{ color: colors.flareText }}>Resend code</Text>
               </Pressable>
             )}
             <Text variant="small" muted> · Check your spam folder</Text>
@@ -167,6 +169,8 @@ export default function Verify() {
 }
 
 function CodeCell({ index, digit, active, phase }: { index: number; digit?: string; active: boolean; phase: Phase }) {
+  const colors = useColors();
+  const styles = useStyles();
   const pop = useSharedValue(1);
   const caret = useSharedValue(0);
   const wave = useSharedValue(0);
@@ -200,7 +204,7 @@ function CodeCell({ index, digit, active, phase }: { index: number; digit?: stri
   const cellStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pop.value }, { translateY: -wave.value * 5 }],
     borderColor: done.value > 0 ? interpolateColor(done.value, [0, 1], [colors.border, colors.success]) : active ? colors.flare : interpolateColor(wave.value, [0, 1], [colors.border, colors.flare]),
-    backgroundColor: interpolateColor(done.value, [0, 1], [colors.white, colors.successSoft]),
+    backgroundColor: interpolateColor(done.value, [0, 1], [colors.surface, colors.successSoft]),
   }));
   const caretStyle = useAnimatedStyle(() => ({ opacity: caret.value }));
 
@@ -211,17 +215,17 @@ function CodeCell({ index, digit, active, phase }: { index: number; digit?: stri
   );
 }
 
-const styles = StyleSheet.create({
-  back: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+const useStyles = themed((colors) => ({
+  back: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   iconBox: { width: 58, height: 58, borderRadius: 18, backgroundColor: colors.flareSoft, alignItems: 'center', justifyContent: 'center' },
   cells: { marginTop: space.sm },
   cellsInner: { flexDirection: 'row', gap: 8 },
-  cell: { flex: 1, height: 60, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  cell: { flex: 1, height: 60, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   cellActive: { borderWidth: 2 },
-  digit: { fontFamily: fonts.extrabold, fontSize: 26 },
+  digit: { fontFamily: fonts.heading, fontSize: 26 },
   caret: { width: 2, height: 26, borderRadius: 1, backgroundColor: colors.flare },
   hidden: { position: 'absolute', opacity: 0, height: 1, width: 1 },
   status: { minHeight: 48, justifyContent: 'center' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   resendRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
-});
+}));

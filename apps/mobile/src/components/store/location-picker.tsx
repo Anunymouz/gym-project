@@ -4,7 +4,7 @@ import * as Location from 'expo-location';
 import MapView, { type Region } from 'react-native-maps';
 import { MapPinIcon, NavigationArrowIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 export type Point = { latitude: number; longitude: number };
 const ACCRA: Point = { latitude: 5.6037, longitude: -0.187 };
@@ -15,6 +15,8 @@ const ZOOM = { latitudeDelta: 0.008, longitudeDelta: 0.008 };
  * are. The pin stays in the middle (easier than dragging a marker with a thumb).
  */
 export function LocationPicker({ value, onChange, height = 300 }: { value: Point | null; onChange: (p: Point) => void; height?: number }) {
+  const colors = useColors();
+  const styles = useStyles();
   const map = useRef<MapView>(null);
   const [locating, setLocating] = useState(false);
   const locate = async () => {
@@ -70,10 +72,10 @@ export async function describe(p: Point): Promise<string | null> {
   }
 }
 
-const styles = StyleSheet.create({
-  wrap: { borderRadius: radii.lg, overflow: 'hidden', backgroundColor: colors.violetSoft },
+const useStyles = themed((colors) => ({
+  wrap: { borderRadius: radii.lg, overflow: 'hidden', backgroundColor: colors.soft },
   pinWrap: { position: 'absolute', left: '50%', top: '50%', marginLeft: -22, marginTop: -44, alignItems: 'center' },
   pinShadow: { width: 10, height: 4, borderRadius: 5, backgroundColor: 'rgba(0,0,0,0.25)', marginTop: -2 },
-  locate: { position: 'absolute', right: space.md, bottom: space.md, width: 46, height: 46, borderRadius: 23, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 6, elevation: 4 },
-  hint: { position: 'absolute', top: space.md, alignSelf: 'center', backgroundColor: 'rgba(8,10,26,0.7)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-});
+  locate: { position: 'absolute', right: space.md, bottom: space.md, width: 46, height: 46, borderRadius: 23, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 6, elevation: 4 },
+  hint: { position: 'absolute', top: space.md, alignSelf: 'center', backgroundColor: 'rgba(0,0,0,0.7)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+}));

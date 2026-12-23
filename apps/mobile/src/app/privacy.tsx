@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { Header } from '@/components/header';
 import { LockSimpleIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
@@ -8,10 +8,12 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { peopleApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 /** Who can see what you post: everyone, or only followers you approve. */
 export default function Privacy() {
+  const colors = useColors();
+  const styles = useStyles();
   const { user } = useSession();
   const [isPrivate, setIsPrivate] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
@@ -52,9 +54,9 @@ export default function Privacy() {
               disabled={saving}
               onValueChange={(v) => void change(v)}
               accessibilityLabel="Private account"
-              trackColor={{ false: '#D9DCEA', true: colors.flare }}
+              trackColor={{ false: colors.outline, true: colors.flare }}
               thumbColor={colors.white}
-              ios_backgroundColor="#D9DCEA"
+              ios_backgroundColor={colors.outline}
               {...({ activeThumbColor: colors.white } as object)}
             />
           </View>
@@ -74,8 +76,8 @@ export default function Privacy() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
+const useStyles = themed((colors) => ({
+  card: { gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
-});
+  icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
+}));

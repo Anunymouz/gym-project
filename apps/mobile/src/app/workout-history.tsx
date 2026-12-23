@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, SectionList, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { workoutsApi } from '@/lib/api';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 const TZ = 'Africa/Accra';
 const EFFORT = ['Easy', 'Steady', 'Hard', 'Very hard', 'All out'];
@@ -23,6 +23,8 @@ const minutes = (sec: number) => (sec < 60 ? `${sec} s` : `${Math.round(sec / 60
 
 /** Workouts → History: every finished workout, newest first, by month. */
 export default function WorkoutHistory() {
+  const colors = useColors();
+  const styles = useStyles();
   const [items, setItems] = useState<WorkoutHistoryItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -77,9 +79,9 @@ export default function WorkoutHistory() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, padding: space.sm },
-  cover: { width: 68, height: 68, borderRadius: radii.md, backgroundColor: colors.violetSoft },
+  cover: { width: 68, height: 68, borderRadius: radii.md, backgroundColor: colors.soft },
   meta: { flexDirection: 'row', gap: space.md },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-});
+}));

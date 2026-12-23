@@ -1,10 +1,9 @@
 import { useMemo } from 'react';
 import QRCode from 'qrcode';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { colors } from '@/theme';
 
-/** Renders a QR code as a single SVG path: crisp at any size, no images or native modules. */
-export function QrCode({ value, size, color = colors.midnight }: { value: string; size: number; color?: string }) {
+/** Renders a QR code as a single SVG path: crisp at any size, no images or native modules. Black on white in both themes, so scanners can read it. */
+export function QrCode({ value, size }: { value: string; size: number }) {
   const { path, count } = useMemo(() => {
     const qr = QRCode.create(value, { errorCorrectionLevel: 'M' });
     const n = qr.modules.size;
@@ -17,8 +16,8 @@ export function QrCode({ value, size, color = colors.midnight }: { value: string
   const quiet = 2;
   return (
     <Svg width={size} height={size} viewBox={`${-quiet} ${-quiet} ${count + quiet * 2} ${count + quiet * 2}`} accessibilityLabel="Membership QR code">
-      <Rect x={-quiet} y={-quiet} width={count + quiet * 2} height={count + quiet * 2} fill={colors.white} />
-      <Path d={path} fill={color} />
+      <Rect x={-quiet} y={-quiet} width={count + quiet * 2} height={count + quiet * 2} fill="#FFFFFF" />
+      <Path d={path} fill="#111111" />
     </Svg>
   );
 }

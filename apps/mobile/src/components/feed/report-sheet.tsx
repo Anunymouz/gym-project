@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { REPORT_REASONS, type ReportReason } from '@bgym/shared';
 import { CheckCircleIcon, FlagIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { ApiError, feedApi, postsApi, reviewsApi, storiesApi } from '@/lib/api';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 export type ReportTarget = { type: 'post' | 'comment' | 'story' | 'review'; id: string };
 
@@ -14,6 +14,8 @@ const send = { post: feedApi.report, comment: postsApi.reportComment, story: sto
 
 /** Bottom sheet to report a post, comment, story or review to the BGYM team. */
 export function ReportSheet({ target, onClose }: { target: ReportTarget | null; onClose: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
@@ -60,7 +62,7 @@ export function ReportSheet({ target, onClose }: { target: ReportTarget | null; 
             <View accessibilityRole="radiogroup" style={{ gap: space.sm }}>
               {(Object.keys(REPORT_REASONS) as ReportReason[]).map((r) => (
                 <Pressable key={r} accessibilityRole="radio" accessibilityState={{ checked: reason === r }} onPress={() => setReason(r)} style={[styles.option, reason === r && styles.optionOn]}>
-                  <Text variant="bodyBold" style={reason === r ? { color: colors.white } : undefined}>{REPORT_REASONS[r]}</Text>
+                  <Text variant="bodyBold" style={reason === r ? { color: colors.onInk } : undefined}>{REPORT_REASONS[r]}</Text>
                 </Pressable>
               ))}
             </View>
@@ -73,9 +75,9 @@ export function ReportSheet({ target, onClose }: { target: ReportTarget | null; 
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(8,10,26,0.5)' },
+const useStyles = themed((colors) => ({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: { backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.xl },
-  option: { borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, paddingVertical: 14, paddingHorizontal: space.lg },
-  optionOn: { backgroundColor: colors.midnight, borderColor: colors.midnight },
-});
+  option: { borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingVertical: 14, paddingHorizontal: space.lg },
+  optionOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+}));

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addressSchema } from '@bgym/shared';
@@ -9,12 +9,14 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { storeApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 const LABELS = ['Home', 'Work', 'Gym', 'Other'];
 
 /** Add or edit a delivery address: pin on the map, words for the rider, phone number. */
 export default function AddressScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const insets = useSafeAreaInsets();
   const { user } = useSession();
@@ -74,7 +76,7 @@ export default function AddressScreen() {
         <View style={styles.labels}>
           {LABELS.map((l) => (
             <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: form.label === l }} onPress={() => setForm({ ...form, label: l })} style={[styles.chip, form.label === l && styles.chipOn]}>
-              <Text variant="smallBold" style={form.label === l ? { color: colors.white } : undefined}>{l}</Text>
+              <Text variant="smallBold" style={form.label === l ? { color: colors.onInk } : undefined}>{l}</Text>
             </Pressable>
           ))}
         </View>
@@ -98,6 +100,7 @@ export default function AddressScreen() {
 }
 
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
+  const colors = useColors();
   return (
     <View style={{ gap: 6 }}>
       <Text variant="smallBold">{label}</Text>
@@ -107,9 +110,9 @@ function Field({ label, error, children }: { label: string; error?: string; chil
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   labels: { flexDirection: 'row', gap: space.sm },
-  chip: { borderRadius: 999, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white, paddingHorizontal: 14, paddingVertical: 7 },
-  chipOn: { backgroundColor: colors.midnight, borderColor: colors.midnight },
-  input: { backgroundColor: colors.white, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.text },
-});
+  chip: { borderRadius: 999, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 7 },
+  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  input: { backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.text },
+}));

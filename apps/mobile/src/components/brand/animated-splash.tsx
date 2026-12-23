@@ -14,8 +14,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
-import { brand } from '@bgym/shared';
-import { colors, fonts } from '@/theme';
+import { brand, colors } from '@bgym/shared';
+import { fonts } from '@/theme';
 import {
   MARK_ASPECT,
   MARK_ORIGIN,
@@ -179,5 +179,5 @@ function Letter({ d, fill, progress, height }: { d: string; fill: string; progre
 const styles = StyleSheet.create({
   root: { alignItems: 'center', justifyContent: 'center', zIndex: 100, backgroundColor: colors.midnight },
   glow: { position: 'absolute', top: '16%' },
-  tagline: { marginTop: 14, fontFamily: fonts.medium, fontSize: 16, color: colors.onDarkMuted },
+  tagline: { marginTop: 14, fontFamily: fonts.medium, fontSize: 16, color: 'rgba(255,255,255,0.78)' },
 });

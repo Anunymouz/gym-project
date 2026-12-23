@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ProductCard, StoreCategory } from '@bgym/shared';
 import { Header } from '@/components/header';
@@ -10,10 +10,12 @@ import { ProductTile } from '@/components/store/product-tile';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { storeApi } from '@/lib/api';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 /** The BGYM Store: browse by category or search. No gym needed to shop. */
 export default function Store() {
+  const colors = useColors();
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const tile = (Math.min(width, 640) - space.lg * 2 - space.md) / 2;
   const [categories, setCategories] = useState<StoreCategory[]>([]);
@@ -91,7 +93,7 @@ export default function Store() {
                 const on = category === c.slug;
                 return (
                   <Pressable key={c.slug ?? 'all'} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => pick(c.slug)} style={[styles.chip, on && styles.chipOn]}>
-                    <Text style={[styles.chipText, on && { color: colors.white }]}>{c.name}</Text>
+                    <Text style={[styles.chipText, on && { color: colors.onInk }]}>{c.name}</Text>
                   </Pressable>
                 );
               })}
@@ -114,10 +116,10 @@ export default function Store() {
   );
 }
 
-const styles = StyleSheet.create({
-  search: { height: 46, borderRadius: radii.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+const useStyles = themed((colors) => ({
+  search: { height: 46, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
   searchInput: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.text, height: 44 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white },
-  chipOn: { backgroundColor: colors.midnight, borderColor: colors.midnight },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },
+  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
-});
+}));

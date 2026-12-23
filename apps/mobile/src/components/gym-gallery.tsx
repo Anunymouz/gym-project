@@ -7,13 +7,14 @@ import { GlassButton } from '@/components/glass-button';
 import { GymCover } from '@/components/gym-cover';
 import { XIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
-import { colors, space } from '@/theme';
+import { space, themed, useColors } from '@/theme';
 
 /**
  * The gym's photos at the top of its page: swipe through them, tap for full screen. Falls
  * back to the cover (or the branded placeholder) when the gym has no photos yet.
  */
 export function GymGallery({ photos, coverUrl, height, name }: { photos: string[]; coverUrl: string | null; height: number; name: string }) {
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
   const [viewer, setViewer] = useState<number | null>(null);
@@ -36,7 +37,7 @@ export function GymGallery({ photos, coverUrl, height, name }: { photos: string[
           </Pressable>
         )}
       />
-      <LinearGradient pointerEvents="none" colors={['transparent', 'rgba(8,10,26,0.5)']} style={[StyleSheet.absoluteFill, { top: height * 0.55 }]} />
+      <LinearGradient pointerEvents="none" colors={['transparent', 'rgba(0,0,0,0.5)']} style={[StyleSheet.absoluteFill, { top: height * 0.55 }]} />
       {photos.length > 1 && (
         <View pointerEvents="none" style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {photos.map((uri, i) => (
@@ -50,6 +51,8 @@ export function GymGallery({ photos, coverUrl, height, name }: { photos: string[
 }
 
 function Viewer({ photos, start, onClose, name }: { photos: string[]; start: number | null; onClose: () => void; name: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
@@ -74,7 +77,7 @@ function Viewer({ photos, start, onClose, name }: { photos: string[]; start: num
         <View style={[styles.viewerBar, { top: insets.top + space.sm }]}>
           <Text variant="smallBold" style={{ color: colors.white }}>{index + 1} / {photos.length}</Text>
           <GlassButton label="Close photos" onPress={onClose}>
-            <XIcon size={20} color={colors.white} weight="bold" />
+            <XIcon size={20} color={colors.text} weight="bold" />
           </GlassButton>
         </View>
       </View>
@@ -82,10 +85,10 @@ function Viewer({ photos, start, onClose, name }: { photos: string[]; start: num
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   dots: { position: 'absolute', bottom: 46, alignSelf: 'center', flexDirection: 'row', gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.5)' },
   dotActive: { width: 18, backgroundColor: colors.white },
   viewer: { flex: 1, backgroundColor: '#000' },
   viewerBar: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-});
+}));

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { ApiError, reviewsApi } from '@/lib/api';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 const STARS = [1, 2, 3, 4, 5] as const;
 const HINT: Record<ReviewTargetType, string> = {
@@ -24,6 +24,8 @@ const HINT: Record<ReviewTargetType, string> = {
 
 /** Write, edit or delete your review of a gym, trainer or product. */
 export default function WriteReview() {
+  const colors = useColors();
+  const styles = useStyles();
   const { type, id } = useLocalSearchParams<{ type: ReviewTargetType; id: string }>();
   const [mine, setMine] = useState<MyReview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -98,7 +100,7 @@ export default function WriteReview() {
               <View accessibilityRole="radiogroup" accessibilityLabel="Stars" style={{ flexDirection: 'row' }}>
                 {STARS.map((n) => (
                   <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: rating === n }} accessibilityLabel={`${n} ${n === 1 ? 'star' : 'stars'}: ${STAR_LABELS[n]}`} onPress={() => { void Haptics.selectionAsync(); setRating(n); }} style={styles.star}>
-                    <StarIcon size={40} color={n <= rating ? colors.warning : '#C9CDE0'} weight={n <= rating ? 'fill' : 'regular'} />
+                    <StarIcon size={40} color={n <= rating ? colors.star : colors.outline} weight={n <= rating ? 'fill' : 'regular'} />
                   </Pressable>
                 ))}
               </View>
@@ -125,10 +127,10 @@ export default function WriteReview() {
   );
 }
 
-const styles = StyleSheet.create({
-  photo: { width: 84, height: 84, borderRadius: radii.lg, backgroundColor: colors.violetSoft },
+const useStyles = themed((colors) => ({
+  photo: { width: 84, height: 84, borderRadius: radii.lg, backgroundColor: colors.soft },
   star: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
-  input: { minHeight: 140, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white, padding: 14, fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: colors.text },
+  input: { minHeight: 140, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, padding: 14, fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: colors.text },
   delete: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md },
   wide: { alignSelf: 'stretch', marginTop: space.sm },
-});
+}));

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,13 +17,15 @@ import { feedApi, fetchGym, trainersApi } from '@/lib/api';
 import { ReviewsSection } from '@/components/reviews/reviews-section';
 import { RatingBadge, ratingLabel } from '@/components/reviews/stars';
 import { TrainerCard } from '@/components/trainers/trainer-card';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 type Tab = 'Plans' | 'Info' | 'Feed' | 'Trainers' | 'Reviews';
 const TABS: Tab[] = ['Plans', 'Info', 'Feed', 'Trainers', 'Reviews'];
 const DAYS: [string, string][] = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
 
 export default function GymPage() {
+  const colors = useColors();
+  const styles = useStyles();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
   const [gym, setGym] = useState<GymDetail | null>(null);
@@ -188,6 +190,8 @@ export default function GymPage() {
 }
 
 function PlanCard({ plan, selected, bestValue, onPress }: { plan: MembershipPlanSummary; selected: boolean; bestValue: boolean; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress} style={[styles.plan, selected && styles.planOn]}>
       <View style={{ flex: 1, gap: 2 }}>
@@ -210,34 +214,35 @@ function bestValue(plans: MembershipPlanSummary[]): string | null {
   return multi.reduce((a, b) => (b.pricePesewas / b.durationDays < a.pricePesewas / a.durationDays ? b : a)).id;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.background },
   sheet: { marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.background, padding: space.lg, gap: space.md, minHeight: 400 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  segment: { flexDirection: 'row', backgroundColor: '#E7E9F1', borderRadius: 14, padding: 4 },
+  segment: { flexDirection: 'row', backgroundColor: colors.soft, borderRadius: 14, padding: 4 },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 11 },
-  segOn: { backgroundColor: colors.white, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  plan: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.border, padding: space.md },
-  planOn: { borderColor: colors.flare, borderWidth: 2, backgroundColor: '#FFFBF9' },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#C9CDE0' },
+  segOn: { backgroundColor: colors.raised, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1.5, borderColor: colors.border, padding: space.md },
+  planOn: { borderColor: colors.flare, borderWidth: 2, backgroundColor: colors.surface },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.outline },
   badge: { backgroundColor: colors.flareSoft, borderRadius: radii.pill, paddingHorizontal: 8, paddingVertical: 2 },
-  badgeText: { fontFamily: fonts.bold, fontSize: 11, color: colors.flare },
+  badgeText: { fontFamily: fonts.bold, fontSize: 11, color: colors.flareText },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { borderRadius: radii.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white, paddingHorizontal: 12, paddingVertical: 6 },
-  card: { backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md, gap: 8 },
+  chip: { borderRadius: radii.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 6 },
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md, gap: 8 },
   cardTitle: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   hoursRow: { flexDirection: 'row', justifyContent: 'space-between' },
   topBar: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', justifyContent: 'space-between' },
   joinBar: {
     position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: space.md,
-    backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: space.lg, paddingTop: space.md,
-    shadowColor: colors.midnight, shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 10,
+    backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: space.lg, paddingTop: space.md,
+    shadowColor: '#000000', shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -4 }, elevation: 10,
   },
-});
+}));
 
 /** The gym's recent posts. Anyone can read them; liking is for members. */
 function GymPosts({ slug }: { slug: string }) {
+  const colors = useColors();
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
@@ -261,6 +266,7 @@ function GymPosts({ slug }: { slug: string }) {
 
 /** Personal trainers at this gym. */
 function GymTrainers({ slug }: { slug: string }) {
+  const colors = useColors();
   const [trainers, setTrainers] = useState<TrainerCardData[] | null>(null);
   useEffect(() => {
     let live = true;

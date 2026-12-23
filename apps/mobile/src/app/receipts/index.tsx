@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { formatGhs, paymentChannelLabel, pesewas, type ReceiptSummary } from '@bgym/shared';
@@ -11,11 +11,13 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { receiptsApi } from '@/lib/api';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function Receipts() {
+  const colors = useColors();
+  const styles = useStyles();
   const [items, setItems] = useState<ReceiptSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -44,7 +46,7 @@ export default function Receipts() {
               <Text variant="small" muted>{day(r.paidAt)} · {paymentChannelLabel(r.channel)}</Text>
             </View>
             <Text variant="bodyBold">{formatGhs(pesewas(r.amountPesewas))}</Text>
-            <CaretRightIcon size={18} color="#9AA0B4" />
+            <CaretRightIcon size={18} color={colors.textMuted} />
           </Pressable>
         </Animated.View>
       ))}
@@ -52,7 +54,7 @@ export default function Receipts() {
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md },
-  icon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' },
-});
+const useStyles = themed((colors) => ({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md },
+  icon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
+}));

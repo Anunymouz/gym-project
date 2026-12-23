@@ -13,10 +13,11 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { trainersApi } from '@/lib/api';
-import { colors, radii, space } from '@/theme';
+import { radii, space, useColors } from '@/theme';
 
 /** Personal trainers: at the member's gyms first, then others. */
 export default function Trainers() {
+  const colors = useColors();
   const tabSpace = useTabBarSpace();
   const [trainers, setTrainers] = useState<Card[] | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -13,7 +13,7 @@ import { type PickedFile, postsApi, storiesApi, videoApi } from '@/lib/api';
 import { feedEvents } from '@/lib/feed-events';
 import { findGym } from '@/lib/join-gym';
 import { storyStore } from '@/lib/story-store';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 type Mode = 'post' | 'story';
 type Picked = PickedFile & { kind: 'image' | 'video'; durationSec?: number; width?: number; height?: number };
@@ -25,6 +25,8 @@ const minutes = (s: number) => (s >= 60 ? `${s / 60} minute${s === 60 ? '' : 's'
  * video up to 60 seconds) for a gym where you're a member.
  */
 export default function Compose() {
+  const colors = useColors();
+  const styles = useStyles();
   const params = useLocalSearchParams<{ mode?: Mode }>();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>(params.mode === 'story' ? 'story' : 'post');
@@ -132,7 +134,7 @@ export default function Compose() {
         <View style={styles.segment} accessibilityRole="tablist">
           {(['post', 'story'] as const).map((m) => (
             <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} onPress={() => switchMode(m)} style={[styles.segmentItem, mode === m && styles.segmentOn]}>
-              <Text variant="smallBold" style={mode === m ? { color: colors.white } : undefined}>{m === 'post' ? 'Post' : 'Story'}</Text>
+              <Text variant="smallBold" style={mode === m ? { color: colors.onInk } : undefined}>{m === 'post' ? 'Post' : 'Story'}</Text>
             </Pressable>
           ))}
         </View>
@@ -161,7 +163,7 @@ export default function Compose() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
                 {gyms.map((g) => (
                   <Pressable key={g.id} accessibilityRole="radio" accessibilityState={{ checked: gymId === g.id }} onPress={() => setGymId(g.id)} style={[styles.chip, gymId === g.id && styles.chipOn]}>
-                    <Text variant="smallBold" style={gymId === g.id ? { color: colors.white } : undefined}>{g.name}</Text>
+                    <Text variant="smallBold" style={gymId === g.id ? { color: colors.onInk } : undefined}>{g.name}</Text>
                   </Pressable>
                 ))}
               </ScrollView>
@@ -208,7 +210,7 @@ export default function Compose() {
           )}
 
           <View style={styles.pickers}>
-            <PickButton label="Photos" icon={<ImageSquareIcon size={22} color={colors.violet} weight="duotone" />} disabled={!!video || (mode === 'post' ? photos.length >= MAX_POST_PHOTOS : media.length > 0)} onPress={() => void pick('photos')} />
+            <PickButton label="Photos" icon={<ImageSquareIcon size={22} color={colors.link} weight="duotone" />} disabled={!!video || (mode === 'post' ? photos.length >= MAX_POST_PHOTOS : media.length > 0)} onPress={() => void pick('photos')} />
             <PickButton label="Video" icon={<VideoCameraIcon size={22} color={colors.flare} weight="duotone" />} disabled={media.length > 0} onPress={() => void pick('video')} />
             {Platform.OS !== 'web' && <PickButton label="Camera" icon={<CameraIcon size={22} color={colors.text} weight="duotone" />} disabled={!!video || (mode === 'story' && media.length > 0) || photos.length >= MAX_POST_PHOTOS} onPress={() => void pick('camera')} />}
           </View>
@@ -235,6 +237,7 @@ export default function Compose() {
 }
 
 function PickButton({ label, icon, disabled, onPress }: { label: string; icon: React.ReactNode; disabled?: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.pick, disabled && { opacity: 0.4 }]}>
       {icon}
@@ -243,27 +246,27 @@ function PickButton({ label, icon, disabled, onPress }: { label: string; icon: R
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.sm },
   close: { width: 92, height: 40, justifyContent: 'center' },
-  segment: { flexDirection: 'row', backgroundColor: colors.white, borderRadius: 999, borderWidth: 1, borderColor: colors.border, padding: 3 },
+  segment: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 999, borderWidth: 1, borderColor: colors.border, padding: 3 },
   segmentItem: { paddingHorizontal: 18, paddingVertical: 7, borderRadius: 999 },
-  segmentOn: { backgroundColor: colors.midnight },
+  segmentOn: { backgroundColor: colors.ink },
   content: { padding: space.lg, gap: space.lg },
   empty: { alignItems: 'center', gap: space.md, padding: space.xl, marginTop: space.xxl },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, paddingHorizontal: 14, paddingVertical: 8 },
-  chipOn: { backgroundColor: colors.midnight, borderColor: colors.midnight },
-  input: { minHeight: 120, backgroundColor: colors.white, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.lg, fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: colors.text, textAlignVertical: 'top' },
-  thumb: { width: 104, height: 104, borderRadius: radii.md, overflow: 'hidden', backgroundColor: colors.midnight },
+  chip: { borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 8 },
+  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  input: { minHeight: 120, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.lg, fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: colors.text, textAlignVertical: 'top' },
+  thumb: { width: 104, height: 104, borderRadius: radii.md, overflow: 'hidden', backgroundColor: colors.block },
   storyThumb: { width: 150, height: 266 },
-  videoTag: { position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(8,10,26,0.6)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  videoTag: { position: 'absolute', left: 6, bottom: 6, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   videoTile: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, padding: space.sm },
-  remove: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(8,10,26,0.7)', alignItems: 'center', justifyContent: 'center' },
+  remove: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center' },
   pickers: { flexDirection: 'row', gap: space.sm },
-  pick: { flex: 1, alignItems: 'center', gap: 6, backgroundColor: colors.white, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingVertical: space.md },
-  overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(8,10,26,0.45)', alignItems: 'center', justifyContent: 'center', padding: space.xl },
-  progressCard: { alignSelf: 'stretch', backgroundColor: colors.white, borderRadius: radii.lg, padding: space.xl, alignItems: 'center', gap: space.md },
+  pick: { flex: 1, alignItems: 'center', gap: 6, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingVertical: space.md },
+  overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: space.xl },
+  progressCard: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radii.lg, padding: space.xl, alignItems: 'center', gap: space.md },
   track: { alignSelf: 'stretch', height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: 6, backgroundColor: colors.flare },
-});
+}));

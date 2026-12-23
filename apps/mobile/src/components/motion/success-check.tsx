@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const CHECK_LENGTH = 26;
 
 /** Green disc that springs in, then a checkmark that draws itself. */
 export function SuccessCheck({ size = 56 }: { size?: number }) {
+  const colors = useColors();
   const disc = useSharedValue(0);
   const tick = useSharedValue(0);
   useEffect(() => {

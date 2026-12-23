@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { Share, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { formatGhs, paymentChannelLabel, pesewas, type Receipt } from '@bgym/shared';
@@ -10,12 +10,14 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { receiptsApi } from '@/lib/api';
-import { colors, space } from '@/theme';
+import { space, themed, useColors } from '@/theme';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 export default function ReceiptScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [r, setReceipt] = useState<Receipt | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,9 +76,9 @@ export default function ReceiptScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.white, borderRadius: 22, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+const useStyles = themed((colors) => ({
+  card: { backgroundColor: colors.surface, borderRadius: 22, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   top: { alignItems: 'center', padding: space.xl, borderBottomWidth: 1, borderStyle: 'dashed', borderBottomColor: colors.border },
   rows: { padding: space.lg, gap: space.md },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg },
-});
+}));

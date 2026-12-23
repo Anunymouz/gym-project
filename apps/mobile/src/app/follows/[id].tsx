@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { PeoplePage, PersonListItem } from '@bgym/shared';
@@ -15,13 +15,14 @@ import { Text } from '@/components/ui/text';
 import { peopleApi } from '@/lib/api';
 import { followState, followStore } from '@/lib/follows';
 import { useSession } from '@/lib/session';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 type Show = 'followers' | 'following';
 const TABS = [{ value: 'followers', label: 'Followers' }, { value: 'following', label: 'Following' }] as const;
 
 /** Who follows someone, and who they follow. */
 export default function Follows() {
+  const styles = useStyles();
   const params = useLocalSearchParams<{ id: string; show?: Show }>();
   const [show, setShow] = useState<Show>(params.show === 'following' ? 'following' : 'followers');
   return (
@@ -36,6 +37,8 @@ export default function Follows() {
 }
 
 function People({ id, show }: { id: string; show: Show }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [page, setPage] = useState<PeoplePage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState<PersonListItem | null>(null);
@@ -92,8 +95,8 @@ function People({ id, show }: { id: string; show: Show }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   head: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
   list: { padding: space.lg, gap: space.sm },
-});
+}));

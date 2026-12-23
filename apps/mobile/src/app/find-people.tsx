@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, Pressable, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { PersonListItem, SuggestedPerson } from '@bgym/shared';
 import { PersonRow } from '@/components/feed/person-row';
@@ -11,13 +11,15 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { peopleApi } from '@/lib/api';
 import { followState, followStore } from '@/lib/follows';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 const MIN_LETTERS = 2;
 type People = (PersonListItem & Partial<SuggestedPerson>)[];
 
 /** Search for people by name; suggestions until you type. */
 export default function FindPeople() {
+  const colors = useColors();
+  const styles = useStyles();
   const [query, setQuery] = useState('');
   const [people, setPeople] = useState<People | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -106,10 +108,10 @@ export default function FindPeople() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   head: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
   list: { padding: space.lg, gap: space.sm },
-  search: { height: 46, borderRadius: radii.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+  search: { height: 46, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
   input: { flex: 1, fontFamily: fonts.regular, fontSize: 15, color: colors.text, height: 44 },
-});
+}));

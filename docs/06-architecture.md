@@ -60,7 +60,7 @@ Tooling: pnpm workspaces + Turborepo, ESLint, Prettier, GitHub Actions CI.
 | Area | Choice in the code |
 |---|---|
 | Monorepo | pnpm 10 workspaces + Turborepo; packages `@bgym/api`, `@bgym/web`, `@bgym/mobile`, `@bgym/shared` |
-| Mobile | Expo SDK 58 (React Native 0.88), Expo Router with JS tabs, Reanimated 4 + react-native-svg, Outfit font, Phosphor icons |
+| Mobile | Expo SDK 58 (React Native 0.88), Expo Router with JS tabs, Reanimated 4 + react-native-svg, Big Shoulders and Archivo fonts, light and dark themes (`src/theme.tsx`), Phosphor icons |
 | Web | Next.js 16 (App Router, Cache Components), Tailwind CSS 4, self-hosted Outfit, Phosphor icons |
 | API | NestJS 12 (Express adapter), zod validation via Standard Schema, helmet, throttler, pino, terminus, Swagger outside production |
 | Database | PostgreSQL 17 + PostGIS 3.5, Prisma 7 with the `pg` driver adapter; raw SQL (bound parameters) for geo queries |

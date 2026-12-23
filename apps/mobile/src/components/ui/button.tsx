@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { colors, fonts, radii } from '@/theme';
+import { type Colors, fonts, radii, useColors } from '@/theme';
 import { Text } from './text';
 
 type Variant = 'primary' | 'secondary' | 'dark' | 'black';
 
-const palette: Record<Variant, { bg: string; fg: string; border?: string }> = {
-  primary: { bg: colors.flare, fg: colors.white },
-  secondary: { bg: colors.white, fg: colors.midnight, border: colors.border },
-  dark: { bg: colors.midnight, fg: colors.white },
+const palette = (colors: Colors): Record<Variant, { bg: string; fg: string; border?: string }> => ({
+  primary: { bg: colors.flare, fg: colors.onFlare },
+  secondary: { bg: colors.surface, fg: colors.text, border: colors.outline },
+  dark: { bg: colors.ink, fg: colors.onInk },
   black: { bg: '#000000', fg: colors.white },
-};
+});
 
 export function Button({
   title,
@@ -22,7 +22,7 @@ export function Button({
   onPress,
   ...props
 }: Omit<PressableProps, 'children'> & { title: string; variant?: Variant; icon?: ReactNode; loading?: boolean }) {
-  const p = palette[variant];
+  const p = palette(useColors())[variant];
   const isDisabled = disabled || loading;
   return (
     <Pressable

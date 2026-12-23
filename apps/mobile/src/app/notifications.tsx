@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, StyleSheet, Switch, View } from 'react-native';
+import { AppState, Switch, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { NOTIFICATION_TOPICS, topicChannels, type NotificationChannel, type NotificationSettings, type NotificationTopic } from '@bgym/shared';
@@ -11,10 +11,7 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { notificationsApi } from '@/lib/api';
 import { enablePush, openSystemSettings, pushStatus, type PushStatus } from '@/lib/push';
-import { colors, radii, space } from '@/theme';
-
-/** react-native-web colours the "on" knob with its own prop (dev preview only). */
-const webSwitchColors = { activeThumbColor: colors.white } as object;
+import { radii, space, themed, useColors } from '@/theme';
 
 const topics = Object.keys(NOTIFICATION_TOPICS) as NotificationTopic[];
 const channelMeta: Record<NotificationChannel, { label: string; Icon: typeof BellIcon }> = {
@@ -23,6 +20,8 @@ const channelMeta: Record<NotificationChannel, { label: string; Icon: typeof Bel
 };
 
 export default function NotificationsScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const [settings, setSettings] = useState<NotificationSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [phone, setPhone] = useState<PushStatus | null>(null);
@@ -89,10 +88,10 @@ export default function NotificationsScreen() {
                       value={value}
                       onValueChange={(v) => void toggle(topic, channel, v)}
                       accessibilityLabel={`${NOTIFICATION_TOPICS[topic].label} ${label.toLowerCase()}`}
-                      trackColor={{ false: '#D9DCEA', true: colors.flare }}
+                      trackColor={{ false: colors.outline, true: colors.flare }}
                       thumbColor={colors.white}
-                      ios_backgroundColor="#D9DCEA"
-                      {...webSwitchColors}
+                      ios_backgroundColor={colors.outline}
+                      {...({ activeThumbColor: colors.white } as object)}
                     />
                   </View>
                 );
@@ -111,6 +110,8 @@ export default function NotificationsScreen() {
 }
 
 function PhoneCard({ status, busy, onTurnOn }: { status: PushStatus; busy: boolean; onTurnOn: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   if (status.state === 'on') {
     return (
       <Animated.View entering={FadeIn} style={[styles.banner, { backgroundColor: colors.successSoft }]}>
@@ -121,9 +122,9 @@ function PhoneCard({ status, busy, onTurnOn }: { status: PushStatus; busy: boole
   }
   if (status.state === 'unavailable') {
     return (
-      <Animated.View entering={FadeIn} style={[styles.banner, { backgroundColor: colors.violetSoft }]}>
-        <InfoIcon size={22} color={colors.violet} weight="fill" />
-        <Text variant="small" style={{ flex: 1, color: colors.violet }}>{status.reason}</Text>
+      <Animated.View entering={FadeIn} style={[styles.banner, { backgroundColor: colors.soft }]}>
+        <InfoIcon size={22} color={colors.link} weight="fill" />
+        <Text variant="small" style={{ flex: 1, color: colors.link }}>{status.reason}</Text>
       </Animated.View>
     );
   }
@@ -149,11 +150,11 @@ function PhoneCard({ status, busy, onTurnOn }: { status: PushStatus; busy: boole
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
+const useStyles = themed((colors) => ({
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
   channels: { marginTop: space.md, borderTopWidth: 1, borderTopColor: colors.border },
   channel: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.md },
   banner: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radii.lg, padding: space.md },
-  cta: { alignItems: 'center', gap: space.xs, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.xl },
+  cta: { alignItems: 'center', gap: space.xs, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.xl },
   ctaIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.flareSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
-});
+}));

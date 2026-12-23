@@ -1,18 +1,18 @@
 import { useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Pressable, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
 import type { FeedPost } from '@bgym/shared';
-import { BarbellIcon, ChatCircleIcon, DotsThreeIcon, FlagIcon, HeartIcon, ProhibitIcon, ShareFatIcon, TrashIcon } from '@/components/icons';
+import { ChatCircleIcon, DotsThreeIcon, FlagIcon, HeartIcon, ProhibitIcon, ShareFatIcon, TrashIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
 import { ApiError, feedApi, postsApi } from '@/lib/api';
 import { blockPerson, openPerson } from '@/lib/follows';
 import { askToJoinGym } from '@/lib/join-gym';
 import { sharePost } from '@/lib/share';
 import { timeAgo } from '@/lib/time-ago';
-import { colors, radii, space } from '@/theme';
+import { space, themed, useColors } from '@/theme';
 import { ActionSheet, type SheetAction } from './action-sheet';
 import { Avatar } from './avatar';
 import { FollowButton } from './follow-button';
@@ -27,7 +27,9 @@ export interface PostCardEvents {
 
 /** A post: who, their gym and when, text, photos or a video, then like, comment and share. */
 export function PostCard({ post, now, onReport, onGone, showGym = true, openable = true, onProfile = false }: { post: FeedPost; now: number; showGym?: boolean; openable?: boolean; /** Already on the author's profile: no link to it, no Follow button. */ onProfile?: boolean } & PostCardEvents) {
-  // Media fill the card's inner width; measured so the card works in any layout.
+  const colors = useColors();
+  const styles = useStyles();
+  // Photos and videos run from edge to edge; measured so they fit any screen.
   const [width, setWidth] = useState(0);
   const [liked, setLiked] = useState(post.likedByMe);
   const [count, setCount] = useState(post.likeCount);
@@ -91,6 +93,12 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
   const first = post.media[0];
   const mediaHeight = !width || !first ? 0 : post.media.length === 1 ? Math.min(width * 1.25, (width * first.height) / first.width) : width;
 
+  const body = post.body && (
+    <Pressable onPress={openPost} disabled={!openable}>
+      <Text style={styles.body}>{post.body}</Text>
+    </Pressable>
+  );
+
   return (
     <View style={styles.card}>
       <View style={styles.head}>
@@ -106,8 +114,7 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
               </View>
               {member && showGym ? (
                 <Pressable accessibilityRole="link" accessibilityLabel={`Open ${post.gym.name}`} onPress={openGym} hitSlop={6} style={styles.gym}>
-                  <BarbellIcon size={14} color={colors.violet} weight="bold" />
-                  <Text variant="smallBold" numberOfLines={1} style={[styles.shrink, { color: colors.violet }]}>{post.gym.name}</Text>
+                  <Text variant="small" muted numberOfLines={1} style={styles.shrink}>{post.gym.name}</Text>
                 </Pressable>
               ) : (
                 <Text variant="small" muted>{timeAgo(post.createdAt, now)}</Text>
@@ -124,14 +131,10 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
         </Pressable>
       </View>
 
-      {post.body && (
-        <Pressable onPress={openPost} disabled={!openable}>
-          <Text style={styles.body}>{post.body}</Text>
-        </Pressable>
-      )}
+      {!first && body}
 
       {first && (
-        <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} style={{ minHeight: width ? undefined : 200 }}>
+        <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} style={[styles.media, { minHeight: width ? undefined : 200 }]}>
           {width > 0 && first.type === 'video' && <PostVideo url={first.url} poster={first.thumbUrl} width={width} height={mediaHeight} durationSec={first.durationSec} />}
           {width > 0 && first.type === 'image' && (
             <FlatList
@@ -142,7 +145,7 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
               scrollEnabled={post.media.length > 1}
               showsHorizontalScrollIndicator={false}
               onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
-              style={{ width, borderRadius: radii.md }}
+              style={{ width }}
               renderItem={({ item, index }) => (
                 <Image source={{ uri: item.url }} placeholder={{ uri: item.thumbUrl }} style={{ width, height: mediaHeight }} contentFit="cover" transition={250} cachePolicy="memory-disk" accessibilityLabel={`Photo ${index + 1} of ${post.media.length}`} />
               )}
@@ -165,18 +168,22 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
           <ChatCircleIcon size={24} color={colors.text} />
           {post.commentCount > 0 && <Text variant="smallBold">{post.commentCount}</Text>}
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={() => void sharePost(post)} hitSlop={8} style={styles.action}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Share" onPress={() => void sharePost(post)} hitSlop={8} style={[styles.action, { marginLeft: 'auto' }]}>
           <ShareFatIcon size={23} color={colors.text} />
         </Pressable>
       </View>
+
+      {first && body}
 
       <ActionSheet visible={menu} actions={actions} onClose={() => setMenu(false)} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.md },
+const useStyles = themed((colors) => ({
+  card: { gap: space.md, paddingBottom: space.md },
+  // Every screen that lists posts has this much padding at the sides.
+  media: { marginHorizontal: -space.lg, backgroundColor: colors.soft },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   sub: { flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -184,7 +191,7 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   more: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   body: { fontSize: 15, lineHeight: 22 },
-  counter: { position: 'absolute', top: 10, right: 10, backgroundColor: 'rgba(8,10,26,0.6)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  counter: { position: 'absolute', top: 10, right: 10, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
-});
+}));

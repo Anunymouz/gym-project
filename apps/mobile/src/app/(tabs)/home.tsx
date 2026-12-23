@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { FeedChoice, FeedPost, StoryTray as Tray, SuggestedPerson } from '@bgym/shared';
-import { Mark } from '@/components/brand/mark';
 import { Wordmark } from '@/components/brand/wordmark';
 import { PostCard } from '@/components/feed/post-card';
 import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
@@ -16,13 +15,12 @@ import { Skeleton } from '@/components/motion/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Segment } from '@/components/ui/segment';
 import { Text } from '@/components/ui/text';
 import { feedApi, peopleApi, storiesApi } from '@/lib/api';
 import { feedEvents } from '@/lib/feed-events';
 import { followStore } from '@/lib/follows';
 import { storyStore } from '@/lib/story-store';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; posts: FeedPost[]; cursor: string | null };
 const FEED_TABS = [{ value: 'everyone', label: 'For you' }, { value: 'following', label: 'Following' }] as const;
@@ -30,6 +28,8 @@ const FEED_TABS = [{ value: 'everyone', label: 'For you' }, { value: 'following'
 const POSTS_BEFORE_PEOPLE = 2;
 
 export default function Home() {
+  const colors = useColors();
+  const styles = useStyles();
   const tabSpace = useTabBarSpace();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [show, setShow] = useState<FeedChoice>('everyone');
@@ -143,25 +143,28 @@ export default function Home() {
     <View style={{ gap: space.md }}>
       <View style={styles.top}>
         <View style={styles.brand}>
-          <Mark width={44} />
-          <Wordmark height={22} />
+          <Wordmark height={24} />
         </View>
-        {member && <IconButton label="Create a post or story" onPress={() => compose('post')}><PlusIcon size={21} color={colors.text} weight="bold" /></IconButton>}
+        {member && <IconButton label="Create a post or story" onPress={() => compose('post')}><PlusIcon size={25} color={colors.text} /></IconButton>}
+        <IconButton label="Find people" onPress={() => router.push('/find-people')}><MagnifyingGlassIcon size={25} color={colors.text} /></IconButton>
         <IconButton label={unread ? `Activity, ${unread} new` : 'Activity'} onPress={() => router.push('/activity')}>
-          <BellIcon size={21} color={colors.text} />
+          <BellIcon size={25} color={colors.text} />
           {unread > 0 && <View style={styles.dot} />}
         </IconButton>
-        <IconButton label="BGYM Store" onPress={() => router.push('/store')}><ShoppingBagIcon size={21} color={colors.text} /></IconButton>
+        <IconButton label="BGYM Store" onPress={() => router.push('/store')}><ShoppingBagIcon size={25} color={colors.text} /></IconButton>
       </View>
 
       {tray && <StoryTray tray={tray} onCreate={() => compose('story')} />}
 
       <View style={styles.tabs}>
-        <View style={{ flex: 1 }}><Segment options={FEED_TABS} value={show} onChange={switchTo} /></View>
-        <IconButton label="Find people" onPress={() => router.push('/find-people')}><MagnifyingGlassIcon size={21} color={colors.text} /></IconButton>
+        {FEED_TABS.map((t) => (
+          <Pressable key={t.value} accessibilityRole="tab" accessibilityState={{ selected: show === t.value }} hitSlop={8} onPress={() => show !== t.value && switchTo(t.value)}>
+            <Text variant="heading" style={[styles.tab, show !== t.value && { color: colors.textMuted }]}>{t.label}</Text>
+          </Pressable>
+        ))}
       </View>
 
-      {state.status === 'loading' && [0, 1].map((i) => <Skeleton key={i} height={320} radius={radii.lg} />)}
+      {state.status === 'loading' && [0, 1].map((i) => <Skeleton key={i} height={360} radius={0} style={styles.bleed} />)}
 
       {state.status === 'error' && (
         <EmptyState
@@ -221,7 +224,7 @@ export default function Home() {
           ready ? (
             <View style={{ gap: space.md }}>
               {ready.posts.length < POSTS_BEFORE_PEOPLE && people}
-              {loadingMore && <Skeleton height={240} radius={radii.lg} />}
+              {loadingMore && <Skeleton height={240} radius={0} style={styles.bleed} />}
               {!ready.cursor && ready.posts.length > 0 && <Text variant="small" muted style={{ textAlign: 'center' }}>You’re all caught up</Text>}
               <StoreBanner />
             </View>
@@ -239,28 +242,31 @@ export default function Home() {
 }
 
 function StoreBanner() {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push('/store')} style={styles.banner}>
       <View style={{ flex: 1 }}>
-        <Text variant="label" style={{ color: colors.ember }}>BGYM Store</Text>
-        <Text variant="heading" style={{ color: colors.white }}>Fuel your training</Text>
+        <Text variant="heading" style={{ color: colors.white }}>BGYM Store</Text>
         <Text variant="small" style={{ color: colors.onDarkMuted }}>Protein, creatine, apparel and gear, delivered in Accra.</Text>
       </View>
-      <View style={styles.shop}><Text variant="smallBold">Shop</Text></View>
+      <View style={styles.shop}><Text variant="smallBold" style={{ color: colors.onFlare }}>Shop</Text></View>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: space.sm },
-  tabs: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  dot: { position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.flare, borderWidth: 2, borderColor: colors.white },
-  brand: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  join: { gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
+  tabs: { flexDirection: 'row', alignItems: 'center', gap: space.xl, marginTop: space.xs },
+  tab: { fontSize: 28, lineHeight: 34 },
+  bleed: { marginHorizontal: -space.lg, width: 'auto' },
+  dot: { position: 'absolute', top: 9, right: 6, width: 11, height: 11, borderRadius: 5, backgroundColor: colors.flare, borderWidth: 2, borderColor: colors.background },
+  brand: { flex: 1, alignItems: 'flex-start' },
+  join: { gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
   joinText: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   joinPhoto: { width: 60, height: 60, borderRadius: radii.md },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.midnight, borderRadius: radii.lg, padding: space.lg },
-  shop: { backgroundColor: colors.flare, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 8 },
-});
+  banner: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.block, borderRadius: radii.lg, padding: space.lg },
+  shop: { backgroundColor: colors.flare, borderRadius: radii.md, paddingHorizontal: 18, paddingVertical: 10 },
+}));

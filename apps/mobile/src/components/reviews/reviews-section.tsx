@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import type { MyReview, Rating, Review, ReviewPage, ReviewTargetType } from '@bgym/shared';
 import { ActionSheet, type SheetAction } from '@/components/feed/action-sheet';
@@ -12,7 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { communityApi, reviewsApi } from '@/lib/api';
 import { timeAgo } from '@/lib/time-ago';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 import { Stars } from './stars';
 
 const NOBODY = { name: '', coverUrl: null };
@@ -22,6 +22,8 @@ const NOBODY = { name: '', coverUrl: null };
  * `onRating` (keep it stable) passes the latest average to the page's header.
  */
 export function ReviewsSection({ type, id, onRating }: { type: ReviewTargetType; id: string; onRating: (rating: Rating | null) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [page, setPage] = useState<ReviewPage | null>(null);
   const [mine, setMine] = useState<MyReview | null>(null);
   const [failed, setFailed] = useState(false);
@@ -147,15 +149,15 @@ export function ReviewsSection({ type, id, onRating }: { type: ReviewTargetType;
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
+const useStyles = themed((colors) => ({
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
   summary: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
-  average: { fontFamily: fonts.extrabold, fontSize: 40, lineHeight: 44 },
+  average: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 44 },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  track: { flex: 1, height: 7, borderRadius: 4, backgroundColor: colors.background, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 4, backgroundColor: colors.warning },
+  track: { flex: 1, height: 7, borderRadius: 4, backgroundColor: colors.soft, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 4, backgroundColor: colors.star },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   menu: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  reply: { gap: 2, backgroundColor: colors.background, borderRadius: radii.md, padding: space.md, marginTop: space.xs },
+  reply: { gap: 2, backgroundColor: colors.soft, borderRadius: radii.md, padding: space.md, marginTop: space.xs },
   wide: { alignSelf: 'stretch', marginTop: space.sm },
-});
+}));

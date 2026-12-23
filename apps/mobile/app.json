@@ -6,8 +6,8 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "bgym",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#F5F6FA",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#FFFFFF",
     "ios": {
       "bundleIdentifier": "app.bgym.mobile",
       "supportsTablet": false,

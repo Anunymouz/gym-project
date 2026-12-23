@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -14,7 +14,7 @@ import { Text } from '@/components/ui/text';
 import { ApiError, trainersApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { usePayment } from '@/lib/use-payment';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 const DAYS = 14;
 const TZ = 'Africa/Accra';
@@ -24,6 +24,8 @@ const longDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { we
 
 /** Pick a day and time, then book with a package session or pay. */
 export default function Book() {
+  const colors = useColors();
+  const styles = useStyles();
   const { trainerId } = useLocalSearchParams<{ trainerId: string }>();
   const { user } = useSession();
   const [t, setT] = useState<TrainerDetail | null>(null);
@@ -118,7 +120,7 @@ export default function Book() {
           return (
             <Pressable key={d?.date ?? i} disabled={!d} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={date ? `${date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}, ${d!.slots.length} times` : 'Loading'} onPress={() => { setDay(i); setSlot(null); }} style={[styles.day, on && styles.dayOn, empty && !on && { opacity: 0.45 }]}>
               <Text variant="smallBold" style={on ? { color: colors.onDarkMuted } : { color: colors.textMuted }}>{date ? (i === 0 ? 'Today' : date.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })) : ' '}</Text>
-              <Text style={[styles.dayNum, on && { color: colors.white }]}>{date ? date.getUTCDate() : '·'}</Text>
+              <Text style={[styles.dayNum, on && { color: colors.onInk }]}>{date ? date.getUTCDate() : '·'}</Text>
             </Pressable>
           );
         })}
@@ -135,7 +137,7 @@ export default function Book() {
               const on = slot?.startsAt === s.startsAt;
               return (
                 <Pressable key={s.startsAt} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setSlot(s); void Haptics.selectionAsync(); }} style={[styles.slot, on && styles.slotOn]}>
-                  <Text variant="bodyBold" style={on ? { color: colors.white } : undefined}>{time(s.startsAt)}</Text>
+                  <Text variant="bodyBold" style={on ? { color: colors.text } : undefined}>{time(s.startsAt)}</Text>
                 </Pressable>
               );
             })}
@@ -172,6 +174,7 @@ export default function Book() {
 }
 
 function Choice({ on, onPress, icon, title, detail }: { on: boolean; onPress: () => void; icon: React.ReactNode; title: string; detail: string }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} style={[styles.choice, on && styles.choiceOn]}>
       {icon}
@@ -184,18 +187,18 @@ function Choice({ on, onPress, icon, title, detail }: { on: boolean; onPress: ()
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   trainer: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.violetSoft },
-  day: { width: 58, height: 72, borderRadius: radii.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  dayOn: { backgroundColor: colors.midnight, borderColor: colors.midnight },
-  dayNum: { fontFamily: fonts.extrabold, fontSize: 22, lineHeight: 26, color: colors.text },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.soft },
+  day: { width: 58, height: 72, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  dayOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  dayNum: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 26, color: colors.text },
   slots: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  slot: { width: '23%', flexGrow: 1, maxWidth: '24%', height: 46, borderRadius: radii.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  slot: { width: '23%', flexGrow: 1, maxWidth: '24%', height: 46, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   slotOn: { backgroundColor: colors.flare, borderColor: colors.flare },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.white, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, padding: space.md },
-  choiceOn: { borderColor: colors.midnight },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, padding: space.md },
+  choiceOn: { borderColor: colors.ink },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.border },
   radioOn: { borderColor: colors.flare, borderWidth: 6 },
-  note: { minHeight: 70, backgroundColor: colors.white, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md, fontFamily: fonts.regular, fontSize: 15, color: colors.text, textAlignVertical: 'top' },
-});
+  note: { minHeight: 70, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md, fontFamily: fonts.regular, fontSize: 15, color: colors.text, textAlignVertical: 'top' },
+}));
