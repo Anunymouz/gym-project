@@ -9,9 +9,9 @@ import { VideoService } from '../media/video.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 const id = z.uuid();
-const targetTypes = z.enum(['posts', 'comments', 'stories']);
+const targetTypes = z.enum(['posts', 'comments', 'stories', 'reviews']);
 
-/** BGYM team: reported posts, comments and stories. Removing one closes every open report on it. */
+/** BGYM team: reported posts, comments, stories and reviews. Removing one closes every open report on it. */
 @Controller('admin')
 @Roles('admin')
 export class AdminReportsController {
@@ -32,13 +32,17 @@ export class AdminReportsController {
     });
     const idsOf = (t: ReportTarget) => reports.filter((r) => r.targetType === t).map((r) => r.targetId);
     const name = (u: { name: string | null; email: string }) => u.name ?? u.email;
-    const [posts, comments, stories, counts] = await Promise.all([
+    const [posts, comments, stories, reviews, counts] = await Promise.all([
       this.prisma.post.findMany({
         where: { id: { in: idsOf('post') } },
         select: { id: true, body: true, status: true, authorKind: true, author: { select: { name: true, email: true } }, gym: { select: { name: true } }, media: { orderBy: { sortOrder: 'asc' }, select: { thumbKey: true, video: { select: { provider: true, providerId: true, posterKey: true, width: true, height: true, durationSec: true } } } } },
       }),
       this.prisma.postComment.findMany({ where: { id: { in: idsOf('comment') } }, select: { id: true, body: true, status: true, user: { select: { name: true, email: true } }, post: { select: { gym: { select: { name: true } } } } } }),
       this.prisma.story.findMany({ where: { id: { in: idsOf('story') } }, select: { id: true, caption: true, status: true, authorKind: true, thumbKey: true, author: { select: { name: true, email: true } }, gym: { select: { name: true } }, video: { select: { provider: true, providerId: true, posterKey: true, width: true, height: true, durationSec: true } } } }),
+      this.prisma.review.findMany({
+        where: { id: { in: idsOf('review') } },
+        select: { id: true, body: true, status: true, rating: true, reply: true, user: { select: { name: true, email: true } }, gym: { select: { name: true } }, trainer: { select: { user: { select: { name: true } } } }, product: { select: { title: true } } },
+      }),
       this.prisma.report.groupBy({ by: ['targetId'], where: { targetId: { in: reports.map((r) => r.targetId) }, status: 'open' }, _count: true }),
     ]);
     const count = new Map(counts.map((c) => [c.targetId, c._count]));
@@ -47,6 +51,7 @@ export class AdminReportsController {
     for (const p of posts) targets.set(p.id, { id: p.id, body: p.body, status: p.status, gymName: p.gym.name, author: p.authorKind === 'gym' ? p.gym.name : name(p.author), thumbs: await Promise.all(p.media.map(thumb)), reportCount: count.get(p.id) ?? 0 });
     for (const c of comments) targets.set(c.id, { id: c.id, body: c.body, status: c.status, gymName: c.post.gym.name, author: name(c.user), thumbs: [], reportCount: count.get(c.id) ?? 0 });
     for (const s of stories) targets.set(s.id, { id: s.id, body: s.caption, status: s.status, gymName: s.gym.name, author: s.authorKind === 'gym' ? s.gym.name : name(s.author), thumbs: [await thumb(s)], reportCount: count.get(s.id) ?? 0 });
+    for (const r of reviews) targets.set(r.id, { id: r.id, body: r.body, status: r.status, gymName: r.gym?.name ?? r.product?.title ?? r.trainer?.user.name ?? 'Trainer', author: name(r.user), thumbs: [], reportCount: count.get(r.id) ?? 0, rating: r.rating, reply: r.reply });
     return reports.map((r) => ({
       id: r.id,
       targetType: r.targetType as ReportTarget,
@@ -67,19 +72,20 @@ export class AdminReportsController {
   }
 
   /**
-   * Hides a post, comment or story from everyone (kept for the record) and closes its open
+   * Hides a post, comment, story or review from everyone (kept for the record) and closes its open
    * reports. A removed comment no longer counts on its post.
    */
   @Post(':targetType/:targetId/remove')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@CurrentUser() user: AccessClaims, @Param('targetType', { schema: targetTypes }) type: 'posts' | 'comments' | 'stories', @Param('targetId', { schema: id }) targetId: string): Promise<void> {
+  async remove(@CurrentUser() user: AccessClaims, @Param('targetType', { schema: targetTypes }) type: z.infer<typeof targetTypes>, @Param('targetId', { schema: id }) targetId: string): Promise<void> {
     const where = { id: targetId, status: { not: 'removed' as const } };
     const data = { status: 'removed' as const };
-    const targetType = type === 'posts' ? 'post' : type === 'comments' ? 'comment' : 'story';
+    const targetType = ({ posts: 'post', comments: 'comment', stories: 'story', reviews: 'review' } as const)[type];
     await this.prisma.$transaction(async (tx) => {
       let count = 0;
       if (type === 'posts') ({ count } = await tx.post.updateMany({ where, data }));
       else if (type === 'stories') ({ count } = await tx.story.updateMany({ where, data }));
+      else if (type === 'reviews') ({ count } = await tx.review.updateMany({ where, data }));
       else {
         const comment = await tx.postComment.findFirst({ where: { id: targetId, status: 'published' }, select: { postId: true } });
         ({ count } = await tx.postComment.updateMany({ where: { id: targetId, status: 'published' }, data }));

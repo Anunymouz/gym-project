@@ -18,3 +18,4 @@ export * from './posts.js';
 export * from './trainers.js';
 export * from './store.js';
 export * from './workouts.js';
+export * from './reviews.js';

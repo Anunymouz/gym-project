@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { formatGhs, pesewas, type TrainerCard as Card } from '@bgym/shared';
 import { MapPinIcon, StarIcon } from '@/components/icons';
+import { RatingBadge, ratingLabel } from '@/components/reviews/stars';
 import { Text } from '@/components/ui/text';
 import { colors, radii, space } from '@/theme';
 
@@ -11,7 +12,7 @@ export function TrainerCard({ trainer: t, compact }: { trainer: Card; compact?: 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${t.name}, trainer at ${t.gym.name}, from ${formatGhs(pesewas(t.fromPesewas))} a session`}
+      accessibilityLabel={`${t.name}, trainer at ${t.gym.name}, from ${formatGhs(pesewas(t.fromPesewas))} a session${t.rating ? `. ${ratingLabel(t.rating)}` : ''}`}
       onPress={() => router.push({ pathname: '/trainer/[id]', params: { id: t.id } })}
       style={({ pressed }) => [styles.card, pressed && { transform: [{ scale: 0.985 }] }]}
     >
@@ -23,7 +24,8 @@ export function TrainerCard({ trainer: t, compact }: { trainer: Card; compact?: 
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <MapPinIcon size={13} color={colors.textMuted} />
-          <Text variant="small" muted numberOfLines={1}>{t.gym.name}</Text>
+          <Text variant="small" muted numberOfLines={1} style={{ flexShrink: 1 }}>{t.gym.name}</Text>
+          {t.rating && <View style={{ marginLeft: 6 }}><RatingBadge rating={t.rating} /></View>}
         </View>
         {!compact && (
           <View style={styles.tags}>

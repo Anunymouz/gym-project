@@ -168,7 +168,7 @@ export const reportSchema = z.object({
 });
 export type ReportInput = z.infer<typeof reportSchema>;
 
-export type ReportTarget = 'post' | 'comment' | 'story';
+export type ReportTarget = 'post' | 'comment' | 'story' | 'review';
 
 export interface AdminReport {
   id: string;
@@ -178,5 +178,5 @@ export interface AdminReport {
   createdAt: string;
   reporter: string;
   /** What was reported, in a common shape (null when it's already gone). */
-  target: { id: string; body: string | null; status: string; gymName: string; author: string; thumbs: string[]; reportCount: number } | null;
+  target: { id: string; body: string | null; status: string; /** Where it was posted; for a review, what it's about. */ gymName: string; author: string; thumbs: string[]; reportCount: number; /** Reviews only. */ rating?: number; reply?: string | null } | null;
 }

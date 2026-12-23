@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatGhs, MAX_LINE_QUANTITY, pesewas, type ProductDetail } from '@bgym/shared';
+import { formatGhs, MAX_LINE_QUANTITY, pesewas, type ProductDetail, type Rating } from '@bgym/shared';
 import { GlassButton } from '@/components/glass-button';
 import { ArrowLeftIcon, CheckCircleIcon, MinusIcon, PlusIcon, StorefrontIcon, TruckIcon, WifiSlashIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { CartButton } from '@/components/store/cart-button';
+import { ReviewsSection } from '@/components/reviews/reviews-section';
+import { RatingBadge } from '@/components/reviews/stars';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
@@ -26,6 +28,7 @@ export default function Product() {
   const { width } = useWindowDimensions();
   const cart = useCart();
   const [p, setP] = useState<ProductDetail | null>(null);
+  const onRating = useCallback((rating: Rating | null) => setP((p) => (p ? { ...p, rating } : p)), []);
   const [error, setError] = useState<string | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
@@ -101,6 +104,7 @@ export default function Product() {
               <View style={{ gap: 4 }}>
                 {p.brand && <Text variant="label" muted>{p.brand}</Text>}
                 <Text variant="title">{p.title}</Text>
+                <RatingBadge rating={p.rating} words />
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
                   <Text variant="title" style={{ color: variant?.compareAtPricePesewas ? colors.flare : colors.text }}>{variant ? ghs(variant.pricePesewas) : ''}</Text>
                   {variant?.compareAtPricePesewas && <Text muted style={{ textDecorationLine: 'line-through' }}>{ghs(variant.compareAtPricePesewas)}</Text>}
@@ -137,6 +141,11 @@ export default function Product() {
               <View style={styles.facts}>
                 <View style={styles.fact}><StorefrontIcon size={20} color={colors.violet} weight="duotone" /><Text variant="small" style={{ flex: 1 }}>Sold by <Text variant="smallBold">{p.seller}</Text></Text></View>
                 <View style={styles.fact}><TruckIcon size={20} color={colors.flare} weight="duotone" /><Text variant="small" style={{ flex: 1 }}>Delivered in Accra and Tema. The fee depends on distance and is shown at checkout.</Text></View>
+              </View>
+
+              <View style={{ gap: space.md }}>
+                <Text variant="bodyBold">Reviews</Text>
+                <ReviewsSection type="product" id={p.id} onRating={onRating} />
               </View>
             </Animated.View>
           )}

@@ -5,11 +5,13 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatGhs, pesewas, type TrainerDetail, type TrainerPackageItem } from '@bgym/shared';
+import { formatGhs, pesewas, type TrainerDetail, type TrainerPackageItem, type Rating } from '@bgym/shared';
 import { GlassButton } from '@/components/glass-button';
 import { ArrowLeftIcon, CertificateIcon, ClockIcon, MapPinIcon, PackageIcon, ShieldCheckIcon, WifiSlashIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { DevPaymentSheet } from '@/components/payment/dev-payment-sheet';
+import { ReviewsSection } from '@/components/reviews/reviews-section';
+import { RatingBadge } from '@/components/reviews/stars';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
@@ -27,6 +29,7 @@ export default function TrainerProfile() {
   const insets = useSafeAreaInsets();
   const { user } = useSession();
   const [t, setT] = useState<TrainerDetail | null>(null);
+  const onRating = useCallback((rating: Rating | null) => setT((t) => (t ? { ...t, rating } : t)), []);
   const [error, setError] = useState<string | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
   const { pay, confirming, devSheet } = usePayment();
@@ -85,6 +88,7 @@ export default function TrainerProfile() {
             <Animated.View entering={FadeInDown.duration(350)} style={{ gap: space.lg }}>
               <View style={{ gap: 6 }}>
                 <Text variant="display">{t.name}</Text>
+                <RatingBadge rating={t.rating} words />
                 <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/gym/[slug]', params: { slug: t.gym.slug } })} style={styles.row}>
                   <MapPinIcon size={16} color={colors.flare} weight="fill" />
                   <Text variant="bodyBold" style={{ color: colors.flare }}>{t.gym.name}</Text>
@@ -155,6 +159,11 @@ export default function TrainerProfile() {
               <View style={styles.policy}>
                 <ShieldCheckIcon size={18} color={colors.success} weight="fill" />
                 <Text variant="small" muted style={{ flex: 1 }}>Free cancellation until {t.cancelHours} hours before a session: you get your money back, or the session back on your package. Paid securely with Paystack.</Text>
+              </View>
+
+              <View style={{ gap: space.md }}>
+                <Text variant="heading">Reviews</Text>
+                <ReviewsSection type="trainer" id={t.id} onRating={onRating} />
               </View>
             </Animated.View>
           )}

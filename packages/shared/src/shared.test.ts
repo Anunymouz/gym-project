@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCoordinates } from './gym-applications.js';
 import { openingStatus } from './gyms.js';
 import { cedisToPesewas, formatGhs, pesewas } from './money.js';
+import { reviewerName, reviewSchema, toRating } from './reviews.js';
 import { emailSchema, ghanaPhoneSchema, nearbyGymsQuerySchema, otpCodeSchema, updateProfileSchema } from './schemas.js';
 
 describe('money', () => {
@@ -85,5 +86,22 @@ describe('fees', () => {
     expect(feeBpsSchema.safeParse(3001).success).toBe(false);
     expect(feeBpsSchema.safeParse(-1).success).toBe(false);
     expect(feeBpsSchema.safeParse(2.5).success).toBe(false);
+  });
+});
+
+describe('reviews', () => {
+  it('averages to one decimal, and has no rating before the first review', () => {
+    expect(toRating(0, 0)).toBeNull();
+    expect(toRating(3, 14)).toEqual({ average: 4.7, count: 3 });
+  });
+  it('shows only a first name and last initial', () => {
+    expect(reviewerName('Ama', 'Owusu', 'Ama Owusu')).toBe('Ama O.');
+    expect(reviewerName(null, null, 'Kwame Nkrumah-Addo')).toBe('Kwame N.');
+    expect(reviewerName('Kofi', null, 'Kofi')).toBe('Kofi');
+    expect(reviewerName(null, null, null)).toBe('BGYM member');
+  });
+  it('accepts stars alone, and only whole stars from 1 to 5', () => {
+    expect(reviewSchema.safeParse({ rating: 5 }).success).toBe(true);
+    for (const rating of [0, 6, 4.5, '5']) expect(reviewSchema.safeParse({ rating }).success).toBe(false);
   });
 });

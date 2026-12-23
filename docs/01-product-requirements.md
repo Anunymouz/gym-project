@@ -42,13 +42,14 @@ All web dashboards must be fully responsive (phone, tablet, laptop, desktop). Th
 - On first use, request location permission (or let the user pick a location on a map / search an area).
 - Radius selector (e.g. 1, 3, 5, 10, 20 km). Results shown as list + map, sorted by distance.
 - Filters: price range, facilities (AC, showers, parking, sauna…), opening hours, women-only, rating (later).
+- **Reviews:** members (now or before) rate the gym 1–5 stars with an optional comment; the gym can answer each once, in public (D45).
 - **Gym page:** cover/photos, about, location & directions, hours, facilities, membership plans, trainers, feed.
 - **Join:** choose a plan → pay via Paystack → receive receipt + membership QR code.
 - Member can hold memberships at several gyms simultaneously.
 
 ### 3.4 Trainers
 - Lists trainers associated with gyms (default: trainers at the member's gyms first, then nearby gyms).
-- **Trainer profile:** photo, bio, specialties, certifications, gym, ratings (later), prices.
+- **Trainer profile:** photo, bio, specialties, certifications, gym, ratings and reviews from clients, prices.
 - Two booking models:
   - **Single session** — pick an available time slot from the trainer's calendar.
   - **Coaching package** — e.g. monthly package (N sessions / month) at a fixed price.
@@ -94,7 +95,7 @@ All web dashboards must be fully responsive (phone, tablet, laptop, desktop). Th
 
 ## 7. Admin dashboard (web)
 - Gym applications: review, approve/reject, suspend.
-- Trainer oversight; user management; content moderation (reported posts).
+- Trainer oversight; user management; content moderation (reported posts, comments, stories and reviews).
 - Store: manage own products, categories, partners, all orders, delivery issues.
 - Finance: platform fee settings (per gym override), transactions, refunds, payouts reconciliation.
 - Workout library curation (which workouts are free vs unlocked).

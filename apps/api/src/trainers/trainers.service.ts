@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import {
   BOOKING_HORIZON_DAYS,
   INVITATION_TTL_DAYS,
+  toRating,
   type AdminTrainer,
   type AvailabilityInput,
   type DaySlots,
@@ -47,7 +48,7 @@ export const listedWhere = (): Prisma.TrainerWhereInput => ({
 });
 
 const cardSelect = {
-  id: true, specialties: true, sessionPricePesewas: true, sessionDurationMin: true, photoKey: true, photoThumbKey: true,
+  id: true, specialties: true, sessionPricePesewas: true, sessionDurationMin: true, photoKey: true, photoThumbKey: true, ratingCount: true, ratingSum: true,
   user: { select: { name: true } },
   gym: { select: { id: true, name: true, slug: true } },
   packages: { where: { isActive: true }, select: { pricePesewas: true, sessionsCount: true } },
@@ -398,6 +399,7 @@ export class TrainersService {
       gym: r.gym,
       atMyGym: myGyms.has(r.gym.id),
       fromPesewas: Math.min(r.sessionPricePesewas, ...perSession),
+      rating: toRating(r.ratingCount, r.ratingSum),
     };
   }
 }

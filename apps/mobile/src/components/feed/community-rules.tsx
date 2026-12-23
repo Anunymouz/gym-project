@@ -14,8 +14,8 @@ export const COMMUNITY_RULES = [
   'No dangerous advice, steroids or other drugs.',
 ];
 
-/** Shown once, before someone's first post, story or comment. */
-export function CommunityRules({ onAccepted }: { onAccepted: () => void }) {
+/** Shown once, before someone's first post, story, comment or review. */
+export function CommunityRules({ onAccepted, intro = 'Your posts are seen by the members of your gym.' }: { onAccepted: () => void; intro?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const accept = async () => {
@@ -33,7 +33,7 @@ export function CommunityRules({ onAccepted }: { onAccepted: () => void }) {
     <View style={styles.card}>
       <View style={styles.badge}><ShieldCheckIcon size={30} color={colors.violet} weight="duotone" /></View>
       <Text variant="title">Our community rules</Text>
-      <Text muted>Your posts are seen by the members of your gym. Keep BGYM a place everyone wants to train.</Text>
+      <Text muted>{intro} Keep BGYM a place everyone wants to train.</Text>
       <View style={{ gap: space.md, marginTop: space.sm }}>
         {COMMUNITY_RULES.map((r) => (
           <View key={r} style={styles.rule}>

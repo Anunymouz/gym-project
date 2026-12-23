@@ -143,10 +143,40 @@ async function seedDemo(): Promise<void> {
   }
   const trainers = await seedTrainers(gym.id);
   await seedStore();
+  await seedReviews(gym.id, owner.id);
   console.log(`Demo: owner${DEMO_DOMAIN} (owner) and frontdesk${DEMO_DOMAIN} (front desk) at ${gym.name}, ${demoMembers.length} members; admin${DEMO_DOMAIN} (BGYM team); trainers ${trainers.join(', ')}; store partner partner${DEMO_DOMAIN} (Accra Nutrition Hub).`);
 }
 
 /** Two listed trainers at the demo gym, with photos, hours and packages, ready to book. */
+/** Demo reviews from the demo members. Averages are kept by the database. */
+async function seedReviews(gymId: string, ownerId: string): Promise<void> {
+  const email = (name: string) => `${name.toLowerCase().replace(/[^a-z]+/g, '.')}${DEMO_DOMAIN}`;
+  const users = new Map((await prisma.user.findMany({ where: { email: { endsWith: DEMO_DOMAIN } }, select: { id: true, email: true } })).map((u) => [u.email, u.id]));
+  const trainers = await prisma.trainer.findMany({ where: { gymId, user: { email: { endsWith: DEMO_DOMAIN } } }, select: { id: true, userId: true, user: { select: { name: true } } } });
+  const kwame = trainers.find((t) => t.user.name === 'Kwame Asante')!;
+  const akua = trainers.find((t) => t.user.name === 'Akua Boateng')!;
+  const product = async (sku: string) => ({ productId: (await prisma.productVariant.findUniqueOrThrow({ where: { sku }, select: { productId: true } })).productId });
+  const [whey, bands] = [await product('DEMO-ON-WHEY-2'), await product('DEMO-BANDS-5')];
+  type DemoReview = [target: { gymId: string } | { trainerId: string } | { productId: string }, by: string, rating: number, daysAgo: number, body: string | null, reply?: [by: string, body: string]];
+  const reviews: DemoReview[] = [
+    [{ gymId }, 'Ama Owusu', 5, 20, 'Clean, never short of racks before 7am, and the front desk knows everyone by name.', [ownerId, 'Thank you, Ama! See you at 6.']],
+    [{ gymId }, 'Kojo Darko', 4, 14, 'Great equipment. It gets busy after work, so I come at lunchtime.'],
+    [{ gymId }, 'Abena Ofori', 5, 9, 'I was nervous about joining a gym. The staff showed me around and I felt at home by week two.'],
+    [{ gymId }, 'Selorm Agbeko', 3, 6, 'Good weights area, but the AC upstairs was off twice this month.'],
+    [{ gymId }, 'Yaw Boateng', 5, 2, null],
+    [{ trainerId: kwame.id }, 'Ama Owusu', 5, 11, 'Fixed my squat in two sessions. Explains the why, not just the what.', [kwame.userId, 'You put in the work. Next stop: 80 kg.']],
+    [{ trainerId: kwame.id }, 'Kwesi Appiah', 4, 4, 'Knows his stuff and always on time.'],
+    [{ trainerId: akua.id }, 'Efua Mensah', 5, 7, 'Tough but so much fun. My back pain is gone.'],
+    [whey, 'Kobby Tetteh', 5, 8, 'Sealed, long expiry date and it mixes without lumps.'],
+    [whey, 'Akosua Asante', 4, 3, 'Tastes good. Delivery took a day longer than I hoped.'],
+    [bands, 'Adwoa Sarpong', 5, 5, 'Perfect for training at home. The door anchor is solid.'],
+  ];
+  for (const [target, by, rating, daysAgo, body, reply] of reviews) {
+    const createdAt = new Date(Date.now() - daysAgo * DAY);
+    await prisma.review.create({ data: { ...target, userId: users.get(email(by))!, rating, body, createdAt, ...(reply && { repliedById: reply[0], reply: reply[1], repliedAt: new Date(createdAt.getTime() + DAY) }) } });
+  }
+}
+
 async function seedTrainers(gymId: string): Promise<string[]> {
   const people = [
     {
