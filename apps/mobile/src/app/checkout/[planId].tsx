@@ -1,21 +1,23 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { formatGhs, pesewas, planPeriodLabel, type CheckoutResponse, type GymDetail } from '@bgym/shared';
+import { GymCover } from '@/components/gym-cover';
 import { Header } from '@/components/header';
 import { CreditCardIcon, DeviceMobileIcon, ShieldCheckIcon } from '@/components/icons';
 import { OrbitLoader } from '@/components/motion/orbit-loader';
+import { Skeleton } from '@/components/motion/skeleton';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { DevPaymentSheet } from '@/components/payment/dev-payment-sheet';
 import { fetchGym, membershipsApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { radii, space, themed, useColors } from '@/theme';
-import { Image } from 'expo-image';
+import { space, themed, useColors } from '@/theme';
 
 type Phase = 'review' | 'starting' | 'awaiting' | 'confirming' | 'failed';
 
@@ -86,39 +88,38 @@ export default function Checkout() {
   const busy = phase === 'starting' || phase === 'awaiting' || phase === 'confirming';
 
   return (
-    <Screen scroll edges={['top', 'bottom']} style={{ flexGrow: 1, gap: space.lg }}>
+    <Screen scroll edges={['top', 'bottom']} style={{ flexGrow: 1, gap: space.xl }}>
       <Header back title="Checkout" />
 
+      {!gym && !error && <Skeleton height={220} radius={0} style={{ marginHorizontal: -space.lg, width: 'auto' }} />}
       {gym && plan && (
-        <Animated.View entering={FadeInDown.duration(400)} style={styles.summary}>
-          <Image source={gym.coverUrl ? { uri: gym.coverUrl } : undefined} style={styles.thumb} contentFit="cover" />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text variant="small" muted>Membership</Text>
-            <Text variant="bodyBold">{gym.name}</Text>
-            <Text variant="small" muted>{plan.name} · {planPeriodLabel(plan.durationDays)}</Text>
-          </View>
-          <Text variant="heading">{formatGhs(pesewas(plan.pricePesewas))}</Text>
+        <Animated.View entering={FadeIn.duration(300)} style={styles.bleed}>
+          <GymCover uri={gym.coverUrl} height={220} name={gym.name} />
+          <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.8)']} locations={[0.2, 1]} style={[StyleSheet.absoluteFill, styles.onPhoto]}>
+            <Text variant="title" style={{ color: colors.white }}>{gym.name}</Text>
+            <Text style={{ color: colors.white }}>{plan.name} membership, {planPeriodLabel(plan.durationDays)}</Text>
+          </LinearGradient>
         </Animated.View>
       )}
 
-      <Animated.View entering={FadeInDown.delay(80).duration(400)} style={{ gap: space.sm }}>
-        <Text variant="bodyBold">How you’ll pay</Text>
+      <View>
+        <Text variant="heading">How you’ll pay</Text>
         <View style={styles.method}>
-          <View style={styles.methodIcon}><DeviceMobileIcon size={22} color={colors.flare} weight="duotone" /></View>
+          <DeviceMobileIcon size={26} color={colors.text} />
           <View style={{ flex: 1 }}>
             <Text variant="bodyBold">Mobile Money</Text>
-            <Text variant="small" muted>MTN MoMo, Telecel Cash or AT Money: approve the prompt on your phone</Text>
+            <Text variant="small" muted>MTN MoMo, Telecel Cash or AT Money. Approve the prompt on your phone.</Text>
           </View>
         </View>
         <View style={styles.method}>
-          <View style={styles.methodIcon}><CreditCardIcon size={22} color={colors.link} weight="duotone" /></View>
+          <CreditCardIcon size={26} color={colors.text} />
           <View style={{ flex: 1 }}>
             <Text variant="bodyBold">Debit or credit card</Text>
             <Text variant="small" muted>Visa, Mastercard and Verve</Text>
           </View>
         </View>
-        <Text variant="small" muted>You’ll choose on Paystack’s secure payment page. BGYM never sees your card or MoMo PIN.</Text>
-      </Animated.View>
+        <Text variant="small" muted style={{ marginTop: space.md }}>You’ll choose on Paystack’s secure payment page. BGYM never sees your card or MoMo PIN.</Text>
+      </View>
 
       <View style={{ marginTop: 'auto', gap: space.sm }}>
         {phase === 'confirming' && (
@@ -127,12 +128,15 @@ export default function Checkout() {
             <Text variant="bodyBold">Confirming your payment…</Text>
           </Animated.View>
         )}
-        {error && <Text variant="smallBold" style={{ color: phase === 'failed' ? colors.danger : colors.text }}>{error}</Text>}
+        {error && <Text variant="smallBold" style={{ color: phase === 'failed' ? colors.danger : colors.text }} accessibilityRole="alert">{error}</Text>}
         {plan && (
           <>
             <View style={styles.totalRow}>
-              <Text muted>Total</Text>
-              <Text variant="title">{formatGhs(pesewas(plan.pricePesewas))}</Text>
+              <View>
+                <Text variant="heading">Total</Text>
+                <Text variant="small" muted>You pay once. It won’t renew by itself.</Text>
+              </View>
+              <Text variant="display">{formatGhs(pesewas(plan.pricePesewas))}</Text>
             </View>
             <Button title={`Pay ${formatGhs(pesewas(plan.pricePesewas))}`} loading={busy} onPress={() => void pay()} />
           </>
@@ -157,10 +161,9 @@ export default function Checkout() {
 }
 
 const useStyles = themed((colors) => ({
-  summary: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md },
-  thumb: { width: 60, height: 60, borderRadius: 14, backgroundColor: colors.block },
-  method: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md },
-  methodIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
+  bleed: { marginHorizontal: -space.lg },
+  onPhoto: { justifyContent: 'flex-end', padding: space.lg },
+  method: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.lg, borderBottomWidth: 1, borderBottomColor: colors.border },
   confirming: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   secure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },

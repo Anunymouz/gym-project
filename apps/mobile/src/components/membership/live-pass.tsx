@@ -71,7 +71,7 @@ export function LivePass({ membershipId, size = 220 }: { membershipId: string; s
       <View style={styles.track}>
         <Animated.View style={[styles.fill, bar]} />
       </View>
-      <Text variant="small" muted>Code refreshes every {PASS_REFRESH_SECONDS} seconds · screenshots won’t work</Text>
+      <Text variant="small" muted style={{ textAlign: 'center' }}>The code changes every {PASS_REFRESH_SECONDS} seconds, so screenshots won’t work</Text>
     </View>
   );
 }
