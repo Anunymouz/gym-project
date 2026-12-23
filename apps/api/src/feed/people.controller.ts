@@ -1,10 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
-import { privacySchema, type ActivityPage, type FollowResult, type PeoplePage, type PersonPosts, type PersonProfile, type Privacy } from '@bgym/shared';
+import { peopleSearchSchema, privacySchema, type ActivityPage, type FollowResult, type PeoplePage, type PersonListItem, type PersonPosts, type PersonProfile, type Privacy, type SuggestedPerson } from '@bgym/shared';
 import { CurrentUser } from '../auth/decorators.js';
 import type { AccessClaims } from '../auth/token.service.js';
 import { ActivityService } from './activity.service.js';
+import { FindPeopleService } from './find-people.service.js';
 import { PeopleService } from './people.service.js';
 
 const id = z.uuid();
@@ -16,7 +17,19 @@ export class PeopleController {
   constructor(
     private readonly people: PeopleService,
     private readonly happened: ActivityService,
+    private readonly find: FindPeopleService,
   ) {}
+
+  @Get('people')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  search(@CurrentUser() user: AccessClaims, @Query({ schema: peopleSearchSchema }) { q }: { q: string }): Promise<PersonListItem[]> {
+    return this.find.search(user, q);
+  }
+
+  @Get('me/suggestions')
+  suggestions(@CurrentUser() user: AccessClaims): Promise<SuggestedPerson[]> {
+    return this.find.suggestions(user);
+  }
 
   @Get('people/:userId')
   profile(@CurrentUser() user: AccessClaims, @Param('userId', { schema: id }) userId: string): Promise<PersonProfile> {

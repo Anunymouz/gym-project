@@ -32,6 +32,7 @@ import {
   type ActivityPage,
   type FollowResult,
   type PeoplePage,
+  type PersonListItem,
   type PersonPosts,
   type PersonProfile,
   type Privacy,
@@ -43,6 +44,7 @@ import {
   type ReplyPage,
   type ReportInput,
   type StoryTray,
+  type SuggestedPerson,
   type MyReview,
   type Rating,
   type ReviewInput,
@@ -416,6 +418,8 @@ export const peopleApi = {
     const page = await authed<PeoplePage>(`/v1/people/${id}/${which}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
     return { ...page, people: page.people.map(authorMedia) };
   },
+  search: async (q: string) => (await authed<PersonListItem[]>(`/v1/people?q=${encodeURIComponent(q)}`)).map(authorMedia),
+  suggestions: async () => (await authed<SuggestedPerson[]>('/v1/me/suggestions')).map(authorMedia),
   activity: async (cursor?: string | null): Promise<ActivityPage> => {
     const page = await authed<ActivityPage>(`/v1/me/activity${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
     return { ...page, requests: page.requests.map(authorMedia), items: page.items.map((i) => ({ ...i, person: authorMedia(i.person), ...('post' in i && { post: { ...i.post, thumbUrl: media(i.post.thumbUrl) } }) })) };

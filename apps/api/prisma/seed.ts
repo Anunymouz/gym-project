@@ -184,6 +184,7 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
     ['Kwesi Appiah', 30, 'No equipment, no excuses. Twenty minutes at home before work.', 'workout-bodyweight.jpg', ['Mawuli Adjei', 'Efua Mensah'], [['Ama Owusu', 'Saving this for tomorrow.']]],
     ['Kwesi Appiah', 50, 'Anyone else training before work this week? I’m in at 5:30.', null, ['Nana Yeboah'], [['Mawuli Adjei', '5:30 crew at my gym too. See you out there.']]],
     ['Efua Mensah', 6, 'First pull-up with no band. Only sharing this with you lot.', 'workout-core.jpg', ['Ama Owusu'], [['Ama Owusu', 'So proud of you!']]],
+    ['Kojo Darko', 60, 'Back after two weeks off. Lighter weights, same smile.', null, ['Ama Owusu'], []],
     [null, 74, 'New dumbbells are on the rack, up to 40 kg. Please put them back where you found them.', 'product-dumbbells.jpg', ['Kojo Darko', 'Mawuli Adjei', 'Selorm Agbeko'], []],
   ];
   const likeComment = async (commentId: string, names: string[]) => {
@@ -214,6 +215,7 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
   }
 
   const follows: Array<[by: string, who: string]> = [
+    ['Mawuli Adjei', 'Yaw Boateng'], ['Ama Owusu', 'Yaw Boateng'], ['Yaw Boateng', 'Ama Owusu'],
     ['Kwesi Appiah', 'Mawuli Adjei'], ['Kwesi Appiah', 'Naa Lamptey'], ['Kwesi Appiah', 'Ama Owusu'], ['Ama Owusu', 'Naa Lamptey'], ['Ama Owusu', 'Kwesi Appiah'], ['Ama Owusu', 'Efua Mensah'],
     ['Mawuli Adjei', 'Kwesi Appiah'], ['Mawuli Adjei', 'Naa Lamptey'], ['Naa Lamptey', 'Mawuli Adjei'], ['Efua Mensah', 'Mawuli Adjei'], ['Efua Mensah', 'Kwesi Appiah'],
   ];
@@ -239,7 +241,7 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
     await prisma.story.create({ data: { ...author, ...media, caption, createdAt, expiresAt: new Date(createdAt.getTime() + 30 * DAY) } });
   }
   // They've posted, so they've agreed to the community rules.
-  await prisma.user.updateMany({ where: { id: { in: ['Kwesi Appiah', 'Mawuli Adjei', 'Naa Lamptey', 'Ama Owusu', 'Efua Mensah'].map((n) => users.get(n)!) } }, data: { communityAcceptedAt: new Date() } });
+  await prisma.user.updateMany({ where: { id: { in: ['Kwesi Appiah', 'Mawuli Adjei', 'Naa Lamptey', 'Ama Owusu', 'Efua Mensah', 'Kojo Darko'].map((n) => users.get(n)!) } }, data: { communityAcceptedAt: new Date() } });
 }
 
 /** Demo reviews from the demo members. Averages are kept by the database. */

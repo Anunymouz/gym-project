@@ -203,6 +203,11 @@ export interface PeoplePage {
   people: PersonListItem[];
   nextCursor: string | null;
 }
+export const peopleSearchSchema = z.object({ q: z.string().trim().min(2).max(60) });
+/** Someone you might want to follow, and why ("Follows you", "Followed by Ama Owusu"). */
+export interface SuggestedPerson extends PersonListItem {
+  reason: string;
+}
 /** Something that happened to you in the community. */
 export type ActivityItem = {
   /** Unique in the list. */
