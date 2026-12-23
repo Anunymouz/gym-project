@@ -148,7 +148,10 @@ async function seedDemo(): Promise<void> {
   console.log(`Demo: owner${DEMO_DOMAIN} (owner) and frontdesk${DEMO_DOMAIN} (front desk) at ${gym.name}, ${demoMembers.length} members; admin${DEMO_DOMAIN} (BGYM team); trainers ${trainers.join(', ')}; store partner partner${DEMO_DOMAIN} (Accra Nutrition Hub).`);
 }
 
-/** Demo posts, comments, follows and stories from three gyms, so Home has a feed for everyone. Stories last 24 hours: seed again for new ones. */
+/**
+ * Demo posts, comments, follows and stories from three gyms, so Home has a feed for everyone.
+ * Kwesi Appiah is the account to look around with: their own posts and story, following three people with stories.
+ * Demo stories stay for 30 days (real ones 24 hours), so they're there whenever the app is run. */
 async function seedFeed(gymId: string, ownerId: string): Promise<void> {
   const users = new Map((await prisma.user.findMany({ where: { email: { endsWith: DEMO_DOMAIN } }, select: { id: true, name: true } })).map((u) => [u.name, u.id]));
   // Two people from other gyms, so the feed isn't all one gym.
@@ -177,8 +180,10 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
     [null, 5, 'Saturday strength class is back, 7am on the main floor. Bring water and a friend.', null, ['Kojo Darko', 'Efua Mensah'], [['Efua Mensah', 'I’ll be there!']]],
     ['Naa Lamptey', 9, 'First full HIIT class without stopping. Legs are gone, mood is great.', 'workout-hiit.jpg', ['Ama Owusu', 'Mawuli Adjei', 'Esi Arthur', 'Kobby Tetteh'], [['Ama Owusu', 'Well done! The second half is the hard one.']]],
     ['Ama Owusu', 26, 'Rest day reminder: ten minutes of stretching still counts.', 'workout-mobility.jpg', ['Naa Lamptey', 'Kwesi Appiah'], []],
+    ['Kwesi Appiah', 3, 'New deadlift PR this morning. Slow is smooth, smooth is strong.', 'workout-dumbbell.jpg', ['Mawuli Adjei', 'Ama Owusu', 'Naa Lamptey', 'Yaw Boateng'], [['Naa Lamptey', 'Strong! What’s next?'], ['Kwesi Appiah', 'Five more kilos by February.']]],
+    ['Kwesi Appiah', 30, 'No equipment, no excuses. Twenty minutes at home before work.', 'workout-bodyweight.jpg', ['Mawuli Adjei', 'Efua Mensah'], [['Ama Owusu', 'Saving this for tomorrow.']]],
     ['Kwesi Appiah', 50, 'Anyone else training before work this week? I’m in at 5:30.', null, ['Nana Yeboah'], [['Mawuli Adjei', '5:30 crew at my gym too. See you out there.']]],
-    [null, 74, 'New dumbbells are on the rack, up to 40 kg. Please put them back where you found them.', 'workout-dumbbell.jpg', ['Kojo Darko', 'Mawuli Adjei', 'Selorm Agbeko'], []],
+    [null, 74, 'New dumbbells are on the rack, up to 40 kg. Please put them back where you found them.', 'product-dumbbells.jpg', ['Kojo Darko', 'Mawuli Adjei', 'Selorm Agbeko'], []],
   ];
   for (const [by, hoursAgo, body, file, likedBy, comments] of posts) {
     const createdAt = new Date(Date.now() - hoursAgo * HOUR);
@@ -195,7 +200,7 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
   }
 
   const follows: Array<[by: string, who: string]> = [
-    ['Kwesi Appiah', 'Mawuli Adjei'], ['Kwesi Appiah', 'Ama Owusu'], ['Ama Owusu', 'Naa Lamptey'], ['Ama Owusu', 'Kwesi Appiah'],
+    ['Kwesi Appiah', 'Mawuli Adjei'], ['Kwesi Appiah', 'Naa Lamptey'], ['Kwesi Appiah', 'Ama Owusu'], ['Ama Owusu', 'Naa Lamptey'], ['Ama Owusu', 'Kwesi Appiah'],
     ['Mawuli Adjei', 'Kwesi Appiah'], ['Mawuli Adjei', 'Naa Lamptey'], ['Naa Lamptey', 'Mawuli Adjei'], ['Efua Mensah', 'Mawuli Adjei'],
   ];
   await prisma.follow.createMany({ data: follows.map(([by, who]) => ({ followerId: users.get(by)!, followedId: users.get(who)! })) });
@@ -203,6 +208,9 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
   const stories: Array<[by: string | null, hoursAgo: number, caption: string, photo: string]> = [
     ['Mawuli Adjei', 1, 'Dumbbell day', 'workout-dumbbell.jpg'],
     ['Naa Lamptey', 3, 'Core before coffee', 'workout-core.jpg'],
+    ['Mawuli Adjei', 0.5, 'Leg day done', 'workout-lower.jpg'],
+    ['Ama Owusu', 2, 'Stretch it out', 'workout-mobility.jpg'],
+    ['Kwesi Appiah', 1.5, 'Morning session', 'workout-hiit.jpg'],
     [null, 4, 'Open till 10 tonight', 'workout-bodyweight.jpg'],
   ];
   for (const [by, hoursAgo, caption, file] of stories) {
@@ -210,8 +218,10 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
     const media = await photo('stories', author.gymId, file);
     if (!media) continue;
     const createdAt = new Date(Date.now() - hoursAgo * HOUR);
-    await prisma.story.create({ data: { ...author, ...media, caption, createdAt, expiresAt: new Date(createdAt.getTime() + DAY) } });
+    await prisma.story.create({ data: { ...author, ...media, caption, createdAt, expiresAt: new Date(createdAt.getTime() + 30 * DAY) } });
   }
+  // They've posted, so they've agreed to the community rules.
+  await prisma.user.updateMany({ where: { id: { in: ['Kwesi Appiah', 'Mawuli Adjei', 'Naa Lamptey', 'Ama Owusu'].map((n) => users.get(n)!) } }, data: { communityAcceptedAt: new Date() } });
 }
 
 /** Demo reviews from the demo members. Averages are kept by the database. */
