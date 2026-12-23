@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { PhotoHero } from '@/components/photo-hero';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { FilterTabs } from '@/components/ui/filter-tabs';
 import { Text } from '@/components/ui/text';
 import { BAR_HOLDS, Barbell } from '@/components/workouts/barbell';
 import { WorkoutHero, WorkoutRow } from '@/components/workouts/workout-card';
@@ -64,13 +65,7 @@ export default function Workouts() {
               </Animated.View>
             )}
             {goals.length > 1 && (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters} style={styles.bleed}>
-                {[null, ...goals].map((g) => (
-                  <Pressable key={g ?? 'all'} accessibilityRole="button" accessibilityState={{ selected: goal === g }} onPress={() => setGoal(g)} style={[styles.filter, goal === g && { borderBottomColor: colors.text }]}>
-                    <Text style={{ fontFamily: goal === g ? fonts.bold : fonts.regular, color: goal === g ? colors.text : colors.textMuted }}>{g ? WORKOUT_GOALS[g] : 'All'}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
+              <FilterTabs options={[{ value: null, label: 'All' }, ...goals.map((g) => ({ value: g, label: WORKOUT_GOALS[g] }))]} value={goal} onChange={setGoal} />
             )}
             {home?.workouts.length === 0 && <PhotoHero source={require('@/assets/images/photos/workouts.jpg')} title="Workouts are on their way" body="The BGYM team is putting the library together. Check back soon." height={340} />}
           </View>
@@ -113,6 +108,4 @@ const useStyles = themed((colors) => ({
   count: { fontFamily: fonts.display, fontSize: 92, lineHeight: 92, marginBottom: -10, color: colors.text },
   bleed: { marginHorizontal: -space.lg },
   unlock: { gap: space.md, backgroundColor: colors.block, borderRadius: radii.lg, padding: space.lg },
-  filters: { paddingHorizontal: space.lg, gap: space.xl },
-  filter: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
 }));

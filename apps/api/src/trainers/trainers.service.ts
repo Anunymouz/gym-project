@@ -13,7 +13,7 @@ import {
   type MyTrainerInvitation,
   type TimeOffInput,
   type TrainerAvailability,
-  type TrainerCard,
+  type Rating, type TrainerCard,
   type TrainerDetail,
   type TrainerMe,
   type TrainerPackageInput,
@@ -58,6 +58,9 @@ const cardSelect = {
  * Trainers: gyms invite them by email; they set up a profile, photo, weekly hours, prices,
  * packages and a payout account, then choose to be listed. Members find them in the app.
  */
+/** Best rated first; on a tie the one with more reviews. Trainers without reviews come last. */
+const byRating = (a: Rating | null, b: Rating | null) => (b?.average ?? 0) - (a?.average ?? 0) || (b?.count ?? 0) - (a?.count ?? 0);
+
 @Injectable()
 export class TrainersService {
   constructor(
@@ -303,10 +306,10 @@ export class TrainersService {
 
   async list(viewerId: string, gymSlug?: string): Promise<TrainerCard[]> {
     const myGyms = await this.myGymIds(viewerId);
-    const rows = await this.prisma.trainer.findMany({ where: { ...listedWhere(), ...(gymSlug && { gym: { slug: gymSlug, status: 'active' } }) }, take: 100, select: cardSelect });
+    const rows = await this.prisma.trainer.findMany({ where: { ...listedWhere(), ...(gymSlug && { gym: { slug: gymSlug, status: 'active' } }) }, orderBy: { ratingCount: 'desc' }, take: 100, select: cardSelect });
     return rows
       .map((r) => this.toCard(r, myGyms))
-      .sort((a, b) => Number(b.atMyGym) - Number(a.atMyGym) || a.name.localeCompare(b.name));
+      .sort((a, b) => Number(b.atMyGym) - Number(a.atMyGym) || byRating(a.rating, b.rating) || a.name.localeCompare(b.name));
   }
 
   async detail(viewerId: string, trainerId: string): Promise<TrainerDetail> {

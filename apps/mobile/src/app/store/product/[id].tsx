@@ -89,7 +89,7 @@ export default function Product() {
               pagingEnabled
               showsHorizontalScrollIndicator={false}
               onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
-              renderItem={({ item, index }) => <Image source={{ uri: item.url }} placeholder={{ uri: item.thumbUrl }} style={{ width, height: width, backgroundColor: colors.surface }} contentFit="cover" transition={200} accessibilityLabel={`${p.title}, photo ${index + 1}`} />}
+              renderItem={({ item, index }) => <Image source={{ uri: item.url }} placeholder={{ uri: item.thumbUrl }} style={{ width, height: width, backgroundColor: colors.soft }} contentFit="cover" transition={200} accessibilityLabel={`${p.title}, photo ${index + 1}`} />}
             />
             {p.images.length > 1 && (
               <View style={styles.dots}>{p.images.map((_, i) => <View key={i} style={[styles.dot, i === page && styles.dotOn]} />)}</View>
@@ -102,20 +102,20 @@ export default function Product() {
           {!p ? (
             <View style={{ gap: space.md }}><Skeleton width="70%" height={28} /><Skeleton height={80} /></View>
           ) : (
-            <Animated.View entering={FadeInDown.duration(300)} style={{ gap: space.lg }}>
+            <Animated.View entering={FadeInDown.duration(300)} style={{ gap: space.xl }}>
               <View style={{ gap: 4 }}>
-                {p.brand && <Text variant="label" muted>{p.brand}</Text>}
-                <Text variant="title">{p.title}</Text>
+                <Text variant="title" accessibilityRole="header">{p.title}</Text>
+                {p.brand && <Text muted>{p.brand}</Text>}
                 <RatingBadge rating={p.rating} words />
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-                  <Text variant="title" style={{ color: variant?.compareAtPricePesewas ? colors.flareText : colors.text }}>{variant ? ghs(variant.pricePesewas) : ''}</Text>
+                  <Text variant="title" style={{ fontSize: 38, lineHeight: 44, color: variant?.compareAtPricePesewas ? colors.flareText : colors.text }}>{variant ? ghs(variant.pricePesewas) : ''}</Text>
                   {variant?.compareAtPricePesewas && <Text muted style={{ textDecorationLine: 'line-through' }}>{ghs(variant.compareAtPricePesewas)}</Text>}
                 </View>
               </View>
 
               {p.variants.length > 1 && (
                 <View style={{ gap: space.sm }}>
-                  <Text variant="bodyBold">Choose</Text>
+                  <Text variant="heading">Choose</Text>
                   <View style={styles.options}>
                     {p.variants.map((v) => {
                       const on = v.id === variantId;
@@ -123,7 +123,7 @@ export default function Product() {
                       return (
                         <Pressable key={v.id} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: out }} disabled={out} onPress={() => { setVariantId(v.id); setQty(1); setAdded(false); }} style={[styles.option, on && styles.optionOn, out && { opacity: 0.45 }]}>
                           <Text variant="smallBold" style={on ? { color: colors.onInk } : undefined}>{v.name}</Text>
-                          {out && <Text style={{ fontSize: 11, color: on ? colors.onDarkMuted : colors.textMuted }}>Sold out</Text>}
+                          {out && <Text style={{ fontSize: 11, color: on ? colors.onInk : colors.textMuted }}>Sold out</Text>}
                         </Pressable>
                       );
                     })}
@@ -135,18 +135,18 @@ export default function Product() {
 
               {p.description && (
                 <View style={{ gap: space.sm }}>
-                  <Text variant="bodyBold">About this product</Text>
+                  <Text variant="heading">About this product</Text>
                   <Text style={{ lineHeight: 23 }}>{p.description}</Text>
                 </View>
               )}
 
               <View style={styles.facts}>
-                <View style={styles.fact}><StorefrontIcon size={20} color={colors.link} weight="duotone" /><Text variant="small" style={{ flex: 1 }}>Sold by <Text variant="smallBold">{p.seller}</Text></Text></View>
-                <View style={styles.fact}><TruckIcon size={20} color={colors.flare} weight="duotone" /><Text variant="small" style={{ flex: 1 }}>Delivered in Accra and Tema. The fee depends on distance and is shown at checkout.</Text></View>
+                <View style={styles.fact}><StorefrontIcon size={22} color={colors.text} /><Text variant="small" style={{ flex: 1 }}>Sold by <Text variant="smallBold">{p.seller}</Text></Text></View>
+                <View style={styles.fact}><TruckIcon size={22} color={colors.text} /><Text variant="small" style={{ flex: 1 }}>Delivered in Accra and Tema. The fee depends on distance and is shown at checkout.</Text></View>
               </View>
 
               <View style={{ gap: space.md }}>
-                <Text variant="bodyBold">Reviews</Text>
+                <Text variant="heading">Reviews</Text>
                 <ReviewsSection type="product" id={p.id} onRating={onRating} />
               </View>
             </Animated.View>
@@ -186,18 +186,18 @@ export default function Product() {
 }
 
 const useStyles = themed((colors) => ({
-  dots: { position: 'absolute', bottom: 36, alignSelf: 'center', flexDirection: 'row', gap: 6 },
+  dots: { position: 'absolute', bottom: 14, alignSelf: 'center', flexDirection: 'row', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
   dotOn: { backgroundColor: colors.white, width: 18 },
-  body: { marginTop: -24, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.background, padding: space.lg, paddingTop: space.xl },
+  body: { padding: space.lg },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  option: { borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 10 },
+  option: { borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.outline, minHeight: 46, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8 },
   optionOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  facts: { gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
+  facts: { gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: space.lg },
   fact: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   topBar: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row', justifyContent: 'space-between' },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: space.lg, paddingTop: space.md },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: space.lg, paddingTop: space.md },
   added: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: space.sm },
-  qty: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: 999, borderWidth: 1, borderColor: colors.border, padding: 4 },
-  qtyBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
+  qty: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radii.md, backgroundColor: colors.soft, height: 52, paddingHorizontal: 6 },
+  qtyBtn: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
 }));

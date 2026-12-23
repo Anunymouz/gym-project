@@ -123,6 +123,21 @@ describe('Trainers and bookings (e2e)', () => {
     expect(detail).toMatchObject({ name: 'listed Tester', sessionPricePesewas: 15000, specialties: ['Strength', 'Weight loss'], gym: { id: gymId }, photoUrl: expect.stringMatching(/^\/v1\/media\/trainers\//) });
   });
 
+  it('lists the best rated trainers first, then those without reviews', async () => {
+    const gymOwner = await owner(gymId, 'ranking');
+    // Named so that alphabetical order would be the wrong answer.
+    const stars: Array<[string, number, number]> = [['a-unrated', 0, 0], ['b-low', 2, 7], ['c-top-once', 1, 5], ['d-top-twice', 2, 10]];
+    const ids: Record<string, string> = {};
+    for (const [label, ratingCount, ratingSum] of stars) {
+      const { trainerId } = await readyTrainer(gymId, label, gymOwner);
+      ids[trainerId] = label;
+      await prisma.trainer.update({ where: { id: trainerId }, data: { ratingCount, ratingSum } });
+    }
+    const viewer = await user('ranker');
+    const list = (await http().get('/v1/trainers').set(viewer.auth).expect(200)).body as Array<{ id: string }>;
+    expect(list.map((t) => ids[t.id]).filter(Boolean)).toEqual(['d-top-twice', 'c-top-once', 'b-low', 'a-unrated']);
+  });
+
   it('books and pays for a session; the slot is taken; the trainer is paid minus BGYM’s fee', async () => {
     const gymOwner = await owner(gymId, 'owner2');
     const coach = await readyTrainer(gymId, 'paid', gymOwner);
