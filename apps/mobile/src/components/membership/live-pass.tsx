@@ -1,24 +1,23 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { Easing, FadeIn, cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { PASS_REFRESH_SECONDS } from '@bgym/shared';
 import { OrbitLoader } from '@/components/motion/orbit-loader';
 import { Text } from '@/components/ui/text';
 import { membershipsApi } from '@/lib/api';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 import { QrCode } from './qr-code';
 
 /**
- * The member's check-in QR. A new signed pass is fetched every 30 seconds (each is valid for 60),
- * so a screenshot stops working almost immediately. A bar shows time until the next refresh.
+ * The member's check-in code. A new signed pass is fetched every 30 seconds (each is valid for 60),
+ * so a screenshot stops working almost immediately. Nothing is fetched while `on` is false.
  */
-export function LivePass({ membershipId, size = 220 }: { membershipId: string; size?: number }) {
+function usePass(membershipId: string, on = true) {
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
-  const progress = useSharedValue(1);
-
   useEffect(() => {
+    if (!on) return;
     let cancelled = false;
     membershipsApi
       .pass(membershipId)
@@ -26,17 +25,33 @@ export function LivePass({ membershipId, size = 220 }: { membershipId: string; s
         if (cancelled) return;
         setToken(p.token);
         setError(null);
-        progress.value = 1;
-        progress.value = withTiming(0, { duration: PASS_REFRESH_SECONDS * 1000, easing: Easing.linear });
       })
-      .catch((e: unknown) => !cancelled && setError(e instanceof Error ? e.message : 'Could not load your pass'));
+      .catch((e: unknown) => {
+        if (cancelled) return;
+        setToken(null); // the old code is about to stop working
+        setError(e instanceof Error ? e.message : 'Could not load your pass');
+      });
     const timer = setTimeout(() => setTick((t) => t + 1), PASS_REFRESH_SECONDS * 1000);
     return () => {
       cancelled = true;
       clearTimeout(timer);
-      cancelAnimation(progress);
     };
-  }, [membershipId, tick, progress]);
+  }, [membershipId, on, tick]);
+  return { token, error };
+}
+
+/** The full pass, with a bar that shows the time until the next code. */
+export function LivePass({ membershipId, size = 220 }: { membershipId: string; size?: number }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const { token, error } = usePass(membershipId);
+  const progress = useSharedValue(1);
+  useEffect(() => {
+    if (!token) return;
+    progress.value = 1;
+    progress.value = withTiming(0, { duration: PASS_REFRESH_SECONDS * 1000, easing: Easing.linear });
+    return () => cancelAnimation(progress);
+  }, [token, progress]);
 
   const bar = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
 
@@ -61,9 +76,21 @@ export function LivePass({ membershipId, size = 220 }: { membershipId: string; s
   );
 }
 
-const styles = StyleSheet.create({
+/** Just the code, for the card on Me. */
+export function SmallPass({ membershipId, size, on }: { membershipId: string; size: number; on: boolean }) {
+  const styles = useStyles();
+  const { token, error } = usePass(membershipId, on);
+  return (
+    <View style={[styles.small, { width: size, height: size }]}>
+      {token ? <QrCode value={token} size={size - 12} /> : error ? <Text variant="small" style={{ color: '#5F6063', textAlign: 'center' }}>Tap to load your code</Text> : <OrbitLoader size={40} color="#121212" />}
+    </View>
+  );
+}
+
+const useStyles = themed((colors) => ({
   wrap: { alignItems: 'center', gap: space.sm },
   qr: { borderRadius: radii.lg, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  small: { borderRadius: radii.md, backgroundColor: colors.white, padding: 6, alignItems: 'center', justifyContent: 'center' },
   track: { width: 180, height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: colors.flare },
-});
+}));

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ScrollView, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useTabBarSpace } from '@/components/tab-bar';
-import { colors, space } from '@/theme';
+import { space, themed } from '@/theme';
 
 /** Standard screen container: safe areas, background and padding. */
 export function Screen({
@@ -19,6 +19,7 @@ export function Screen({
   /** Inside the tab navigator: leave room for the floating tab bar. */
   tabs?: boolean;
 }) {
+  const styles = useStyles();
   const tabSpace = useTabBarSpace();
   const bottom = tabs ? { paddingBottom: tabSpace + space.md } : undefined;
   return (
@@ -34,8 +35,8 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   fill: { flex: 1 },
   content: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xl, gap: space.md },
-});
+}));

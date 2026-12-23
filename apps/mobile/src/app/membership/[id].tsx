@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import type { MembershipSummary } from '@bgym/shared';
@@ -11,11 +11,13 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { membershipsApi } from '@/lib/api';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function MembershipScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id, welcome } = useLocalSearchParams<{ id: string; welcome?: string }>();
   const [m, setM] = useState<MembershipSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -91,9 +93,9 @@ function Detail({ label, value, alignRight }: { label: string; value: string; al
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   welcome: { alignItems: 'center', gap: space.sm, marginTop: space.lg },
-  card: { backgroundColor: colors.white, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.lg },
+  card: { backgroundColor: colors.surface, borderRadius: radii.xl, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.lg },
   inactive: { alignItems: 'center', gap: space.sm, paddingVertical: space.xl },
   details: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.border, paddingTop: space.md },
-});
+}));

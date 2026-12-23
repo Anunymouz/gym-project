@@ -4,7 +4,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { ANDROID_CHANNELS } from '@bgym/shared';
-import { colors } from '@/theme';
+import { light } from '@/theme';
 import { notificationsApi } from './api';
 import { secureStorage } from './secure-storage';
 
@@ -48,31 +48,31 @@ async function ensureAndroidChannels(): Promise<void> {
       name: 'Membership reminders',
       description: 'Before your membership ends',
       importance: AndroidImportance.HIGH,
-      lightColor: colors.flare,
+      lightColor: light.flare,
     }),
     Notifications.setNotificationChannelAsync(ANDROID_CHANNELS.bookings, {
       name: 'Training sessions',
       description: 'Reminders before sessions with your trainer, and changes',
       importance: AndroidImportance.HIGH,
-      lightColor: colors.flare,
+      lightColor: light.flare,
     }),
     Notifications.setNotificationChannelAsync(ANDROID_CHANNELS.orders, {
       name: 'Store orders',
       description: 'When your order is confirmed, on its way and delivered',
       importance: AndroidImportance.HIGH,
-      lightColor: colors.flare,
+      lightColor: light.flare,
     }),
     Notifications.setNotificationChannelAsync(ANDROID_CHANNELS.community, {
       name: 'Community',
       description: 'New followers, likes and comments',
       importance: AndroidImportance.DEFAULT,
-      lightColor: colors.flare,
+      lightColor: light.flare,
     }),
     Notifications.setNotificationChannelAsync(ANDROID_CHANNELS.checkIns, {
       name: 'Check-ins',
       description: 'When you’re checked in at a gym',
       importance: AndroidImportance.DEFAULT,
-      lightColor: colors.flare,
+      lightColor: light.flare,
     }),
   ]);
 }

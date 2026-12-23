@@ -80,3 +80,4 @@ export const SkipForwardIcon: Icon = require('phosphor-react-native/src/icons/Sk
 export const ClockCounterClockwiseIcon: Icon = require('phosphor-react-native/src/icons/ClockCounterClockwise').ClockCounterClockwiseIcon;
 export const TrophyIcon: Icon = require('phosphor-react-native/src/icons/Trophy').TrophyIcon;
 export const CaretDownIcon: Icon = require('phosphor-react-native/src/icons/CaretDown').CaretDownIcon;
+export const CircleHalfIcon: Icon = require('phosphor-react-native/src/icons/CircleHalf').CircleHalfIcon;

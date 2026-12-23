@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import type { BlockedUser } from '@bgym/shared';
 import { Avatar } from '@/components/feed/avatar';
 import { Header } from '@/components/header';
@@ -10,10 +10,12 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { communityApi } from '@/lib/api';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 /** People you've blocked. Unblocking shows their posts, comments and stories again. */
 export default function Blocked() {
+  const colors = useColors();
+  const styles = useStyles();
   const [people, setPeople] = useState<BlockedUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -43,6 +45,6 @@ export default function Blocked() {
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.white, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md },
-});
+const useStyles = themed((colors) => ({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md },
+}));

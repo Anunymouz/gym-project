@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -18,13 +18,15 @@ import { Text } from '@/components/ui/text';
 import { trainersApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { usePayment } from '@/lib/use-payment';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 const ghs = (p: number) => formatGhs(pesewas(p));
 const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 /** A trainer's profile: who they are, prices and packages, and the way to book. */
 export default function TrainerProfile() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { user } = useSession();
@@ -91,7 +93,7 @@ export default function TrainerProfile() {
                 <RatingBadge rating={t.rating} words />
                 <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/gym/[slug]', params: { slug: t.gym.slug } })} style={styles.row}>
                   <MapPinIcon size={16} color={colors.flare} weight="fill" />
-                  <Text variant="bodyBold" style={{ color: colors.flare }}>{t.gym.name}</Text>
+                  <Text variant="bodyBold" style={{ color: colors.flareText }}>{t.gym.name}</Text>
                 </Pressable>
                 <View style={styles.tags}>
                   {t.specialties.map((s) => <View key={s} style={styles.tag}><Text variant="smallBold">{s}</Text></View>)}
@@ -127,7 +129,7 @@ export default function TrainerProfile() {
                 <View style={{ gap: space.sm }}>
                   <Text variant="heading">Qualifications</Text>
                   {t.certifications.map((c) => (
-                    <View key={c} style={styles.row}><CertificateIcon size={18} color={colors.violet} weight="duotone" /><Text>{c}</Text></View>
+                    <View key={c} style={styles.row}><CertificateIcon size={18} color={colors.link} weight="duotone" /><Text>{c}</Text></View>
                   ))}
                 </View>
               )}
@@ -190,17 +192,17 @@ export default function TrainerProfile() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
-  hero: { width: '100%', height: 400, backgroundColor: colors.violetSoft },
+  hero: { width: '100%', height: 400, backgroundColor: colors.soft },
   body: { marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.background, padding: space.lg, paddingTop: space.xl },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
-  tag: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
-  priceCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
+  tag: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  priceCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
   myPkg: { flexDirection: 'row', gap: space.md, backgroundColor: colors.successSoft, borderRadius: radii.lg, padding: space.lg, alignItems: 'center' },
-  pkg: { flexDirection: 'row', gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, alignItems: 'center' },
+  pkg: { flexDirection: 'row', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, alignItems: 'center' },
   policy: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   topBar: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row' },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: space.lg, paddingTop: space.md },
-});
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: space.lg, paddingTop: space.md },
+}));

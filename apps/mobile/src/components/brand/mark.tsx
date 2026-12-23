@@ -1,13 +1,14 @@
 import { useId } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
-import { colors } from '@/theme';
+import { useColors } from '@/theme';
 import { MARK_ASPECT, MARK_ORIGIN, MARK_VIEWBOX, MarkBells, MarkBody, ORBIT } from './generated';
 
 /** Static BGYM mark: the athlete raising dumbbells inside a tilted orbit. */
 export function Mark({ width, onDark = false }: { width: number; onDark?: boolean }) {
+  const colors = useColors();
   const id = useId().replace(/:/g, '');
-  const ink = onDark ? colors.white : colors.midnight;
+  const ink = onDark ? colors.white : colors.text;
   const rest = ORBIT.restAngle;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel="BGYM logo">

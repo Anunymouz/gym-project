@@ -5,16 +5,15 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
-// Import only the weights we use (the package root would bundle all nine).
-import { Outfit_400Regular } from '@expo-google-fonts/outfit/400Regular';
-import { Outfit_500Medium } from '@expo-google-fonts/outfit/500Medium';
-import { Outfit_600SemiBold } from '@expo-google-fonts/outfit/600SemiBold';
-import { Outfit_700Bold } from '@expo-google-fonts/outfit/700Bold';
-import { Outfit_800ExtraBold } from '@expo-google-fonts/outfit/800ExtraBold';
+// Import only the weights we use (the package root would bundle them all).
+import { Archivo_400Regular } from '@expo-google-fonts/archivo/400Regular';
+import { Archivo_500Medium } from '@expo-google-fonts/archivo/500Medium';
+import { Archivo_600SemiBold } from '@expo-google-fonts/archivo/600SemiBold';
+import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
 import { AnimatedSplash } from '@/components/brand/animated-splash';
 import { NotificationTaps } from '@/components/notification-taps';
 import { SessionProvider, useSession } from '@/lib/session';
-import { colors } from '@/theme';
+import { ThemeProvider, useColors, useTheme } from '@/theme';
 
 // Keep the native splash (same midnight background) up until fonts and the session are ready,
 // then hand over to the animated splash so the transition is seamless.
@@ -24,36 +23,40 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <SessionProvider>
-          <App />
-        </SessionProvider>
+        <ThemeProvider>
+          <SessionProvider>
+            <App />
+          </SessionProvider>
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
 
 function App() {
+  const colors = useColors();
+  const theme = useTheme();
   const [fontsLoaded, fontError] = useFonts({
-    Outfit_400Regular,
-    Outfit_500Medium,
-    Outfit_600SemiBold,
-    Outfit_700Bold,
-    Outfit_800ExtraBold,
+    Archivo_400Regular,
+    Archivo_500Medium,
+    Archivo_600SemiBold,
+    Archivo_700Bold,
+    BigShouldersDisplay_800ExtraBold: require('@expo-google-fonts/big-shoulders-display/BigShouldersDisplay_800ExtraBold.ttf'),
+    BigShouldersDisplay_900Black: require('@expo-google-fonts/big-shoulders-display/BigShouldersDisplay_900Black.ttf'),
   });
   const { status } = useSession();
   const [showSplash, setShowSplash] = useState(true);
-  const ready = (fontsLoaded || !!fontError) && status !== 'loading';
+  const ready = (fontsLoaded || !!fontError) && status !== 'loading' && theme.ready;
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
 
-
   if (!ready) return null;
 
   return (
     <>
-      <StatusBar style={showSplash ? 'light' : 'dark'} />
+      <StatusBar style={showSplash || theme.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="(auth)" />
@@ -74,6 +77,7 @@ function App() {
         <Stack.Screen name="notifications" />
         <Stack.Screen name="activity" />
         <Stack.Screen name="privacy" />
+        <Stack.Screen name="appearance" />
         <Stack.Screen name="receipts/index" />
         <Stack.Screen name="receipts/[id]" />
         <Stack.Screen name="post/[id]" />

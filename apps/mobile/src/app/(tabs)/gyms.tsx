@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { formatGhs, pesewas } from '@bgym/shared';
 import { Header, IconButton } from '@/components/header';
-import { BellIcon, MagnifyingGlassIcon, MapPinIcon, WifiSlashIcon } from '@/components/icons';
+import { MagnifyingGlassIcon, MapPinIcon, ShoppingBagIcon, WifiSlashIcon } from '@/components/icons';
 import { GymCover } from '@/components/gym-cover';
 import { Skeleton } from '@/components/motion/skeleton';
-import { STORE_BAR_HEIGHT, StoreBar } from '@/components/store-bar';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -16,13 +15,16 @@ import { RatingBadge, ratingLabel } from '@/components/reviews/stars';
 import { Text } from '@/components/ui/text';
 import { fetchNearbyGyms, type NearbyGym } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { colors, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 type State = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'loaded'; gyms: NearbyGym[] };
 
 export default function Gyms() {
+  const colors = useColors();
+  const styles = useStyles();
   const { area } = useSession();
   const [state, setState] = useState<State>({ kind: 'loading' });
+  const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const tabSpace = useTabBarSpace();
 
@@ -46,20 +48,31 @@ export default function Gyms() {
     setAttempt((n) => n + 1);
   };
 
+  const words = search.trim().toLowerCase();
+  const matches = (g: NearbyGym) => [g.name, g.addressText, ...g.facilities].some((t) => t.toLowerCase().includes(words));
+
   const header = (
     <View style={{ gap: space.md, paddingBottom: space.md }}>
-      <Header title="Gyms" right={<IconButton label="Notifications"><BellIcon size={21} color={colors.text} /></IconButton>} />
+      <Header title="Gyms" right={<IconButton label="BGYM Store" onPress={() => router.push('/store')}><ShoppingBagIcon size={25} color={colors.text} /></IconButton>} />
       <View style={styles.search}>
-        <MagnifyingGlassIcon size={19} color="#9AA0B4" />
-        <Text muted>Search gyms, areas…</Text>
+        <MagnifyingGlassIcon size={20} color={colors.textMuted} />
+        <TextInput
+          accessibilityLabel="Search gyms or areas"
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search gyms or areas"
+          placeholderTextColor={colors.textMuted}
+          autoCorrect={false}
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+          style={styles.input}
+        />
       </View>
-      <View style={styles.areaRow}>
-        <MapPinIcon size={17} color={colors.violet} weight="fill" />
-        <Text variant="smallBold" style={{ flex: 1 }}>{area?.label}</Text>
-        <View style={styles.pill}>
-          <Text variant="smallBold">Within {area?.radiusKm} km</Text>
-        </View>
-      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Near ${area?.label}, within ${area?.radiusKm} kilometres. Change`} hitSlop={8} onPress={() => router.push({ pathname: '/onboarding/location', params: { edit: '1' } })} style={styles.areaRow}>
+        <MapPinIcon size={19} color={colors.flare} weight="fill" />
+        <Text variant="bodyBold" numberOfLines={1} style={{ flexShrink: 1 }}>{area?.label}</Text>
+        <Text muted>within {area?.radiusKm} km</Text>
+      </Pressable>
     </View>
   );
 
@@ -69,13 +82,10 @@ export default function Gyms() {
         <View style={styles.pad}>
           {header}
           {[0, 1].map((i) => (
-            <View key={i} style={[styles.card, { marginBottom: space.md }]}>
-              <Skeleton height={140} radius={0} />
-              <View style={{ padding: space.md, gap: 8 }}>
-                <Skeleton width="60%" height={18} />
-                <Skeleton width="85%" height={13} />
-                <Skeleton width="30%" height={15} />
-              </View>
+            <View key={i} style={{ marginBottom: space.xl, gap: space.sm }}>
+              <Skeleton height={210} radius={0} style={{ marginHorizontal: -space.lg, width: 'auto' }} />
+              <Skeleton width="60%" height={24} />
+              <Skeleton width="85%" height={15} />
             </View>
           ))}
         </View>
@@ -91,14 +101,15 @@ export default function Gyms() {
         </View>
       ) : (
         <FlatList
-          data={state.gyms}
+          data={words ? state.gyms.filter(matches) : state.gyms}
+          keyboardShouldPersistTaps="handled"
           keyExtractor={(g) => g.id}
           ListHeaderComponent={header}
-          contentContainerStyle={[styles.pad, { paddingBottom: tabSpace + STORE_BAR_HEIGHT + space.lg }]}
-          ItemSeparatorComponent={() => <View style={{ height: space.md }} />}
+          contentContainerStyle={[styles.pad, { paddingBottom: tabSpace + space.md }]}
+          ItemSeparatorComponent={() => <View style={{ height: space.xl }} />}
           refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.flare} onRefresh={() => { setRefreshing(true); setAttempt((n) => n + 1); }} />}
           ListEmptyComponent={
-            <EmptyState icon={<MapPinIcon size={28} color={colors.flare} weight="duotone" />} title="No gyms in this radius yet" body="Try a bigger radius. New gyms join BGYM every week." />
+            words ? <Text muted style={{ textAlign: 'center', paddingTop: space.xl }}>No gyms match “{search.trim()}”.</Text> : <EmptyState icon={<MapPinIcon size={28} color={colors.flare} weight="duotone" />} title="No gyms in this radius yet" body="Try a bigger radius. New gyms join BGYM every week." />
           }
           renderItem={({ item, index }) => (
             <Animated.View entering={FadeInDown.delay(80 + index * 70).duration(420).springify().damping(18)}>
@@ -107,43 +118,40 @@ export default function Gyms() {
           )}
         />
       )}
-      <StoreBar />
     </SafeAreaView>
   );
 }
 
 function GymCard({ gym }: { gym: NearbyGym }) {
+  const styles = useStyles();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${gym.name}, ${gym.distanceKm} kilometres away${gym.rating ? `. ${ratingLabel(gym.rating)}` : ''}`} onPress={() => router.push({ pathname: '/gym/[slug]', params: { slug: gym.slug } })} style={({ pressed }) => [styles.card, pressed && { opacity: 0.94 }]}>
-      <View>
-        <GymCover uri={gym.coverUrl} height={140} name={gym.name} />
-        <View style={styles.distance}>
-          <Text variant="smallBold" style={{ color: colors.white }}>{gym.distanceKm < 0.1 ? 'Nearby' : `${gym.distanceKm} km`}</Text>
-        </View>
-      </View>
-      <View style={{ padding: space.md, gap: 3 }}>
-        <View style={styles.nameRow}>
-          <Text variant="heading" style={{ flex: 1 }}>{gym.name}</Text>
-          <RatingBadge rating={gym.rating} />
-        </View>
-        <Text variant="small" muted>{gym.addressText} · {gym.facilities.slice(0, 3).join(' · ')}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${gym.name}, ${gym.distanceKm} kilometres away${gym.rating ? `. ${ratingLabel(gym.rating)}` : ''}`} onPress={() => router.push({ pathname: '/gym/[slug]', params: { slug: gym.slug } })} style={({ pressed }) => pressed && { opacity: 0.9 }}>
+      <View style={styles.bleed}><GymCover uri={gym.coverUrl} height={210} name={gym.name} /></View>
+      <View style={styles.nameRow}>
+        <Text variant="heading" style={{ flex: 1 }}>{gym.name}</Text>
         {gym.fromPricePesewas != null && (
-          <Text style={{ marginTop: 4 }}>
-            from <Text variant="bodyBold" style={{ color: colors.flare }}>{formatGhs(pesewas(gym.fromPricePesewas))}</Text>
-          </Text>
+          <>
+            <Text variant="small" muted>from</Text>
+            <Text variant="heading">{formatGhs(pesewas(gym.fromPricePesewas))}</Text>
+          </>
         )}
+      </View>
+      <Text muted>{gym.addressText}, {gym.distanceKm < 0.1 ? 'right by you' : `${gym.distanceKm} km away`}</Text>
+      <View style={styles.facts}>
+        <RatingBadge rating={gym.rating} />
+        <Text variant="small" muted numberOfLines={1} style={{ flex: 1 }}>{gym.facilities.slice(0, 4).join(', ')}</Text>
       </View>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   pad: { paddingHorizontal: space.lg, paddingTop: space.sm },
-  search: { height: 46, borderRadius: radii.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+  search: { height: 48, borderRadius: radii.md, backgroundColor: colors.soft, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+  input: { flex: 1, height: '100%', fontFamily: fonts.regular, fontSize: 16, color: colors.text },
   areaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pill: { borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 5 },
-  card: { backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  distance: { position: 'absolute', right: 12, top: 12, backgroundColor: 'rgba(13,16,40,0.6)', borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 4 },
-});
+  bleed: { marginHorizontal: -space.lg },
+  nameRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: space.md },
+  facts: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: 6 },
+}));

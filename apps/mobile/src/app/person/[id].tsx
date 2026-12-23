@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Pressable, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { FeedPost, PersonProfile } from '@bgym/shared';
@@ -17,10 +17,12 @@ import { Text } from '@/components/ui/text';
 import { ApiError, peopleApi } from '@/lib/api';
 import { blockPerson, followState, followStore } from '@/lib/follows';
 import { storyStore } from '@/lib/story-store';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 /** Someone's profile: who they are, their gyms, followers, and their posts. */
 export default function PersonScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [person, setPerson] = useState<PersonProfile | null>(null);
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
@@ -96,8 +98,8 @@ export default function PersonScreen() {
             </View>
             {person.gyms.map((g) => (
               <Pressable key={g.slug} accessibilityRole="link" accessibilityLabel={`Open ${g.name}`} hitSlop={4} onPress={() => router.push({ pathname: '/gym/[slug]', params: { slug: g.slug } })} style={styles.gym}>
-                <BarbellIcon size={15} color={colors.violet} weight="bold" />
-                <Text variant="smallBold" style={{ color: colors.violet }}>{g.name}</Text>
+                <BarbellIcon size={15} color={colors.link} weight="bold" />
+                <Text variant="smallBold" style={{ color: colors.link }}>{g.name}</Text>
               </Pressable>
             ))}
             {person.followsMe && <Text variant="small" muted>Follows you</Text>}
@@ -138,6 +140,7 @@ export default function PersonScreen() {
 }
 
 function Count({ n, label, onPress }: { n: number; label: string; onPress?: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`${n} ${label}`} disabled={!onPress} onPress={onPress} style={styles.count}>
       <Text variant="heading">{n}</Text>
@@ -146,12 +149,12 @@ function Count({ n, label, onPress }: { n: number; label: string; onPress?: () =
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xl * 2, gap: space.md },
-  card: { gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
+  card: { gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   counts: { flex: 1, flexDirection: 'row', justifyContent: 'space-around' },
   count: { alignItems: 'center', minWidth: 60, minHeight: 44, justifyContent: 'center' },
   gym: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-});
+}));

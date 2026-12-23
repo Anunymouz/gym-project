@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { PersonListItem } from '@bgym/shared';
 import { Text } from '@/components/ui/text';
 import { followState, openPerson } from '@/lib/follows';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed } from '@/theme';
 import { Avatar } from './avatar';
 import { FollowButton } from './follow-button';
 
 /** Someone in a list: opens their profile, with Follow beside them. */
 export function PersonRow({ person: p, note, children }: { person: PersonListItem; note?: string; children?: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Pressable accessibilityRole="link" accessibilityLabel={`Open ${p.name}`} onPress={() => openPerson(p.id)} style={styles.person}>
@@ -24,7 +25,7 @@ export function PersonRow({ person: p, note, children }: { person: PersonListIte
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.white, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md },
+const useStyles = themed((colors) => ({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md },
   person: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
-});
+}));

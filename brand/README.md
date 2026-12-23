@@ -42,6 +42,8 @@ Signature gradient (app icon, splash screen): `#231B5E → #0D1028 → #080A1A`,
 ## Typography
 **Outfit** (SIL Open Font License, free for commercial use). ExtraBold 800 for the wordmark and headlines; Regular 400 / SemiBold 600 for UI and body text.
 
+The member app uses **Big Shoulders Display** (headings and numbers) and **Archivo** (everything else), both SIL Open Font License. They have the ₵ sign, which Outfit lacks. App colours for light and dark live in `apps/mobile/src/theme.tsx`; the logo and the opening animation don't change.
+
 ## Usage rules
 - Clear space around the logo: at least the height of one dumbbell.
 - Minimum sizes: full mark 48px tall; below that use `bgym-mark-simple`; lockup 120px wide.

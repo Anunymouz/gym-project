@@ -1,7 +1,7 @@
 import { useRef, type ComponentRef } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { Text } from '@/components/ui/text';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 /** First and last name, side by side. "Next" on the keyboard moves from one to the other. */
 export function NameFields({
@@ -19,7 +19,9 @@ export function NameFields({
   onDone?: () => void;
   autoFocus?: boolean;
 }) {
+  const styles = useStyles();
   const last = useRef<ComponentRef<typeof TextInput>>(null);
+  const colors = useColors();
   return (
     <View style={styles.row}>
       <View style={styles.col}>
@@ -29,7 +31,7 @@ export function NameFields({
           value={firstName}
           onChangeText={(v) => onChange({ firstName: v, lastName })}
           placeholder="Ama"
-          placeholderTextColor="#9AA0B4"
+          placeholderTextColor={colors.textMuted}
           autoComplete="given-name"
           textContentType="givenName"
           autoCapitalize="words"
@@ -51,7 +53,7 @@ export function NameFields({
           value={lastName}
           onChangeText={(v) => onChange({ firstName, lastName: v })}
           placeholder="Owusu"
-          placeholderTextColor="#9AA0B4"
+          placeholderTextColor={colors.textMuted}
           autoComplete="family-name"
           textContentType="familyName"
           autoCapitalize="words"
@@ -67,10 +69,10 @@ export function NameFields({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   row: { flexDirection: 'row', gap: space.md },
   col: { flex: 1, gap: space.sm },
-  input: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white, paddingHorizontal: 14, fontFamily: fonts.medium, fontSize: 16, color: colors.text },
+  input: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, fontFamily: fonts.medium, fontSize: 16, color: colors.text },
   inputError: { borderColor: colors.danger },
   error: { color: colors.danger },
-});
+}));

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import type { MyBooking, MyPackage } from '@bgym/shared';
@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { trainersApi } from '@/lib/api';
-import { colors, radii, space } from '@/theme';
+import { type Colors, radii, space, themed, useColors } from '@/theme';
 
 const TZ = 'Africa/Accra';
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ });
@@ -20,16 +20,18 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { d
 /** Cancelling now is free (before the trainer's notice period starts). */
 const stillFree = (until: string) => Date.now() <= Date.parse(until);
 
-const STATUS: Record<MyBooking['status'], { label: string; color: string }> = {
+const statuses = (colors: Colors): Record<MyBooking['status'], { label: string; color: string }> => ({
   pending: { label: 'Awaiting payment', color: colors.flare },
   confirmed: { label: 'Confirmed', color: colors.success },
   completed: { label: 'Completed', color: colors.textMuted },
   no_show: { label: 'Missed', color: colors.danger },
   cancelled: { label: 'Cancelled', color: colors.danger },
-};
+});
 
 /** Me → My bookings: upcoming sessions (cancel), packages, and history. */
 export default function Bookings() {
+  const colors = useColors();
+  const styles = useStyles();
   const [bookings, setBookings] = useState<MyBooking[] | null>(null);
   const [packages, setPackages] = useState<MyPackage[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -78,7 +80,7 @@ export default function Bookings() {
               <Text variant="bodyBold">{p.name} · {p.trainer.name}</Text>
               <Text variant="small" muted>{p.sessionsRemaining} of {p.sessionsCount} sessions left · use by {shortDate(p.endsAt)}</Text>
             </View>
-            <Text variant="smallBold" style={{ color: colors.flare }}>Book</Text>
+            <Text variant="smallBold" style={{ color: colors.flareText }}>Book</Text>
           </Pressable>
         ))}
 
@@ -98,7 +100,9 @@ export default function Bookings() {
 }
 
 function BookingCard({ booking: b, onCancel }: { booking: MyBooking; onCancel?: () => void }) {
-  const status = STATUS[b.status];
+  const colors = useColors();
+  const styles = useStyles();
+  const status = statuses(colors)[b.status];
   return (
     <View style={[styles.card, !onCancel && { opacity: 0.85 }]}>
       <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
@@ -116,7 +120,7 @@ function BookingCard({ booking: b, onCancel }: { booking: MyBooking; onCancel?: 
       {b.refundDue && <Text variant="smallBold" style={{ color: colors.success }}>Refunded to the account you paid with.</Text>}
       {!onCancel && (b.status === 'completed' || b.status === 'confirmed') && (
         <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/review/[type]/[id]', params: { type: 'trainer', id: b.trainer.id } })} style={[styles.action, { alignSelf: 'flex-start' }]}>
-          <StarIcon size={16} color={colors.warning} weight="fill" />
+          <StarIcon size={16} color={colors.star} weight="fill" />
           <Text variant="smallBold">Review {b.trainer.name}</Text>
         </Pressable>
       )}
@@ -137,9 +141,9 @@ function BookingCard({ booking: b, onCancel }: { booking: MyBooking; onCancel?: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   pkg: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.successSoft, borderRadius: radii.lg, padding: space.lg },
-  card: { backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.violetSoft },
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.soft },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 8 },
-});
+}));

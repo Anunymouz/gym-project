@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { emailSchema } from '@bgym/shared';
@@ -10,9 +10,11 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { useSession } from '@/lib/session';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 export default function SignIn() {
+  const colors = useColors();
+  const styles = useStyles();
   const { startEmailSignIn } = useSession();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export default function SignIn() {
               onChangeText={setEmail}
               onSubmitEditing={() => void continueWithEmail()}
               placeholder="you@example.com"
-              placeholderTextColor="#9AA0B4"
+              placeholderTextColor={colors.textMuted}
               autoCapitalize="none"
               autoCorrect={false}
               autoComplete="email"
@@ -88,12 +90,12 @@ export default function SignIn() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   content: { flexGrow: 1, gap: space.md, paddingTop: space.xl },
   header: { alignItems: 'center', gap: space.sm, marginBottom: space.md },
   center: { textAlign: 'center' },
   divider: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginVertical: space.xs },
   rule: { flex: 1, height: 1, backgroundColor: colors.border },
-  field: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+  field: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
   input: { flex: 1, height: '100%', fontFamily: fonts.medium, fontSize: 16, color: colors.text },
-});
+}));

@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { colors, fonts } from '@/theme';
+import { fonts, themed, useColors, useTheme } from '@/theme';
 
 export const TAB_BAR_HEIGHT = 66;
 const SIDE = 18;
@@ -24,6 +24,9 @@ const liquidGlass = Platform.OS === 'ios' && isLiquidGlassAvailable();
  * iOS 26+: Apple's native Liquid Glass. Older iOS, Android and web: a frosted blur.
  */
 export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const colors = useColors();
+  const styles = useStyles();
+  const { scheme } = useTheme();
   const [width, setWidth] = useState(0);
   const count = state.routes.length;
   const slot = width > 0 ? (width - 12) / count : 0;
@@ -42,7 +45,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
         const { options } = descriptors[route.key]!;
         const focused = index === state.index;
         const label = typeof options.title === 'string' ? options.title : route.name;
-        const color = focused ? colors.flare : '#7C8296';
+        const color = focused ? colors.flare : colors.textMuted;
         const onPress = () => {
           const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!focused && !event.defaultPrevented) {
@@ -73,14 +76,14 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) }]}>
       {liquidGlass ? (
-        <GlassView glassEffectStyle="regular" isInteractive style={styles.pill}>
+        <GlassView glassEffectStyle="regular" colorScheme={scheme} isInteractive style={styles.pill}>
           {content}
         </GlassView>
       ) : (
         <View style={[styles.pill, styles.shadow]}>
           <BlurView
             intensity={Platform.OS === 'android' ? 40 : 80}
-            tint="systemChromeMaterialLight"
+            tint={scheme === 'dark' ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'}
             experimentalBlurMethod="dimezisBlurView"
             style={StyleSheet.absoluteFill}
           />
@@ -92,21 +95,21 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors, scheme) => ({
   wrap: { position: 'absolute', left: SIDE, right: SIDE },
   pill: { height: TAB_BAR_HEIGHT, borderRadius: TAB_BAR_HEIGHT / 2, overflow: 'hidden' },
   shadow: {
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.7)',
-    shadowColor: colors.midnight,
+    borderColor: scheme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.7)',
+    shadowColor: '#000000',
     shadowOpacity: 0.16,
     shadowRadius: 22,
     shadowOffset: { width: 0, height: 10 },
     elevation: 12,
   },
-  frost: { backgroundColor: Platform.OS === 'android' ? 'rgba(255,255,255,0.86)' : 'rgba(255,255,255,0.55)' },
+  frost: { backgroundColor: scheme === 'dark' ? (Platform.OS === 'android' ? 'rgba(31,34,37,0.9)' : 'rgba(31,34,37,0.75)') : Platform.OS === 'android' ? 'rgba(255,255,255,0.86)' : 'rgba(255,255,255,0.55)' },
   row: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 },
   indicator: { position: 'absolute', top: 6, bottom: 6, left: 0, borderRadius: (TAB_BAR_HEIGHT - 12) / 2, backgroundColor: 'rgba(255,90,31,0.12)' },
   tab: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontFamily: fonts.semibold, fontSize: 11 },
-});
+}));

@@ -2,56 +2,57 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { WORKOUT_GOALS, WORKOUT_LEVELS, type WorkoutCard as Card } from '@bgym/shared';
-import { CheckCircleIcon, ClockIcon, LockSimpleIcon } from '@/components/icons';
+import { WORKOUT_LEVELS, type WorkoutCard as Card } from '@bgym/shared';
+import { CheckCircleIcon, LockSimpleIcon, PlayIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
-import { colors, fonts, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
-/** A workout in the library: cover photo, name, level, length and whether it's locked. */
-export function WorkoutCard({ workout: w }: { workout: Card }) {
-  const label = `${w.title}, ${WORKOUT_LEVELS[w.level]}, about ${w.durationMin} minutes, ${w.exerciseCount} exercises${w.locked ? ', locked' : w.isFree ? ', free' : ''}`;
+const labelFor = (w: Card) => `${w.title}, ${WORKOUT_LEVELS[w.level]}, about ${w.durationMin} minutes, ${w.exerciseCount} exercises${w.locked ? ', locked' : w.isFree ? ', free' : ''}`;
+const open = (w: Card) => router.push({ pathname: '/workout/[id]', params: { id: w.id } });
+
+/** The workout to do next, from edge to edge. */
+export function WorkoutHero({ workout: w }: { workout: Card }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => router.push({ pathname: '/workout/[id]', params: { id: w.id } })}
-      style={({ pressed }) => [styles.card, pressed && { transform: [{ scale: 0.985 }] }]}
-    >
+    <Pressable accessibilityRole="button" accessibilityLabel={labelFor(w)} onPress={() => open(w)} style={({ pressed }) => [styles.hero, pressed && { opacity: 0.92 }]}>
       <Image source={w.coverUrl ? { uri: w.coverUrl } : undefined} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessibilityIgnoresInvertColors />
-      <LinearGradient colors={['rgba(8,10,26,0.1)', 'rgba(8,10,26,0.35)', 'rgba(8,10,26,0.9)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
-      <View style={styles.badges}>
-        {w.locked ? (
-          <View style={[styles.badge, { backgroundColor: 'rgba(8,10,26,0.72)' }]}><LockSimpleIcon size={12} color={colors.white} weight="bold" /><Text style={[styles.badgeText, { color: colors.white }]}>Members</Text></View>
-        ) : w.isFree ? (
-          <View style={[styles.badge, { backgroundColor: colors.flare }]}><Text style={[styles.badgeText, { color: colors.white }]}>Free</Text></View>
-        ) : null}
-        {w.doneCount > 0 && (
-          <View style={[styles.badge, { backgroundColor: colors.white }]}><CheckCircleIcon size={12} color={colors.success} weight="fill" /><Text style={styles.badgeText}>Done {w.doneCount}×</Text></View>
-        )}
+      <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.8)']} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
+      <View style={{ flex: 1 }}>
+        <Text variant="display" style={{ color: colors.white }} numberOfLines={2}>{w.title}</Text>
+        <Text style={{ color: colors.white }}>{WORKOUT_LEVELS[w.level]}, {w.durationMin} min, {w.exerciseCount} exercises</Text>
       </View>
-      <View style={styles.content}>
-        <Text variant="label" style={{ color: colors.ember }}>{WORKOUT_GOALS[w.goal]}</Text>
-        <Text variant="heading" style={{ color: colors.white, fontFamily: fonts.extrabold, fontSize: 21, lineHeight: 26 }} numberOfLines={2}>{w.title}</Text>
-        <View style={styles.meta}>
-          <Text variant="smallBold" style={styles.metaText}>{WORKOUT_LEVELS[w.level]}</Text>
-          <Text style={styles.dot}>·</Text>
-          <ClockIcon size={13} color={colors.onDarkMuted} />
-          <Text variant="smallBold" style={styles.metaText}>{w.durationMin} min</Text>
-          <Text style={styles.dot}>·</Text>
-          <Text variant="smallBold" style={styles.metaText}>{w.exerciseCount} exercises</Text>
-        </View>
-      </View>
+      <View style={styles.play}><PlayIcon size={24} color={colors.onFlare} weight="fill" /></View>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  card: { height: 210, borderRadius: radii.xl, overflow: 'hidden', backgroundColor: colors.midnight, justifyContent: 'flex-end' },
-  badges: { position: 'absolute', top: space.md, left: space.md, right: space.md, flexDirection: 'row', gap: 6 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  badgeText: { fontFamily: fonts.bold, fontSize: 12, color: colors.text },
-  content: { padding: space.lg, gap: 2 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
-  metaText: { color: colors.onDarkMuted },
-  dot: { color: colors.onDarkMuted },
-});
+/** A workout in the library: small photo, name, level, length and whether it's free or locked. */
+export function WorkoutRow({ workout: w }: { workout: Card }) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={labelFor(w)} onPress={() => open(w)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
+      <Image source={w.coverUrl ? { uri: w.coverUrl } : undefined} style={styles.thumb} contentFit="cover" transition={250} accessibilityIgnoresInvertColors />
+      <View style={{ flex: 1 }}>
+        <Text variant="heading" numberOfLines={2}>{w.title}</Text>
+        <Text variant="small" muted>{WORKOUT_LEVELS[w.level]}, {w.durationMin} min</Text>
+        {w.doneCount > 0 && (
+          <View style={styles.done}>
+            <CheckCircleIcon size={14} color={colors.success} weight="fill" />
+            <Text variant="small" style={{ color: colors.success }}>Done {w.doneCount} {w.doneCount === 1 ? 'time' : 'times'}</Text>
+          </View>
+        )}
+      </View>
+      {w.locked ? <LockSimpleIcon size={20} color={colors.textMuted} /> : w.isFree ? <Text variant="smallBold">Free</Text> : null}
+    </Pressable>
+  );
+}
+
+const useStyles = themed((colors) => ({
+  hero: { height: 230, flexDirection: 'row', alignItems: 'flex-end', gap: space.md, padding: space.lg, backgroundColor: colors.block },
+  play: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.flare, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  thumb: { width: 88, height: 74, borderRadius: radii.sm, backgroundColor: colors.soft },
+  done: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+}));

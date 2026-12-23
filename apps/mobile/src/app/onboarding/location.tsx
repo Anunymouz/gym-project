@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import * as Location from 'expo-location';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import Animated, {
@@ -19,7 +19,7 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { homeFor } from '@/lib/routes';
 import { useSession, type SearchArea } from '@/lib/session';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 /** Used when location permission is declined, until the person picks an area (Phase 1 adds search). */
 const DEFAULT_AREA = { lat: 5.6357, lng: -0.1573, label: 'East Legon, Accra' };
@@ -31,6 +31,8 @@ type LocState =
 
 /** Onboarding step, and (with ?edit=1, from Me → Search area) where members change their area later. */
 export default function LocationStep() {
+  const colors = useColors();
+  const styles = useStyles();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   const { status, area: saved, completeOnboarding } = useSession();
   const editing = edit === '1' && status === 'ready';
@@ -99,7 +101,7 @@ export default function LocationStep() {
 
       <View style={styles.locCard}>
         <View style={styles.locIcon}>
-          <CrosshairIcon size={20} color={colors.violet} weight="bold" />
+          <CrosshairIcon size={20} color={colors.link} weight="bold" />
         </View>
         <View style={{ flex: 1 }}>
           <Text variant="bodyBold">
@@ -133,7 +135,7 @@ export default function LocationStep() {
               onPress={() => setRadiusKm(km)}
               style={[styles.chip, on && styles.chipOn]}
             >
-              <Text style={[styles.chipText, on && { color: colors.white }]}>{km} km</Text>
+              <Text style={[styles.chipText, on && { color: colors.onInk }]}>{km} km</Text>
             </Pressable>
           );
         })}
@@ -168,7 +170,7 @@ export default function LocationStep() {
             style={({ pressed }) => [styles.store, pressed && { opacity: 0.9 }]}
           >
             <View style={styles.storeIcon}>
-              <ShoppingBagIcon size={22} color={colors.white} weight="fill" />
+              <ShoppingBagIcon size={22} color={colors.onFlare} weight="fill" />
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="bodyBold" style={{ color: colors.white }}>
@@ -188,6 +190,8 @@ export default function LocationStep() {
 
 /** Illustrative radius view (the live map arrives with Google Maps in Phase 1). */
 function RadiusGraphic({ radiusKm }: { radiusKm: number }) {
+  const colors = useColors();
+  const styles = useStyles();
   const r = 30 + (SEARCH_RADII_KM.indexOf(radiusKm as (typeof SEARCH_RADII_KM)[number]) + 1) * 14;
   const pins: [number, number][] = [
     [-44, -30],
@@ -203,12 +207,12 @@ function RadiusGraphic({ radiusKm }: { radiusKm: number }) {
       <RadarSweep />
       <Svg width="100%" height="100%" viewBox="-160 -105 320 210">
         {[30, 60, 90, 120, 150].map((ring) => (
-          <Circle key={ring} r={ring} fill="none" stroke="#DCE3DA" strokeWidth={1} />
+          <Circle key={ring} r={ring} fill="none" stroke={colors.border} strokeWidth={1} />
         ))}
         <Circle
           r={r}
-          fill="rgba(108,92,231,0.08)"
-          stroke={colors.violet}
+          fill="rgba(255,90,31,0.10)"
+          stroke={colors.link}
           strokeWidth={2}
           strokeDasharray="6 5"
         />
@@ -218,7 +222,7 @@ function RadiusGraphic({ radiusKm }: { radiusKm: number }) {
             <G key={i} transform={`translate(${x} ${y})`}>
               <Path
                 d="M0 0c-6-8-9-12-9-16a9 9 0 0 1 18 0c0 4-3 8-9 16z"
-                fill={inside ? colors.flare : colors.midnight}
+                fill={inside ? colors.flare : colors.text}
                 opacity={inside ? 1 : 0.35}
               />
               <Circle cy={-16} r={3.4} fill={colors.white} />
@@ -226,7 +230,7 @@ function RadiusGraphic({ radiusKm }: { radiusKm: number }) {
           );
         })}
         <Circle r={13} fill="rgba(108,92,231,0.18)" />
-        <Circle r={7} fill={colors.violet} stroke={colors.white} strokeWidth={3} />
+        <Circle r={7} fill={colors.link} stroke={colors.white} strokeWidth={3} />
       </Svg>
     </View>
   );
@@ -234,6 +238,8 @@ function RadiusGraphic({ radiusKm }: { radiusKm: number }) {
 
 /** A slow radar sweep around the person's position: "scanning for gyms". */
 function RadarSweep() {
+  const colors = useColors();
+  const styles = useStyles();
   const turn = useSharedValue(0);
   useEffect(() => {
     turn.value = withRepeat(withTiming(1, { duration: 3200, easing: Easing.linear }), -1, false);
@@ -246,8 +252,8 @@ function RadarSweep() {
       <Svg width={300} height={300} viewBox="-150 -150 300 300">
         <Defs>
           <LinearGradient id="sweep" x1="0" y1="0" x2="1" y2="-0.6">
-            <Stop offset="0" stopColor={colors.violet} stopOpacity={0.28} />
-            <Stop offset="1" stopColor={colors.violet} stopOpacity={0} />
+            <Stop offset="0" stopColor={colors.link} stopOpacity={0.28} />
+            <Stop offset="1" stopColor={colors.link} stopOpacity={0} />
           </LinearGradient>
         </Defs>
         <Path
@@ -259,7 +265,7 @@ function RadarSweep() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   sweep: {
     position: 'absolute',
     width: 300,
@@ -272,7 +278,7 @@ const styles = StyleSheet.create({
   graphic: {
     height: 210,
     borderRadius: radii.lg,
-    backgroundColor: '#EEF2EC',
+    backgroundColor: colors.soft,
     overflow: 'hidden',
     marginVertical: space.sm,
   },
@@ -280,7 +286,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.border,
@@ -290,7 +296,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: colors.violetSoft,
+    backgroundColor: colors.soft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -301,9 +307,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     borderWidth: 1.5,
     borderColor: colors.border,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
-  chipOn: { backgroundColor: colors.midnight, borderColor: colors.midnight },
+  chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   chipText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
   divider: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   rule: { flex: 1, height: 1, backgroundColor: colors.border },
@@ -311,7 +317,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    backgroundColor: colors.midnight,
+    backgroundColor: colors.block,
     borderRadius: radii.lg,
     padding: space.md,
   },
@@ -323,4 +329,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { formatGhs, pesewas, type CheckoutQuote, type SavedAddress } from '@bgym/shared';
@@ -13,12 +13,14 @@ import { storeApi } from '@/lib/api';
 import { cartStore } from '@/lib/cart-store';
 import { useSession } from '@/lib/session';
 import { usePayment } from '@/lib/use-payment';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 const ghs = (p: number) => formatGhs(pesewas(p));
 
 /** Where to deliver, what it costs (per seller), then pay once. */
 export default function Checkout() {
+  const colors = useColors();
+  const styles = useStyles();
   const { user } = useSession();
   const [addresses, setAddresses] = useState<SavedAddress[] | null>(null);
   const [addressId, setAddressId] = useState<string | null>(null);
@@ -101,7 +103,7 @@ export default function Checkout() {
         })}
         <Pressable accessibilityRole="button" onPress={() => router.push('/store/address')} style={styles.add}>
           <PlusIcon size={18} color={colors.flare} weight="bold" />
-          <Text variant="bodyBold" style={{ color: colors.flare }}>{addresses?.length ? 'Add another address' : 'Add your delivery address'}</Text>
+          <Text variant="bodyBold" style={{ color: colors.flareText }}>{addresses?.length ? 'Add another address' : 'Add your delivery address'}</Text>
         </Pressable>
       </View>
 
@@ -145,12 +147,12 @@ function Row({ label, value, icon }: { label: string; value: string; icon?: Reac
   );
 }
 
-const styles = StyleSheet.create({
-  address: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.white, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, padding: space.md },
+const useStyles = themed((colors) => ({
+  address: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, padding: space.md },
   addressOn: { borderColor: colors.flare },
   add: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: space.sm },
-  summary: { backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.md },
+  summary: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.md },
   divider: { height: 1, backgroundColor: colors.border },
-  note: { minHeight: 56, backgroundColor: colors.white, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md, fontFamily: fonts.regular, fontSize: 15, color: colors.text, textAlignVertical: 'top' },
+  note: { minHeight: 56, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md, fontFamily: fonts.regular, fontSize: 15, color: colors.text, textAlignVertical: 'top' },
   secure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-});
+}));

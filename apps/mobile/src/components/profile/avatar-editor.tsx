@@ -9,12 +9,14 @@ import { CameraIcon, ImageSquareIcon, PersonSimpleRunIcon, TrashIcon } from '@/c
 import { Text } from '@/components/ui/text';
 import { authApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { colors, fonts } from '@/theme';
+import { fonts, plateFor, themed, useColors } from '@/theme';
 
 export const initialsOf = (first?: string | null, last?: string | null) => `${first?.trim()[0] ?? ''}${last?.trim()[0] ?? ''}`.toUpperCase();
 
 /** The person's profile photo (or initials), with a camera badge: tap to choose, take or remove a photo. */
 export function AvatarEditor({ size = 96, firstName, lastName, onError }: { size?: number; firstName?: string; lastName?: string; onError?: (message: string | null) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { user, updateUser } = useSession();
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,6 +63,7 @@ export function AvatarEditor({ size = 96, firstName, lastName, onError }: { size
     ...(user?.avatarUrl ? [{ label: 'Remove photo', icon: <TrashIcon size={20} color={colors.danger} />, destructive: true, onPress: () => void remove() }] : []),
   ];
   const badge = Math.round(size * 0.34);
+  const plate = plateFor(user?.id ?? '');
 
   return (
     <>
@@ -71,13 +74,13 @@ export function AvatarEditor({ size = 96, firstName, lastName, onError }: { size
         onPress={() => setMenu(true)}
         style={({ pressed }) => [{ width: size, height: size }, pressed && { transform: [{ scale: 0.96 }] }]}
       >
-        <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }]}>
+        <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }, !user?.avatarUrl && !!initials && { backgroundColor: plate.bg }]}>
           {user?.avatarUrl ? (
             <Image source={{ uri: user.avatarUrl }} style={{ width: size, height: size }} contentFit="cover" transition={250} accessibilityIgnoresInvertColors />
           ) : initials ? (
-            <Animated.Text key={initials} entering={ZoomIn.springify().damping(14)} style={[styles.initials, { fontSize: size * 0.36 }]}>{initials}</Animated.Text>
+            <Animated.Text key={initials} entering={ZoomIn.springify().damping(14)} style={[styles.initials, { fontSize: size * 0.42, lineHeight: size * 0.52, color: plate.fg }]}>{initials}</Animated.Text>
           ) : (
-            <PersonSimpleRunIcon size={size * 0.42} color={colors.violet} weight="duotone" />
+            <PersonSimpleRunIcon size={size * 0.42} color={colors.link} weight="duotone" />
           )}
           {busy && (
             <View style={[StyleSheet.absoluteFill, styles.busy]}>
@@ -86,7 +89,7 @@ export function AvatarEditor({ size = 96, firstName, lastName, onError }: { size
           )}
         </View>
         <View style={[styles.badge, { width: badge, height: badge, borderRadius: badge / 2 }]}>
-          <CameraIcon size={badge * 0.55} color={colors.white} weight="fill" />
+          <CameraIcon size={badge * 0.55} color={colors.onFlare} weight="fill" />
         </View>
       </Pressable>
       <ActionSheet visible={menu} title="Profile photo" actions={actions} onClose={() => setMenu(false)} />
@@ -96,22 +99,24 @@ export function AvatarEditor({ size = 96, firstName, lastName, onError }: { size
 
 /** Small read-only avatar for lists (the Me card). */
 export function UserAvatar({ size = 52 }: { size?: number }) {
+  const styles = useStyles();
   const { user } = useSession();
   const initials = initialsOf(user?.firstName, user?.lastName) || user?.email.charAt(0).toUpperCase();
+  const plate = plateFor(user?.id ?? '');
   return (
-    <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }]}>
+    <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }, !user?.avatarUrl && !!initials && { backgroundColor: plate.bg }]}>
       {user?.avatarUrl ? (
         <Image source={{ uri: user.avatarUrl }} style={{ width: size, height: size }} contentFit="cover" transition={200} accessibilityIgnoresInvertColors />
       ) : (
-        <Text style={[styles.initials, { fontSize: size * 0.36 }]}>{initials}</Text>
+        <Text style={[styles.initials, { fontSize: size * 0.42, lineHeight: size * 0.52, color: plate.fg }]}>{initials}</Text>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  circle: { overflow: 'hidden', backgroundColor: colors.violetSoft, alignItems: 'center', justifyContent: 'center' },
-  initials: { fontFamily: fonts.extrabold, color: colors.violet },
-  busy: { backgroundColor: 'rgba(8,10,26,0.45)', alignItems: 'center', justifyContent: 'center' },
+const useStyles = themed((colors) => ({
+  circle: { overflow: 'hidden', backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
+  initials: { fontFamily: fonts.heading },
+  busy: { backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', right: 0, bottom: 0, backgroundColor: colors.flare, borderWidth: 3, borderColor: colors.background, alignItems: 'center', justifyContent: 'center' },
-});
+}));

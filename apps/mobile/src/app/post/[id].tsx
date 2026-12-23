@@ -15,10 +15,12 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { ApiError, postsApi } from '@/lib/api';
 import { findGym } from '@/lib/join-gym';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 /** One post with its comments (opened from the feed, a shared link or a notification). */
 export default function PostScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const [post, setPost] = useState<FeedPost | null>(null);
@@ -175,7 +177,7 @@ export default function PostScreen() {
       {post && !canComment && (
         <View style={[styles.join, { paddingBottom: insets.bottom + space.md }]}>
           <Text variant="small" muted style={{ flex: 1 }}>Join a gym to like and comment.</Text>
-          <Pressable accessibilityRole="button" onPress={findGym} style={styles.joinButton}><Text variant="smallBold" style={{ color: colors.white }}>Find a gym</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={findGym} style={styles.joinButton}><Text variant="smallBold" style={{ color: colors.onFlare }}>Find a gym</Text></Pressable>
         </View>
       )}
 
@@ -200,7 +202,7 @@ export default function PostScreen() {
               accessibilityLabel="Comment"
             />
             <Pressable accessibilityRole="button" accessibilityLabel="Send comment" disabled={!draft.trim() || sending} onPress={() => void send()} style={[styles.send, (!draft.trim() || sending) && { opacity: 0.4 }]}>
-              <PaperPlaneRightIcon size={20} color={colors.white} weight="fill" />
+              <PaperPlaneRightIcon size={20} color={colors.onFlare} weight="fill" />
             </Pressable>
           </View>
         </View>
@@ -212,15 +214,15 @@ export default function PostScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   noComments: { alignItems: 'center', gap: space.sm, paddingVertical: space.lg },
-  rules: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(8,10,26,0.45)', justifyContent: 'center', padding: space.lg },
-  bottom: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border },
+  rules: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: space.lg },
+  bottom: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
   replying: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
-  join: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border },
+  join: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
   joinButton: { minHeight: 44, justifyContent: 'center', backgroundColor: colors.flare, borderRadius: radii.pill, paddingHorizontal: space.lg },
-  input: { flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: colors.background, borderRadius: 22, paddingHorizontal: space.lg, paddingTop: 12, paddingBottom: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.text },
+  input: { flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: colors.soft, borderRadius: 22, paddingHorizontal: space.lg, paddingTop: 12, paddingBottom: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.text },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.flare, alignItems: 'center', justifyContent: 'center' },
-});
+}));

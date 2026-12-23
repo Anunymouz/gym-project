@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import Animated, { FadeInDown, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import type { IconProps } from 'phosphor-react-native';
@@ -13,7 +13,7 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { homeFor } from '@/lib/routes';
 import { useSession } from '@/lib/session';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 const goalIcons: Record<string, ComponentType<IconProps>> = {
   build_strength: BarbellIcon,
@@ -24,6 +24,8 @@ const goalIcons: Record<string, ComponentType<IconProps>> = {
 };
 
 export default function ProfileStep() {
+  const colors = useColors();
+  const styles = useStyles();
   const { status, user, saveProfile } = useSession();
   const [name, setName] = useState({ firstName: user?.firstName ?? '', lastName: user?.lastName ?? '' });
   const [goal, setGoal] = useState<string | null>(user?.goal ?? null);
@@ -85,7 +87,7 @@ export default function ProfileStep() {
               value={phone}
               onChangeText={setPhone}
               placeholder="024 123 4567"
-              placeholderTextColor="#9AA0B4"
+              placeholderTextColor={colors.textMuted}
               keyboardType="phone-pad"
               autoComplete="tel"
               textContentType="telephoneNumber"
@@ -110,24 +112,26 @@ export default function ProfileStep() {
 }
 
 function GoalChip({ label, Icon, selected, onPress }: { label: string; Icon: ComponentType<IconProps>; selected: boolean; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const style = useAnimatedStyle(() => ({ transform: [{ scale: withSpring(selected ? 1.04 : 1, { damping: 14 }) }] }));
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress}>
       <Animated.View style={[styles.goal, selected && styles.goalOn, style]}>
-        <Icon size={20} color={selected ? colors.white : colors.flare} weight={selected ? 'fill' : 'duotone'} />
-        <Text variant="smallBold" style={{ color: selected ? colors.white : colors.text }}>{label}</Text>
+        <Icon size={20} color={selected ? colors.onInk : colors.flare} weight={selected ? 'fill' : 'duotone'} />
+        <Text variant="smallBold" style={{ color: selected ? colors.onInk : colors.text }}>{label}</Text>
       </Animated.View>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   head: { gap: space.sm, marginTop: space.md, alignItems: 'flex-start' },
   inputError: { borderColor: colors.danger },
   error: { color: colors.danger },
   goals: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  goal: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white },
-  goalOn: { backgroundColor: colors.midnight, borderColor: colors.midnight },
-  phoneRow: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+  goal: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radii.pill, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },
+  goalOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  phoneRow: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
   phoneInput: { flex: 1, height: '100%', fontFamily: fonts.medium, fontSize: 16, color: colors.text },
-});
+}));

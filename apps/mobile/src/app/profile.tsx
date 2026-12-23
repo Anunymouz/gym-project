@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -12,12 +12,14 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { useSession } from '@/lib/session';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 type Errors = { firstName?: string; lastName?: string; phone?: string; form?: string };
 
 /** Me → your profile: photo, name (shown across BGYM) and Mobile Money number. */
 export default function EditProfile() {
+  const colors = useColors();
+  const styles = useStyles();
   const { user, saveProfile } = useSession();
   const [name, setName] = useState({ firstName: user?.firstName ?? '', lastName: user?.lastName ?? '' });
   const [phone, setPhone] = useState(user?.phone ? `0${user.phone.slice(4)}` : '');
@@ -72,7 +74,7 @@ export default function EditProfile() {
               value={phone}
               onChangeText={setPhone}
               placeholder="024 123 4567"
-              placeholderTextColor="#9AA0B4"
+              placeholderTextColor={colors.textMuted}
               keyboardType="phone-pad"
               autoComplete="tel"
               textContentType="telephoneNumber"
@@ -101,11 +103,11 @@ export default function EditProfile() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   photo: { alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
-  field: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+  field: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
   fieldError: { borderColor: colors.danger },
   fieldInput: { flex: 1, height: '100%', fontFamily: fonts.medium, fontSize: 16, color: colors.text },
-  readOnly: { backgroundColor: colors.background },
+  readOnly: { backgroundColor: colors.soft },
   error: { color: colors.danger },
-});
+}));

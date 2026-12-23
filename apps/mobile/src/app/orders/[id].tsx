@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { formatGhs, ORDER_STATUS_LABELS, pesewas, type OrderStatus, type OrderSummary } from '@bgym/shared';
@@ -9,8 +9,8 @@ import { Skeleton } from '@/components/motion/skeleton';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { storeApi } from '@/lib/api';
-import { colors, radii, space } from '@/theme';
-import { STATUS_COLOR } from './index';
+import { radii, space, themed, useColors } from '@/theme';
+import { statusColor } from './index';
 
 const ghs = (p: number) => formatGhs(pesewas(p));
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Accra' });
@@ -18,6 +18,8 @@ const STEPS: OrderStatus[] = ['paid', 'preparing', 'ready_for_pickup', 'out_for_
 
 /** One order: where it is, who's bringing it, what's in it. */
 export default function OrderScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [o, setO] = useState<OrderSummary | null>(null);
   useFocusEffect(useCallback(() => void storeApi.order(id).then(setO, () => undefined), [id]));
@@ -37,7 +39,7 @@ export default function OrderScreen() {
     <Screen scroll edges={['top', 'bottom']} style={{ gap: space.lg }}>
       <Header back title={o.number} />
       <View style={styles.card}>
-        <Text variant="heading" style={{ color: STATUS_COLOR[o.status] }}>{ORDER_STATUS_LABELS[o.status]}</Text>
+        <Text variant="heading" style={{ color: statusColor(colors)[o.status] }}>{ORDER_STATUS_LABELS[o.status]}</Text>
         {o.refundDue && <Text variant="small" muted>Your refund is on its way to the account you paid with (usually within a few days).</Text>}
         {!stopped && (
           <View style={{ gap: 0, marginTop: space.sm }}>
@@ -67,7 +69,7 @@ export default function OrderScreen() {
             </View>
             {o.delivery.courierPhone && (
               <Pressable accessibilityRole="button" accessibilityLabel={`Call ${o.delivery.courierName}`} onPress={() => void Linking.openURL(`tel:${o.delivery!.courierPhone}`)} style={styles.call}>
-                <PhoneIcon size={18} color={colors.white} weight="fill" />
+                <PhoneIcon size={18} color={colors.onFlare} weight="fill" />
               </Pressable>
             )}
           </View>
@@ -83,7 +85,7 @@ export default function OrderScreen() {
               <Text><Text variant="bodyBold">{i.quantity} ×</Text> {i.title}</Text>
               {o.status === 'delivered' && (
                 <Pressable accessibilityRole="button" accessibilityLabel={`Review ${i.title}`} hitSlop={10} onPress={() => router.push({ pathname: '/review/[type]/[id]', params: { type: 'product', id: i.productId } })} style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
-                  <Text variant="smallBold" style={{ color: colors.flare }}>Review it</Text>
+                  <Text variant="smallBold" style={{ color: colors.flareText }}>Review it</Text>
                 </Pressable>
               )}
             </View>
@@ -114,14 +116,14 @@ export default function OrderScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.md },
-  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.white, marginTop: 3 },
+const useStyles = themed((colors) => ({
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.md },
+  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, marginTop: 3 },
   dotDone: { borderColor: colors.success, backgroundColor: colors.success },
   lineV: { width: 2, flex: 1, backgroundColor: colors.border, marginVertical: 2 },
   rider: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.flareSoft, borderRadius: radii.md, padding: space.md },
   call: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.flare, alignItems: 'center', justifyContent: 'center' },
-  thumb: { width: 48, height: 48, borderRadius: radii.md, backgroundColor: colors.background },
+  thumb: { width: 48, height: 48, borderRadius: radii.md, backgroundColor: colors.soft },
   divider: { height: 1, backgroundColor: colors.border },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-});
+}));

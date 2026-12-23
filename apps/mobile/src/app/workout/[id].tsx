@@ -14,10 +14,12 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { stepSummary } from '@/components/workouts/step-summary';
 import { workoutsApi } from '@/lib/api';
-import { colors, fonts, radii, space } from '@/theme';
+import { fonts, radii, space, themed, useColors } from '@/theme';
 
 /** A workout: what it's for, the moves in order, and Start (or how to unlock it). */
 export default function WorkoutScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const [w, setW] = useState<WorkoutDetail | null>(null);
@@ -40,9 +42,9 @@ export default function WorkoutScreen() {
         {w ? (
           <View style={styles.hero}>
             <Image source={w.coverUrl ? { uri: w.coverUrl } : undefined} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessibilityIgnoresInvertColors />
-            <LinearGradient colors={['rgba(8,10,26,0.25)', 'rgba(8,10,26,0.2)', 'rgba(8,10,26,0.92)']} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={['rgba(0,0,0,0.25)', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.92)']} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
             <View style={styles.heroText}>
-              <Text variant="label" style={{ color: colors.ember }}>{WORKOUT_GOALS[w.goal]}</Text>
+              <Text variant="label" style={{ color: colors.onDarkMuted }}>{WORKOUT_GOALS[w.goal]}</Text>
               <Text variant="display" style={{ color: colors.white }}>{w.title}</Text>
             </View>
           </View>
@@ -98,9 +100,9 @@ export default function WorkoutScreen() {
       {w && (
         <View style={[styles.footer, { paddingBottom: insets.bottom + space.md }]}>
           {w.locked ? (
-            <Button title="Find a gym to unlock" icon={<LockSimpleIcon size={18} color={colors.white} weight="bold" />} onPress={() => router.navigate('/gyms')} />
+            <Button title="Find a gym to unlock" icon={<LockSimpleIcon size={18} color={colors.onFlare} weight="bold" />} onPress={() => router.navigate('/gyms')} />
           ) : (
-            <Button title={w.doneCount ? 'Start again' : 'Start workout'} icon={<PlayIcon size={18} color={colors.white} weight="fill" />} onPress={() => router.push({ pathname: '/workout/play/[id]', params: { id: w.id } })} />
+            <Button title={w.doneCount ? 'Start again' : 'Start workout'} icon={<PlayIcon size={18} color={colors.onFlare} weight="fill" />} onPress={() => router.push({ pathname: '/workout/play/[id]', params: { id: w.id } })} />
           )}
           {w.doneCount > 0 && <Text variant="small" muted style={{ textAlign: 'center' }}>You’ve done this {w.doneCount === 1 ? 'once' : `${w.doneCount} times`}.</Text>}
         </View>
@@ -110,6 +112,7 @@ export default function WorkoutScreen() {
 }
 
 function Fact({ icon, text }: { icon: ReactNode; text: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.fact}>
       {icon}
@@ -118,19 +121,19 @@ function Fact({ icon, text }: { icon: ReactNode; text: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
-  hero: { height: 340, backgroundColor: colors.midnight, justifyContent: 'flex-end' },
+  hero: { height: 340, backgroundColor: colors.block, justifyContent: 'flex-end' },
   heroText: { padding: space.lg, gap: 4 },
   body: { padding: space.lg, gap: space.md },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '100%' },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.soft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '100%' },
   locked: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.flareSoft, borderRadius: radii.md, padding: space.md },
   steps: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: space.sm },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm },
-  thumb: { width: 52, height: 52, borderRadius: radii.md, backgroundColor: colors.background },
-  number: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.violetSoft },
-  numberText: { fontFamily: fonts.extrabold, fontSize: 18, color: colors.violet },
+  thumb: { width: 52, height: 52, borderRadius: radii.md, backgroundColor: colors.soft },
+  number: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },
+  numberText: { fontFamily: fonts.heading, fontSize: 18, color: colors.link },
   topBar: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row' },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 6, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: space.lg, paddingTop: space.md },
-});
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 6, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: space.lg, paddingTop: space.md },
+}));

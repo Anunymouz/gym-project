@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,10 +16,12 @@ import { ApiError, peopleApi } from '@/lib/api';
 import { followState, followStore, openPerson } from '@/lib/follows';
 import { pushStatus } from '@/lib/push';
 import { timeAgo } from '@/lib/time-ago';
-import { colors, radii, space } from '@/theme';
+import { type Colors, radii, space, themed, useColors } from '@/theme';
 
 /** Who asked to follow you, then new followers, likes and comments, newest first (the bell on Home, or a tapped notification). */
 export default function Activity() {
+  const colors = useColors();
+  const styles = useStyles();
   const [page, setPage] = useState<ActivityPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -85,7 +87,7 @@ export default function Activity() {
             <Header title="Activity" back right={<IconButton label="Notification settings" onPress={() => router.push('/notifications')}><GearSixIcon size={21} color={colors.text} /></IconButton>} />
             {phoneOff && (
               <Pressable accessibilityRole="button" onPress={() => router.push('/notifications')} style={styles.row}>
-                <DeviceMobileIcon size={22} color={colors.violet} weight="duotone" />
+                <DeviceMobileIcon size={22} color={colors.link} weight="duotone" />
                 <Text variant="small" style={{ flex: 1 }}>Turn on notifications to hear about followers, likes and comments on this phone.</Text>
                 <CaretRightIcon size={16} color={colors.textMuted} />
               </Pressable>
@@ -100,7 +102,7 @@ export default function Activity() {
                       <Text variant="bodyBold" style={{ flex: 1 }} numberOfLines={2}>{p.name}</Text>
                     </Pressable>
                     <Pressable accessibilityRole="button" accessibilityLabel={`Confirm ${p.name}`} disabled={!!answering} onPress={() => void answer(p, true)} style={[styles.answer, styles.confirm, answering === p.id && { opacity: 0.6 }]}>
-                      <Text variant="smallBold" style={{ color: colors.white }}>Confirm</Text>
+                      <Text variant="smallBold" style={{ color: colors.onFlare }}>Confirm</Text>
                     </Pressable>
                     <Pressable accessibilityRole="button" accessibilityLabel={`Decline ${p.name}`} disabled={!!answering} onPress={() => void answer(p, false)} style={[styles.answer, answering === p.id && { opacity: 0.6 }]}>
                       <Text variant="smallBold">Decline</Text>
@@ -127,17 +129,19 @@ export default function Activity() {
   );
 }
 
-const KINDS = {
-  follow: { Icon: UsersThreeIcon, color: colors.violet },
+const kinds = (colors: Colors) => ({
+  follow: { Icon: UsersThreeIcon, color: colors.link },
   like: { Icon: HeartIcon, color: colors.flare },
-  comment: { Icon: ChatCircleIcon, color: colors.midnight },
-  reply: { Icon: ChatCircleIcon, color: colors.midnight },
+  comment: { Icon: ChatCircleIcon, color: colors.text },
+  reply: { Icon: ChatCircleIcon, color: colors.text },
   comment_like: { Icon: HeartIcon, color: colors.flare },
-} as const;
+});
 
 /** One line: a follower opens their profile, a like, comment or reply opens the post. */
 function Item({ item, now }: { item: ActivityItem; now: number }) {
-  const { Icon, color } = KINDS[item.type];
+  const colors = useColors();
+  const styles = useStyles();
+  const { Icon, color } = kinds(colors)[item.type];
   const others = 'others' in item && item.others > 0 ? ` and ${item.others} ${item.others === 1 ? 'other' : 'others'}` : '';
   const did = item.type === 'follow' ? ' started following you.' : item.type === 'like' ? ' liked your post.' : ` ${{ reply: 'replied to you', comment: 'commented', comment_like: 'liked your comment' }[item.type]}: “${item.text}”`;
   const open = () => (item.type === 'follow' ? openPerson(item.person.id) : router.push({ pathname: '/post/[id]', params: { id: item.post.id } }));
@@ -146,7 +150,7 @@ function Item({ item, now }: { item: ActivityItem; now: number }) {
       <Pressable accessibilityRole="link" accessibilityLabel={`${item.isNew ? 'New: ' : ''}${item.person.name}${others}${did} ${item.type === 'follow' ? 'Open their profile' : 'Open the post'}`} onPress={open} style={styles.person}>
         <View>
           <Avatar author={{ kind: 'member', ...item.person }} gym={{ name: item.person.name, coverUrl: null }} size={44} />
-          <View style={[styles.badge, { backgroundColor: color }]}><Icon size={11} color={colors.white} weight="fill" /></View>
+          <View style={[styles.badge, { backgroundColor: color }]}><Icon size={11} color={colors.background} weight="fill" /></View>
         </View>
         <View style={{ flex: 1 }}>
           <Text numberOfLines={3}><Text variant="bodyBold">{item.person.name}</Text>{others && <Text variant="bodyBold">{others}</Text>}{did}</Text>
@@ -159,14 +163,14 @@ function Item({ item, now }: { item: ActivityItem; now: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xl * 2, gap: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.white, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md },
-  new: { borderColor: colors.flare },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md },
+  new: { borderColor: colors.flareSoft, backgroundColor: colors.flareSoft },
   person: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   answer: { minHeight: 34, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border },
   confirm: { backgroundColor: colors.flare, borderColor: colors.flare },
-  thumb: { width: 46, height: 46, borderRadius: 10, backgroundColor: colors.background },
-  badge: { position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-});
+  thumb: { width: 46, height: 46, borderRadius: 10, backgroundColor: colors.soft },
+  badge: { position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+}));

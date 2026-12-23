@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { CheckCircleIcon, ShieldCheckIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { communityApi } from '@/lib/api';
-import { colors, radii, space } from '@/theme';
+import { radii, space, themed, useColors } from '@/theme';
 
 export const COMMUNITY_RULES = [
   'Be kind. No bullying, harassment, hate or threats.',
@@ -16,6 +16,8 @@ export const COMMUNITY_RULES = [
 
 /** Shown once, before someone's first post, story, comment or review. */
 export function CommunityRules({ onAccepted, intro = 'Everyone on BGYM can see what you post.' }: { onAccepted: () => void; intro?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const accept = async () => {
@@ -31,7 +33,7 @@ export function CommunityRules({ onAccepted, intro = 'Everyone on BGYM can see w
   };
   return (
     <View style={styles.card}>
-      <View style={styles.badge}><ShieldCheckIcon size={30} color={colors.violet} weight="duotone" /></View>
+      <View style={styles.badge}><ShieldCheckIcon size={30} color={colors.link} weight="duotone" /></View>
       <Text variant="title">Our community rules</Text>
       <Text muted>{intro} Keep BGYM a place everyone wants to train.</Text>
       <View style={{ gap: space.md, marginTop: space.sm }}>
@@ -49,8 +51,8 @@ export function CommunityRules({ onAccepted, intro = 'Everyone on BGYM can see w
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.xl, gap: space.md },
-  badge: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.violetSoft, alignItems: 'center', justifyContent: 'center' },
+const useStyles = themed((colors) => ({
+  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.xl, gap: space.md },
+  badge: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
   rule: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
-});
+}));

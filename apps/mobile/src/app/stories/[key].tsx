@@ -3,7 +3,6 @@ import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-n
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +18,7 @@ import { blockPerson } from '@/lib/follows';
 import { askToJoinGym } from '@/lib/join-gym';
 import { storyStore } from '@/lib/story-store';
 import { timeAgo } from '@/lib/time-ago';
-import { colors, space } from '@/theme';
+import { AlwaysDark, dark as colors, space } from '@/theme';
 
 const PHOTO_MS = 5000;
 
@@ -28,6 +27,10 @@ const PHOTO_MS = 5000;
  * previous, hold to pause. Moves on to the next person's stories, and closes at the end.
  */
 export default function StoryViewer() {
+  return <AlwaysDark><StoryViewerContent /></AlwaysDark>;
+}
+
+function StoryViewerContent() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -99,7 +102,7 @@ export default function StoryViewer() {
     return (
       <View style={[styles.screen, { alignItems: 'center', justifyContent: 'center', gap: space.md }]}>
         <Text style={{ color: colors.white }}>This story is no longer available.</Text>
-        <Pressable onPress={close} accessibilityRole="button"><Text variant="bodyBold" style={{ color: colors.ember }}>Close</Text></Pressable>
+        <Pressable onPress={close} accessibilityRole="button"><Text variant="bodyBold" style={{ color: colors.flareText }}>Close</Text></Pressable>
       </View>
     );
   }
@@ -151,7 +154,6 @@ export default function StoryViewer() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
       <Media key={story.id} story={story} width={width} height={height} onReady={() => !paused.current && run(total)} />
 
       {/* Tap zones: left third = back, rest = next; hold anywhere to pause. */}

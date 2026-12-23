@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { PlayIcon, SpeakerHighIcon, SpeakerSlashIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
-import { colors, radii } from '@/theme';
+import { radii, themed, useColors } from '@/theme';
 
 /** expo-video players are controlled by setting properties (outside React state). */
 const setPlayerMuted = (player: VideoPlayer, muted: boolean) => {
@@ -30,6 +30,8 @@ export function PostVideo({
   height: number;
   durationSec?: number;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [started, setStarted] = useState(false);
   return (
     <View style={[styles.box, { width, height }]}>
@@ -67,6 +69,8 @@ export function PostVideo({
 }
 
 function Player({ url, width, height }: { url: string; width: number; height: number }) {
+  const colors = useColors();
+  const styles = useStyles();
   const player = useVideoPlayer(url, (p) => {
     p.loop = true;
     p.play();
@@ -119,14 +123,14 @@ function Player({ url, width, height }: { url: string; width: number; height: nu
   );
 }
 
-const styles = StyleSheet.create({
-  box: { borderRadius: radii.md, overflow: 'hidden', backgroundColor: colors.midnight },
+const useStyles = themed((colors) => ({
+  box: { borderRadius: radii.md, overflow: 'hidden', backgroundColor: colors.block },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   play: {
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: 'rgba(8,10,26,0.55)',
+    backgroundColor: 'rgba(0,0,0,0.55)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingLeft: 3,
@@ -135,7 +139,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 10,
     left: 10,
-    backgroundColor: 'rgba(8,10,26,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.6)',
     borderRadius: 999,
     paddingHorizontal: 9,
     paddingVertical: 3,
@@ -147,8 +151,8 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: 'rgba(8,10,26,0.6)',
+    backgroundColor: 'rgba(0,0,0,0.6)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

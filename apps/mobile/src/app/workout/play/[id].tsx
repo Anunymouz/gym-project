@@ -18,13 +18,17 @@ import { Text } from '@/components/ui/text';
 import { seconds } from '@/components/workouts/step-summary';
 import { workoutsApi } from '@/lib/api';
 import { buildPhases, elapsedSec, leftMs, playerReducer, startPlayer, type PlayerState } from '@/lib/workout-player';
-import { colors, fonts, radii, space } from '@/theme';
+import { AlwaysDark, dark as colors, fonts, radii, space } from '@/theme';
 
 const EFFORT = ['Easy', 'Steady', 'Hard', 'Very hard', 'All out'] as const;
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 /** Follow a workout step by step: demo, sets and reps or a timer, rests, then a summary. */
 export default function Player() {
+  return <AlwaysDark><PlayerContent /></AlwaysDark>;
+}
+
+function PlayerContent() {
   // Keep the screen on while following along (no warning where the browser won't allow it).
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -112,9 +116,9 @@ function Session({ workout: w }: { workout: WorkoutDetail }) {
         </Animated.View>
 
         <Animated.View key={`p-${state.i}`} entering={FadeInUp.duration(320)} style={{ gap: space.sm, alignItems: 'center' }}>
-          {phase.kind === 'ready' && <Text variant="label" style={{ color: colors.ember }}>Get ready</Text>}
-          {phase.kind === 'rest' && <Text variant="label" style={{ color: colors.ember }}>Rest · next up</Text>}
-          {phase.kind === 'work' && <Text variant="label" style={{ color: colors.ember }}>Exercise {stepNo} of {w.steps.length}{phase.sets > 1 ? ` · Set ${phase.set} of ${phase.sets}` : ''}</Text>}
+          {phase.kind === 'ready' && <Text variant="label" style={{ color: colors.flareText }}>Get ready</Text>}
+          {phase.kind === 'rest' && <Text variant="label" style={{ color: colors.flareText }}>Rest · next up</Text>}
+          {phase.kind === 'work' && <Text variant="label" style={{ color: colors.flareText }}>Exercise {stepNo} of {w.steps.length}{phase.sets > 1 ? ` · Set ${phase.set} of ${phase.sets}` : ''}</Text>}
           <Text variant="title" style={{ color: colors.white, textAlign: 'center' }}>{step.exercise.name}</Text>
           {phase.kind === 'rest' && <Text style={{ color: colors.onDarkMuted }}>{phase.nextSet > 1 ? `Set ${phase.nextSet} of ${step.sets ?? 1}` : step.sets && step.sets > 1 ? `${step.sets} sets` : '1 set'}{step.reps ? ` of ${step.reps} reps` : step.durationSec ? ` of ${seconds(step.durationSec)}` : ''}</Text>}
 
@@ -124,7 +128,7 @@ function Session({ workout: w }: { workout: WorkoutDetail }) {
               <Text style={styles.repsLabel}>reps</Text>
             </View>
           ) : (
-            <Ring fraction={fraction ?? 0} label={shownSec != null ? clock(shownSec) : ''} tone={phase.kind === 'rest' ? colors.violet : colors.flare} paused={state.paused} />
+            <Ring fraction={fraction ?? 0} label={shownSec != null ? clock(shownSec) : ''} tone={phase.kind === 'rest' ? colors.link : colors.flare} paused={state.paused} />
           )}
           {phase.kind === 'rest' && (
             <Pressable accessibilityRole="button" accessibilityLabel="Add 15 seconds of rest" onPress={() => dispatch({ type: 'addRest', seconds: 15 })} style={styles.more}>
@@ -149,7 +153,7 @@ function Session({ workout: w }: { workout: WorkoutDetail }) {
                   </View>
                 ))}
                 {step.exercise.tips?.map((tip, i) => (
-                  <Text key={`t${i}`} variant="small" style={{ color: colors.ember }}>Tip: {tip}</Text>
+                  <Text key={`t${i}`} variant="small" style={{ color: colors.flareText }}>Tip: {tip}</Text>
                 ))}
               </Animated.View>
             )}
@@ -169,7 +173,7 @@ function Session({ workout: w }: { workout: WorkoutDetail }) {
           </Pressable>
         ) : (
           <Pressable accessibilityRole="button" accessibilityLabel={state.paused ? 'Resume' : 'Pause'} onPress={() => dispatch({ type: state.paused ? 'resume' : 'pause', now: Date.now() })} style={({ pressed }) => [styles.main, pressed && { transform: [{ scale: 0.96 }] }]}>
-            {state.paused ? <PlayIcon size={24} color={colors.white} weight="fill" /> : <PauseIcon size={24} color={colors.white} weight="fill" />}
+            {state.paused ? <PlayIcon size={24} color={colors.onFlare} weight="fill" /> : <PauseIcon size={24} color={colors.onFlare} weight="fill" />}
             <Text style={styles.mainText}>{state.paused ? 'Resume' : 'Pause'}</Text>
           </Pressable>
         )}
@@ -321,34 +325,34 @@ function Summary({ value, label, icon }: { value: string; label: string; icon?: 
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.midnight },
+  screen: { flex: 1, backgroundColor: colors.background },
   center: { alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg },
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   progress: { flex: 1, flexDirection: 'row', gap: 4 },
   segment: { flex: 1, height: 5, borderRadius: 3 },
   clock: { fontFamily: fonts.bold, fontSize: 15, color: colors.white, fontVariant: ['tabular-nums'], minWidth: 44, textAlign: 'right' },
-  demo: { aspectRatio: 4 / 3, borderRadius: radii.xl, overflow: 'hidden', backgroundColor: '#1A1D3A' },
+  demo: { aspectRatio: 4 / 3, borderRadius: radii.xl, overflow: 'hidden', backgroundColor: colors.soft },
   noDemo: { aspectRatio: undefined, height: 120 },
   reps: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingVertical: space.md },
-  repsValue: { fontFamily: fonts.extrabold, fontSize: 84, lineHeight: 96, color: colors.white, fontVariant: ['tabular-nums'] },
+  repsValue: { fontFamily: fonts.heading, fontSize: 84, lineHeight: 96, color: colors.white, fontVariant: ['tabular-nums'] },
   repsLabel: { fontFamily: fonts.bold, fontSize: 22, color: colors.onDarkMuted },
-  ringText: { fontFamily: fonts.extrabold, fontSize: 44, lineHeight: 52, color: colors.white, fontVariant: ['tabular-nums'] },
+  ringText: { fontFamily: fonts.heading, fontSize: 44, lineHeight: 52, color: colors.white, fontVariant: ['tabular-nums'] },
   howTo: { backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: radii.lg, padding: space.lg, gap: space.md },
   howToHead: { flexDirection: 'row', alignItems: 'center' },
-  howToNo: { fontFamily: fonts.extrabold, color: colors.flare, width: 16 },
-  controls: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingTop: space.lg, backgroundColor: colors.midnight, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.12)' },
+  howToNo: { fontFamily: fonts.heading, color: colors.flare, width: 16 },
+  controls: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingTop: space.lg, backgroundColor: colors.background, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.12)' },
   side: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   main: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 64, paddingHorizontal: 32, borderRadius: 32, backgroundColor: colors.flare },
   more: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: 'rgba(255,255,255,0.12)' },
-  mainText: { fontFamily: fonts.extrabold, fontSize: 18, color: colors.white },
-  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(8,10,26,0.6)', justifyContent: 'flex-end' },
+  mainText: { fontFamily: fonts.heading, fontSize: 18, color: colors.onFlare },
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.white, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, padding: space.lg, gap: space.md },
   summary: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: radii.lg, paddingVertical: space.lg },
-  summaryValue: { fontFamily: fonts.extrabold, fontSize: 26, color: colors.white, fontVariant: ['tabular-nums'] },
+  summaryValue: { fontFamily: fonts.heading, fontSize: 26, color: colors.white, fontVariant: ['tabular-nums'] },
   effort: { flexDirection: 'row', gap: 6 },
   effortItem: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: space.sm, borderRadius: radii.md, backgroundColor: 'rgba(255,255,255,0.07)' },
   effortOn: { backgroundColor: colors.flare },
-  effortNo: { fontFamily: fonts.extrabold, fontSize: 18, color: colors.white },
+  effortNo: { fontFamily: fonts.heading, fontSize: 18, color: colors.white },
   effortLabel: { fontFamily: fonts.semibold, fontSize: 10, color: colors.onDarkMuted },
 });
