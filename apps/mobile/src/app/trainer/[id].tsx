@@ -8,7 +8,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatGhs, pesewas, type TrainerDetail, type TrainerPackageItem, type Rating } from '@bgym/shared';
 import { GlassButton } from '@/components/glass-button';
-import { ArrowLeftIcon, CaretRightIcon, CertificateIcon, MapPinIcon, PackageIcon, ShieldCheckIcon, WifiSlashIcon } from '@/components/icons';
+import { ArrowLeftIcon, CaretRightIcon, CertificateIcon, MapPinIcon, ShieldCheckIcon, WifiSlashIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { DevPaymentSheet } from '@/components/payment/dev-payment-sheet';
 import { ReviewsSection } from '@/components/reviews/reviews-section';
@@ -19,7 +19,7 @@ import { Text } from '@/components/ui/text';
 import { trainersApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { usePayment } from '@/lib/use-payment';
-import { radii, space, themed, useColors } from '@/theme';
+import { space, themed, useColors } from '@/theme';
 
 const ghs = (p: number) => formatGhs(pesewas(p));
 const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -105,10 +105,9 @@ export default function TrainerProfile() {
 
               {t.myPackages.length > 0 && (
                 <View style={styles.myPkg}>
-                  <PackageIcon size={22} color={colors.success} weight="duotone" />
                   <View style={{ flex: 1 }}>
                     {t.myPackages.map((p) => (
-                      <Text key={p.id} variant="bodyBold">{p.sessionsRemaining} of {p.sessionsCount} sessions left · until {date(p.endsAt)}</Text>
+                      <Text key={p.id} variant="bodyBold">{p.sessionsRemaining} of {p.sessionsCount} sessions left, until {date(p.endsAt)}</Text>
                     ))}
                     <Text variant="small" muted>Booking with your package is free.</Text>
                   </View>
@@ -193,7 +192,7 @@ const useStyles = themed((colors) => ({
   body: { padding: space.lg },
   facts: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  myPkg: { flexDirection: 'row', gap: space.md, backgroundColor: colors.successSoft, borderRadius: radii.lg, padding: space.lg, alignItems: 'center' },
+  myPkg: { flexDirection: 'row', paddingBottom: space.lg, borderBottomWidth: 1, borderBottomColor: colors.border },
   pkg: { flexDirection: 'row', gap: space.md, paddingVertical: space.lg, borderBottomWidth: 1, borderBottomColor: colors.border, alignItems: 'center' },
   policy: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   topBar: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row' },

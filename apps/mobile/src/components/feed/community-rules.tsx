@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { CheckCircleIcon, ShieldCheckIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { communityApi } from '@/lib/api';
-import { radii, space, themed, useColors } from '@/theme';
+import { space, themed, useColors } from '@/theme';
 
 export const COMMUNITY_RULES = [
   'Be kind. No bullying, harassment, hate or threats.',
@@ -32,16 +31,12 @@ export function CommunityRules({ onAccepted, intro = 'Everyone on BGYM can see w
     }
   };
   return (
-    <View style={styles.card}>
-      <View style={styles.badge}><ShieldCheckIcon size={30} color={colors.link} weight="duotone" /></View>
+    <View style={{ gap: space.md }}>
       <Text variant="title">Our community rules</Text>
       <Text muted>{intro} Keep BGYM a place everyone wants to train.</Text>
-      <View style={{ gap: space.md, marginTop: space.sm }}>
+      <View>
         {COMMUNITY_RULES.map((r) => (
-          <View key={r} style={styles.rule}>
-            <CheckCircleIcon size={20} color={colors.success} weight="fill" />
-            <Text style={{ flex: 1 }}>{r}</Text>
-          </View>
+          <Text key={r} style={styles.rule}>{r}</Text>
         ))}
       </View>
       <Text variant="small" muted style={{ marginTop: space.sm }}>Posts that break these rules are removed, and people who keep breaking them lose access. Anyone can report a post, and you can block people.</Text>
@@ -52,7 +47,5 @@ export function CommunityRules({ onAccepted, intro = 'Everyone on BGYM can see w
 }
 
 const useStyles = themed((colors) => ({
-  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.xl, gap: space.md },
-  badge: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
-  rule: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  rule: { paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
 }));

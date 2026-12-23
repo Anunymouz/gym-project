@@ -96,11 +96,11 @@ export default function WriteReview() {
           <>
             <View style={{ alignItems: 'center', gap: space.md }}>
               {mine.target.imageUrl && <Image source={{ uri: mine.target.imageUrl }} style={styles.photo} contentFit="cover" />}
-              <Text variant="heading" style={{ textAlign: 'center' }}>How was {mine.target.name}?</Text>
+              <Text variant="title" style={{ textAlign: 'center' }}>How was {mine.target.name}?</Text>
               <View accessibilityRole="radiogroup" accessibilityLabel="Stars" style={{ flexDirection: 'row' }}>
                 {STARS.map((n) => (
                   <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: rating === n }} accessibilityLabel={`${n} ${n === 1 ? 'star' : 'stars'}: ${STAR_LABELS[n]}`} onPress={() => { void Haptics.selectionAsync(); setRating(n); }} style={styles.star}>
-                    <StarIcon size={40} color={n <= rating ? colors.star : colors.outline} weight={n <= rating ? 'fill' : 'regular'} />
+                    <StarIcon size={44} color={n <= rating ? colors.star : colors.outline} weight={n <= rating ? 'fill' : 'regular'} />
                   </Pressable>
                 ))}
               </View>
@@ -128,9 +128,9 @@ export default function WriteReview() {
 }
 
 const useStyles = themed((colors) => ({
-  photo: { width: 84, height: 84, borderRadius: radii.lg, backgroundColor: colors.soft },
+  photo: { width: 120, height: 120, borderRadius: radii.lg, backgroundColor: colors.soft },
   star: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
-  input: { minHeight: 140, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, padding: 14, fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: colors.text },
+  input: { minHeight: 140, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.soft, backgroundColor: colors.soft, padding: 14, fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: colors.text },
   delete: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md },
   wide: { alignSelf: 'stretch', marginTop: space.sm },
 }));

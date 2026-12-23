@@ -27,7 +27,7 @@ export default function Blocked() {
       { text: 'Unblock', onPress: () => void communityApi.unblock(p.id).then(() => setPeople((l) => l?.filter((x) => x.id !== p.id) ?? null)) },
     ]);
   return (
-    <Screen scroll edges={['top', 'bottom']}>
+    <Screen scroll edges={['top', 'bottom']} style={{ gap: 0 }}>
       <Header title="Blocked people" back />
       {error && <Text style={{ color: colors.danger }}>{error}</Text>}
       {!people && !error && [0, 1].map((i) => <Skeleton key={i} height={64} radius={radii.md} />)}
@@ -36,7 +36,7 @@ export default function Blocked() {
       )}
       {people?.map((p) => (
         <View key={p.id} style={styles.row}>
-          <Avatar author={{ kind: 'member', id: p.id, name: p.name, avatarUrl: p.avatarUrl }} gym={{ name: p.name, coverUrl: null }} size={42} />
+          <Avatar author={{ kind: 'member', id: p.id, name: p.name, avatarUrl: p.avatarUrl }} gym={{ name: p.name, coverUrl: null }} size={48} />
           <Text variant="bodyBold" style={{ flex: 1 }} numberOfLines={1}>{p.name}</Text>
           <View style={{ width: 110 }}><Button title="Unblock" variant="secondary" onPress={() => unblock(p)} /></View>
         </View>
@@ -46,5 +46,5 @@ export default function Blocked() {
 }
 
 const useStyles = themed((colors) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
 }));

@@ -48,14 +48,13 @@ export default function ReceiptScreen() {
       {!r && !error && <Skeleton height={420} radius={22} />}
       {error && <Text variant="smallBold" style={{ color: colors.danger }}>{error}</Text>}
       {r && (
-        <Animated.View entering={FadeIn.duration(300)} style={styles.card}>
-          <View style={styles.top}>
-            <CheckCircleIcon size={40} color={colors.success} weight="fill" />
-            <Text variant="display" style={{ marginTop: space.sm }}>{formatGhs(pesewas(r.amountPesewas))}</Text>
-            <Text variant="smallBold" style={{ color: colors.success }}>Paid</Text>
-            {r.gym && <Text variant="small" muted style={{ textAlign: 'center', marginTop: 4 }}>To {r.gym.name}, {r.gym.addressText}, through BGYM</Text>}
+        <Animated.View entering={FadeIn.duration(300)} style={{ gap: space.lg }}>
+          <View style={{ gap: 2 }}>
+            <Text variant="display">{formatGhs(pesewas(r.amountPesewas))}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><CheckCircleIcon size={20} color={colors.success} weight="fill" /><Text variant="bodyBold" style={{ color: colors.success }}>Paid</Text></View>
+            {r.gym && <Text muted>To {r.gym.name}, {r.gym.addressText}, through BGYM</Text>}
           </View>
-          <View style={styles.rows}>
+          <View>
             {rows.map(([k, v]) => (
               <View key={k} style={styles.row}>
                 <Text variant="small" muted>{k}</Text>
@@ -63,7 +62,7 @@ export default function ReceiptScreen() {
               </View>
             ))}
             {/* The full payment reference is long: on its own line so it never overflows. */}
-            <View style={{ gap: 2 }}>
+            <View style={{ gap: 2, paddingTop: space.md }}>
               <Text variant="small" muted>Payment reference</Text>
               <Text variant="small" style={{ fontSize: 12 }} selectable>{r.reference}</Text>
             </View>
@@ -77,8 +76,5 @@ export default function ReceiptScreen() {
 }
 
 const useStyles = themed((colors) => ({
-  card: { backgroundColor: colors.surface, borderRadius: 22, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  top: { alignItems: 'center', padding: space.xl, borderBottomWidth: 1, borderStyle: 'dashed', borderBottomColor: colors.border },
-  rows: { padding: space.lg, gap: space.md },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.lg, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
 }));

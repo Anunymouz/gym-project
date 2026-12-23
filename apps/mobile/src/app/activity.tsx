@@ -87,18 +87,18 @@ export default function Activity() {
             <Header title="Activity" back right={<IconButton label="Notification settings" onPress={() => router.push('/notifications')}><GearSixIcon size={21} color={colors.text} /></IconButton>} />
             {phoneOff && (
               <Pressable accessibilityRole="button" onPress={() => router.push('/notifications')} style={styles.row}>
-                <DeviceMobileIcon size={22} color={colors.link} weight="duotone" />
+                <DeviceMobileIcon size={24} color={colors.text} />
                 <Text variant="small" style={{ flex: 1 }}>Turn on notifications to hear about followers, likes and comments on this phone.</Text>
                 <CaretRightIcon size={16} color={colors.textMuted} />
               </Pressable>
             )}
             {!!page?.requests.length && (
-              <View style={{ gap: space.sm }}>
-                <Text variant="bodyBold">Follow requests</Text>
+              <View>
+                <Text variant="heading" style={{ marginBottom: space.sm }}>Follow requests</Text>
                 {page.requests.map((p) => (
                   <View key={p.id} style={[styles.row, styles.new]}>
                     <Pressable accessibilityRole="link" accessibilityLabel={`${p.name} asked to follow you. Open their profile`} onPress={() => openPerson(p.id)} style={styles.person}>
-                      <Avatar author={{ kind: 'member', ...p }} gym={{ name: p.name, coverUrl: null }} size={44} />
+                      <Avatar author={{ kind: 'member', ...p }} gym={{ name: p.name, coverUrl: null }} size={48} />
                       <Text variant="bodyBold" style={{ flex: 1 }} numberOfLines={2}>{p.name}</Text>
                     </Pressable>
                     <Pressable accessibilityRole="button" accessibilityLabel={`Confirm ${p.name}`} disabled={!!answering} onPress={() => void answer(p, true)} style={[styles.answer, styles.confirm, answering === p.id && { opacity: 0.6 }]}>
@@ -109,7 +109,7 @@ export default function Activity() {
                     </Pressable>
                   </View>
                 ))}
-                {page.items.length > 0 && <Text variant="bodyBold" style={{ marginTop: space.sm }}>Recent</Text>}
+                {page.items.length > 0 && <Text variant="heading" style={{ marginTop: space.lg, marginBottom: space.sm }}>Recent</Text>}
               </View>
             )}
           </View>
@@ -149,12 +149,12 @@ function Item({ item, now }: { item: ActivityItem; now: number }) {
     <View style={[styles.row, item.isNew && styles.new]}>
       <Pressable accessibilityRole="link" accessibilityLabel={`${item.isNew ? 'New: ' : ''}${item.person.name}${others}${did} ${item.type === 'follow' ? 'Open their profile' : 'Open the post'}`} onPress={open} style={styles.person}>
         <View>
-          <Avatar author={{ kind: 'member', ...item.person }} gym={{ name: item.person.name, coverUrl: null }} size={44} />
+          <Avatar author={{ kind: 'member', ...item.person }} gym={{ name: item.person.name, coverUrl: null }} size={48} />
           <View style={[styles.badge, { backgroundColor: color }]}><Icon size={11} color={colors.background} weight="fill" /></View>
         </View>
         <View style={{ flex: 1 }}>
           <Text numberOfLines={3}><Text variant="bodyBold">{item.person.name}</Text>{others && <Text variant="bodyBold">{others}</Text>}{did}</Text>
-          <Text variant="small" muted numberOfLines={1}>{timeAgo(item.at, now)}{item.type !== 'follow' && !item.post.thumbUrl && item.post.text ? ` · ${item.post.text}` : ''}</Text>
+          <Text variant="small" muted numberOfLines={1}>{timeAgo(item.at, now)}{item.type !== 'follow' && !item.post.thumbUrl && item.post.text ? `, on “${item.post.text}”` : ''}</Text>
         </View>
         {item.type !== 'follow' && item.post.thumbUrl && <Image source={{ uri: item.post.thumbUrl }} style={styles.thumb} contentFit="cover" />}
       </Pressable>
@@ -165,12 +165,12 @@ function Item({ item, now }: { item: ActivityItem; now: number }) {
 
 const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xl * 2, gap: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md },
-  new: { borderColor: colors.flareSoft, backgroundColor: colors.flareSoft },
+  content: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xl * 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  new: { backgroundColor: colors.flareSoft, marginHorizontal: -space.lg, paddingHorizontal: space.lg },
   person: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
-  answer: { minHeight: 34, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.border },
-  confirm: { backgroundColor: colors.flare, borderColor: colors.flare },
-  thumb: { width: 46, height: 46, borderRadius: 10, backgroundColor: colors.soft },
-  badge: { position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  answer: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radii.md, backgroundColor: colors.soft },
+  confirm: { backgroundColor: colors.flare },
+  thumb: { width: 48, height: 48, borderRadius: radii.md, backgroundColor: colors.soft },
+  badge: { position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.background, alignItems: 'center', justifyContent: 'center' },
 }));

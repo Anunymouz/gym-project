@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,7 +7,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WORKOUT_GOALS, WORKOUT_LEVELS, type WorkoutDetail } from '@bgym/shared';
 import { GlassButton } from '@/components/glass-button';
-import { ArrowLeftIcon, BarbellIcon, ClockIcon, LightningIcon, LockSimpleIcon, PlayIcon, WifiSlashIcon } from '@/components/icons';
+import { ArrowLeftIcon, LockSimpleIcon, PlayIcon, WifiSlashIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -44,7 +44,7 @@ export default function WorkoutScreen() {
             <Image source={w.coverUrl ? { uri: w.coverUrl } : undefined} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessibilityIgnoresInvertColors />
             <LinearGradient colors={['rgba(0,0,0,0.25)', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.92)']} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
             <View style={styles.heroText}>
-              <Text variant="label" style={{ color: colors.onDarkMuted }}>{WORKOUT_GOALS[w.goal]}</Text>
+              <Text variant="small" style={{ color: colors.white }}>{WORKOUT_GOALS[w.goal]}</Text>
               <Text variant="display" style={{ color: colors.white }}>{w.title}</Text>
             </View>
           </View>
@@ -55,20 +55,16 @@ export default function WorkoutScreen() {
         <View style={styles.body}>
           {w ? (
             <>
-              <Animated.View entering={FadeInDown.duration(380)} style={styles.facts}>
-                <Fact icon={<LightningIcon size={16} color={colors.flare} weight="fill" />} text={WORKOUT_LEVELS[w.level]} />
-                <Fact icon={<ClockIcon size={16} color={colors.flare} weight="bold" />} text={`About ${w.durationMin} min`} />
-                <Fact icon={<BarbellIcon size={16} color={colors.flare} weight="bold" />} text={w.equipment.length ? w.equipment.join(', ') : 'No equipment'} />
-              </Animated.View>
+              <Text variant="bodyBold">{WORKOUT_LEVELS[w.level]}, about {w.durationMin} min, {w.equipment.length ? w.equipment.join(', ').toLowerCase() : 'no equipment'}</Text>
               {w.description && <Text style={{ color: colors.text }}>{w.description}</Text>}
               {w.locked && (
                 <View style={styles.locked}>
                   <LockSimpleIcon size={20} color={colors.flare} weight="bold" />
-                  <Text variant="small" style={{ flex: 1 }}>Join any gym on BGYM to unlock this workout, with step-by-step guidance and demos for every move.</Text>
+                  <Text style={{ flex: 1 }}>Join any gym on BGYM to unlock this workout, with step-by-step guidance and demos for every move.</Text>
                 </View>
               )}
-              <Text variant="label" muted style={{ marginTop: space.sm }}>{w.steps.length} exercises</Text>
-              <View style={styles.steps}>
+              <Text variant="heading" style={{ marginTop: space.sm }}>{w.steps.length} exercises</Text>
+              <View>
                 {w.steps.map((s, i) => {
                   const thumb = s.exercise.media?.thumbUrl ?? (s.exercise.media?.type !== 'video' ? s.exercise.media?.url : null);
                   return (
@@ -111,29 +107,16 @@ export default function WorkoutScreen() {
   );
 }
 
-function Fact({ icon, text }: { icon: ReactNode; text: string }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.fact}>
-      {icon}
-      <Text variant="smallBold" numberOfLines={1} style={{ flexShrink: 1 }}>{text}</Text>
-    </View>
-  );
-}
-
 const useStyles = themed((colors) => ({
   screen: { flex: 1, backgroundColor: colors.background },
   hero: { height: 340, backgroundColor: colors.block, justifyContent: 'flex-end' },
   heroText: { padding: space.lg, gap: 4 },
   body: { padding: space.lg, gap: space.md },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.soft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '100%' },
-  locked: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.flareSoft, borderRadius: radii.md, padding: space.md },
-  steps: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: space.sm },
-  step: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm },
-  thumb: { width: 52, height: 52, borderRadius: radii.md, backgroundColor: colors.soft },
+  locked: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  step: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  thumb: { width: 64, height: 64, borderRadius: radii.md, backgroundColor: colors.soft },
   number: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },
-  numberText: { fontFamily: fonts.heading, fontSize: 18, color: colors.link },
+  numberText: { fontFamily: fonts.heading, fontSize: 18, color: colors.text },
   topBar: { position: 'absolute', left: space.lg, right: space.lg, flexDirection: 'row' },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 6, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: space.lg, paddingTop: space.md },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 6, backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: space.lg, paddingTop: space.md },
 }));

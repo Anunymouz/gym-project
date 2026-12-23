@@ -6,7 +6,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { WorkoutHistoryItem } from '@bgym/shared';
 import { Header } from '@/components/header';
-import { CheckCircleIcon, ClockIcon, LightningIcon, TimerIcon } from '@/components/icons';
+import { TimerIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -46,7 +46,7 @@ export default function WorkoutHistory() {
         sections={sections}
         keyExtractor={(it) => it.id}
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.sm }}
+        contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl }}
         ListHeaderComponent={
           <View style={{ gap: space.md, marginBottom: space.sm }}>
             <Header title="Workout history" back />
@@ -55,19 +55,15 @@ export default function WorkoutHistory() {
             {items?.length === 0 && <EmptyState icon={<TimerIcon size={28} color={colors.flare} weight="duotone" />} title="No workouts yet" body="Finish a workout and it shows up here, with your time and how it felt." action={<Button title="Pick a workout" onPress={() => router.navigate('/workouts')} />} />}
           </View>
         }
-        renderSectionHeader={({ section }) => <Text variant="label" muted style={{ marginTop: space.md }}>{section.title}</Text>}
+        renderSectionHeader={({ section }) => <Text variant="heading" accessibilityRole="header" style={{ marginTop: space.lg }}>{section.title}</Text>}
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(Math.min(index, 6) * 40).duration(320)}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${item.workout.title}, ${day(item.completedAt)}, ${minutes(item.durationSec)}`} onPress={() => router.push({ pathname: '/workout/[id]', params: { id: item.workout.id } })} style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
               <Image source={item.workout.coverUrl ? { uri: item.workout.coverUrl } : undefined} style={styles.cover} contentFit="cover" transition={200} />
               <View style={{ flex: 1, gap: 3 }}>
                 <Text variant="bodyBold" numberOfLines={1}>{item.workout.title}</Text>
-                <Text variant="small" muted>{day(item.completedAt)} · {time(item.completedAt)}</Text>
-                <View style={styles.meta}>
-                  <View style={styles.metaItem}><ClockIcon size={13} color={colors.textMuted} /><Text variant="smallBold" muted>{minutes(item.durationSec)}</Text></View>
-                  <View style={styles.metaItem}><CheckCircleIcon size={13} color={item.exercisesCompleted === item.exercisesTotal ? colors.success : colors.textMuted} weight="fill" /><Text variant="smallBold" muted>{item.exercisesCompleted}/{item.exercisesTotal}</Text></View>
-                  {item.effort && <View style={styles.metaItem}><LightningIcon size={13} color={colors.flare} weight="fill" /><Text variant="smallBold" muted>{EFFORT[item.effort - 1]}</Text></View>}
-                </View>
+                <Text variant="small">{minutes(item.durationSec)}, {item.exercisesCompleted} of {item.exercisesTotal} exercises{item.effort ? `, ${EFFORT[item.effort - 1]!.toLowerCase()}` : ''}</Text>
+                <Text variant="small" muted>{day(item.completedAt)}, {time(item.completedAt)}</Text>
               </View>
             </Pressable>
           </Animated.View>
@@ -80,8 +76,6 @@ export default function WorkoutHistory() {
 }
 
 const useStyles = themed((colors) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, padding: space.sm },
-  cover: { width: 68, height: 68, borderRadius: radii.md, backgroundColor: colors.soft },
-  meta: { flexDirection: 'row', gap: space.md },
-  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  cover: { width: 80, height: 80, borderRadius: radii.md, backgroundColor: colors.soft },
 }));

@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { formatGhs, pesewas, type CheckoutQuote, type SavedAddress } from '@bgym/shared';
 import { Header } from '@/components/header';
-import { CheckCircleIcon, MapPinLineIcon, PlusIcon, ShieldCheckIcon, TruckIcon } from '@/components/icons';
+import { PlusIcon, ShieldCheckIcon, TruckIcon } from '@/components/icons';
 import { DevPaymentSheet } from '@/components/payment/dev-payment-sheet';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
@@ -84,20 +84,19 @@ export default function Checkout() {
   return (
     <Screen scroll edges={['top', 'bottom']} style={{ gap: space.lg }}>
       <Header back title="Checkout" />
-      <View style={{ gap: space.sm }}>
+      <View>
         <Text variant="heading">Deliver to</Text>
         {!addresses && <ActivityIndicator color={colors.flare} />}
         {addresses?.map((a) => {
           const on = a.id === addressId;
           return (
-            <Pressable key={a.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => void choose(a.id)} onLongPress={() => router.push({ pathname: '/store/address', params: { id: a.id } })} style={[styles.address, on && styles.addressOn]}>
-              <MapPinLineIcon size={22} color={on ? colors.flare : colors.textMuted} weight={on ? 'fill' : 'regular'} />
+            <Pressable key={a.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => void choose(a.id)} onLongPress={() => router.push({ pathname: '/store/address', params: { id: a.id } })} style={styles.address}>
               <View style={{ flex: 1 }}>
                 <Text variant="bodyBold">{a.label ?? 'Address'}</Text>
-                <Text variant="small" muted numberOfLines={2}>{a.addressText}{a.landmark ? ` · ${a.landmark}` : ''}</Text>
+                <Text variant="small" muted numberOfLines={2}>{a.addressText}{a.landmark ? `, ${a.landmark}` : ''}</Text>
                 <Text variant="small" muted>{a.contactPhone}</Text>
               </View>
-              {on && <CheckCircleIcon size={20} color={colors.flare} weight="fill" />}
+              <View style={[styles.radio, on && styles.radioOn]} />
             </Pressable>
           );
         })}
@@ -149,9 +148,10 @@ function Row({ label, value, icon }: { label: string; value: string; icon?: Reac
 }
 
 const useStyles = themed((colors) => ({
-  address: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, padding: space.md },
-  addressOn: { borderColor: colors.flare },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: space.sm },
+  address: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.outline },
+  radioOn: { borderColor: colors.flare, borderWidth: 6 },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48 },
   summary: { gap: space.md },
   divider: { height: 1, backgroundColor: colors.border },
   note: { minHeight: 56, backgroundColor: colors.soft, borderRadius: radii.md, padding: space.md, fontFamily: fonts.regular, fontSize: 15, color: colors.text, textAlignVertical: 'top' },

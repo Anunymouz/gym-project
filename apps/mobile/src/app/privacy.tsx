@@ -8,12 +8,11 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { peopleApi } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { radii, space, themed, useColors } from '@/theme';
+import { radii, space, useColors } from '@/theme';
 
 /** Who can see what you post: everyone, or only followers you approve. */
 export default function Privacy() {
   const colors = useColors();
-  const styles = useStyles();
   const { user } = useSession();
   const [isPrivate, setIsPrivate] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
@@ -45,10 +44,10 @@ export default function Privacy() {
       {error && <Text variant="smallBold" style={{ color: colors.danger }} accessibilityRole="alert">{error}</Text>}
       {isPrivate === null && (error ? <Button title="Try again" variant="dark" onPress={() => { setError(null); setAttempt((n) => n + 1); }} /> : <Skeleton height={190} radius={radii.lg} />)}
       {isPrivate !== null && (
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <View style={styles.icon}><LockSimpleIcon size={19} color={colors.text} /></View>
-            <Text variant="bodyBold" style={{ flex: 1 }}>Private account</Text>
+        <View style={{ gap: space.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 }}>
+            <LockSimpleIcon size={24} color={colors.text} />
+            <Text variant="heading" style={{ flex: 1 }}>Private account</Text>
             <Switch
               value={isPrivate}
               disabled={saving}
@@ -60,7 +59,7 @@ export default function Privacy() {
               {...({ activeThumbColor: colors.white } as object)}
             />
           </View>
-          <Text variant="small" muted>
+          <Text>
             {isPrivate
               ? 'Only followers you approve can see your posts, stories, gyms and who you follow. New people have to ask first; you’ll find their requests in Activity. People who already follow you stay.'
               : 'Everyone on BGYM can see your posts and follow you.'}
@@ -75,9 +74,3 @@ export default function Privacy() {
     </Screen>
   );
 }
-
-const useStyles = themed((colors) => ({
-  card: { gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
-}));

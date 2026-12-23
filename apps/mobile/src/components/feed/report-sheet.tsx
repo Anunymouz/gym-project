@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { REPORT_REASONS, type ReportReason } from '@bgym/shared';
-import { CheckCircleIcon, FlagIcon } from '@/components/icons';
+import { CheckCircleIcon, CheckIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { ApiError, feedApi, postsApi, reviewsApi, storiesApi } from '@/lib/api';
-import { radii, space, themed, useColors } from '@/theme';
+import { space, themed, useColors } from '@/theme';
 
 export type ReportTarget = { type: 'post' | 'comment' | 'story' | 'review'; id: string };
 
@@ -54,15 +54,13 @@ export function ReportSheet({ target, onClose }: { target: ReportTarget | null; 
           </View>
         ) : (
           <View style={{ gap: space.md }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <FlagIcon size={22} color={colors.danger} weight="fill" />
-              <Text variant="heading">Report {target?.type ?? 'post'}</Text>
-            </View>
+            <Text variant="title">Report {target?.type ?? 'post'}</Text>
             <Text muted>Why are you reporting it? Nobody will see who reported it.</Text>
-            <View accessibilityRole="radiogroup" style={{ gap: space.sm }}>
+            <View accessibilityRole="radiogroup">
               {(Object.keys(REPORT_REASONS) as ReportReason[]).map((r) => (
-                <Pressable key={r} accessibilityRole="radio" accessibilityState={{ checked: reason === r }} onPress={() => setReason(r)} style={[styles.option, reason === r && styles.optionOn]}>
-                  <Text variant="bodyBold" style={reason === r ? { color: colors.onInk } : undefined}>{REPORT_REASONS[r]}</Text>
+                <Pressable key={r} accessibilityRole="radio" accessibilityState={{ checked: reason === r }} onPress={() => setReason(r)} style={styles.option}>
+                  <Text variant="bodyBold" style={{ flex: 1 }}>{REPORT_REASONS[r]}</Text>
+                  {reason === r && <CheckIcon size={22} color={colors.flareText} weight="bold" />}
                 </Pressable>
               ))}
             </View>
@@ -78,6 +76,5 @@ export function ReportSheet({ target, onClose }: { target: ReportTarget | null; 
 const useStyles = themed((colors) => ({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: { backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.xl },
-  option: { borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingVertical: 14, paddingHorizontal: space.lg },
-  optionOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  option: { flexDirection: 'row', alignItems: 'center', minHeight: 50, borderBottomWidth: 1, borderBottomColor: colors.border },
 }));

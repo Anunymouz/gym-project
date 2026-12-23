@@ -53,7 +53,7 @@ export function FollowButton({ person, initial, large, back, onChange }: { perso
 }
 
 const useStyles = themed((colors) => ({
-  base: { minHeight: 32, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.flare, backgroundColor: colors.flare },
-  large: { minHeight: 46, alignSelf: 'stretch', borderRadius: radii.md },
-  on: { backgroundColor: colors.surface, borderColor: colors.border },
+  base: { minHeight: 36, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 14, borderRadius: radii.md, borderWidth: 1, borderColor: colors.flare, backgroundColor: colors.flare },
+  large: { minHeight: 46, alignSelf: 'stretch' },
+  on: { backgroundColor: colors.soft, borderColor: colors.soft },
 }));
