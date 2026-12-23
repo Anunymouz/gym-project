@@ -3,14 +3,15 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-nat
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { FeedChoice, FeedPost, StoryTray as Tray } from '@bgym/shared';
+import type { FeedChoice, FeedPost, StoryTray as Tray, SuggestedPerson } from '@bgym/shared';
 import { Mark } from '@/components/brand/mark';
 import { Wordmark } from '@/components/brand/wordmark';
 import { PostCard } from '@/components/feed/post-card';
 import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
+import { SuggestionsStrip } from '@/components/feed/suggestions-strip';
 import { StoryTray } from '@/components/feed/story-tray';
 import { IconButton } from '@/components/header';
-import { BellIcon, NewspaperIcon, PlusIcon, ShoppingBagIcon, UsersThreeIcon, WifiSlashIcon } from '@/components/icons';
+import { BellIcon, MagnifyingGlassIcon, NewspaperIcon, PlusIcon, ShoppingBagIcon, UsersThreeIcon, WifiSlashIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,8 @@ import { colors, radii, space } from '@/theme';
 
 type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; posts: FeedPost[]; cursor: string | null };
 const FEED_TABS = [{ value: 'everyone', label: 'For you' }, { value: 'following', label: 'Following' }] as const;
+/** "People to follow" goes after this many posts. */
+const POSTS_BEFORE_PEOPLE = 2;
 
 export default function Home() {
   const tabSpace = useTabBarSpace();
@@ -36,6 +39,7 @@ export default function Home() {
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const [tray, setTray] = useState<Tray | null>(() => storyStore.get());
   const [unread, setUnread] = useState(0);
+  const [suggested, setSuggested] = useState<SuggestedPerson[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const busy = useRef(false);
   const latest = useRef(0); // an answer for the feed you switched away from is dropped
@@ -44,6 +48,7 @@ export default function Home() {
     const request = ++latest.current;
     void storiesApi.tray().then((t) => storyStore.set(t), () => undefined);
     void peopleApi.unread().then(setUnread, () => undefined);
+    if (show === 'everyone') void peopleApi.suggestions().then((p) => setSuggested(p.slice(0, 10)), () => undefined);
     try {
       const page = await feedApi.page(show);
       if (request !== latest.current) return;
@@ -75,7 +80,11 @@ export default function Home() {
     [show, load],
   );
   useEffect(
-    () => feedEvents.onBlocked((id) => setState((s) => (s.status === 'ready' ? { ...s, posts: s.posts.filter((p) => !(p.author.kind === 'member' && p.author.id === id)) } : s))),
+    () =>
+      feedEvents.onBlocked((id) => {
+        setState((s) => (s.status === 'ready' ? { ...s, posts: s.posts.filter((p) => !(p.author.kind === 'member' && p.author.id === id)) } : s));
+        setSuggested((l) => l.filter((p) => p.id !== id));
+      }),
     [],
   );
   const member = !!gyms || !!tray?.postableGyms.length;
@@ -128,6 +137,7 @@ export default function Home() {
   };
 
   const ready = state.status === 'ready' ? state : null;
+  const people = show === 'everyone' && member && suggested.length > 0 ? <SuggestionsStrip people={suggested} /> : null;
 
   const header = (
     <View style={{ gap: space.md }}>
@@ -146,7 +156,10 @@ export default function Home() {
 
       {tray && <StoryTray tray={tray} onCreate={() => compose('story')} />}
 
-      <Segment options={FEED_TABS} value={show} onChange={switchTo} />
+      <View style={styles.tabs}>
+        <View style={{ flex: 1 }}><Segment options={FEED_TABS} value={show} onChange={switchTo} /></View>
+        <IconButton label="Find people" onPress={() => router.push('/find-people')}><MagnifyingGlassIcon size={21} color={colors.text} /></IconButton>
+      </View>
 
       {state.status === 'loading' && [0, 1].map((i) => <Skeleton key={i} height={320} radius={radii.lg} />)}
 
@@ -177,7 +190,7 @@ export default function Home() {
           icon={<UsersThreeIcon size={28} color={colors.flare} weight="duotone" />}
           title="Nothing here yet"
           body="Follow people to see their posts here, along with posts from your gyms."
-          action={<Button title="Find people to follow" onPress={() => switchTo('everyone')} />}
+          action={<Button title="Find people to follow" onPress={() => router.push('/find-people')} />}
         />
       )}
 
@@ -197,11 +210,17 @@ export default function Home() {
       <FlatList
         data={ready?.posts ?? []}
         keyExtractor={(p) => p.id}
-        renderItem={({ item }) => <PostCard post={item} now={now} onReport={setReporting} onGone={drop} />}
+        renderItem={({ item, index }) => (
+          <View style={{ gap: space.md }}>
+            <PostCard post={item} now={now} onReport={setReporting} onGone={drop} />
+            {index === POSTS_BEFORE_PEOPLE - 1 && people}
+          </View>
+        )}
         ListHeaderComponent={header}
         ListFooterComponent={
           ready ? (
             <View style={{ gap: space.md }}>
+              {ready.posts.length < POSTS_BEFORE_PEOPLE && people}
               {loadingMore && <Skeleton height={240} radius={radii.lg} />}
               {!ready.cursor && ready.posts.length > 0 && <Text variant="small" muted style={{ textAlign: 'center' }}>You’re all caught up</Text>}
               <StoreBanner />
@@ -236,6 +255,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: space.sm },
+  tabs: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   dot: { position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.flare, borderWidth: 2, borderColor: colors.white },
   brand: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   join: { gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },

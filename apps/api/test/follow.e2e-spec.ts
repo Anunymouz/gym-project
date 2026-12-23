@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import type { ActivityItem, ActivityPage, CommentThread, FeedPage, PostComment } from '@bgym/shared';
+import type { ActivityItem, ActivityPage, CommentThread, FeedPage, PersonListItem, PostComment, SuggestedPerson } from '@bgym/shared';
 import { AppModule } from '../src/app.module.js';
 import { TokenService } from '../src/auth/token.service.js';
 import { PushService } from '../src/notifications/push.service.js';
@@ -369,6 +369,79 @@ describe('Following people and their profiles (e2e)', () => {
     await like(esi, comment.id).expect(404);
     await http().delete(`/v1/comments/${reply.id}`).set(ama.auth).expect(200);
     await like(kofi, reply.id).expect(404);
+  });
+
+  describe('finding people', () => {
+    const tag = run.slice(-6).replace(/[0-9]/g, (d) => 'ghijklmnop'[Number(d)]!); // letters only, so names stay unique to this run
+    const named = async (p: Person, name: string | null, data: { communityAcceptedAt?: Date | null; isPrivate?: boolean } = {}) => prisma.user.update({ where: { id: p.id }, data: { name, ...data } });
+    const search = async (by: Person, q: string): Promise<PersonListItem[]> => (await http().get('/v1/people').query({ q }).set(by.auth).expect(200)).body;
+
+    it('searches by name: every word starts a part of the name; who you follow first', async () => {
+      const [me, kwame, akua, nana] = [await user('fsme'), await member('fskwame'), await member('fsakua'), await member('fsnana')];
+      await named(kwame, `Kwame Zed${tag}`);
+      await named(akua, `Akua Zed${tag}`);
+      await named(nana, `Nana-Yaa Zed${tag}`);
+      const names = async (q: string) => (await search(me, q)).map((p) => p.name.split(' ')[0]);
+      expect(await search(me, `zed${tag}`)).toHaveLength(3);
+      expect(await names(`ZED${tag} kwa`)).toEqual(['Kwame']);
+      expect(await names(`yaa zed${tag}`)).toEqual(['Nana-Yaa']);
+      expect(await names(`nana-y zed${tag}`)).toEqual(['Nana-Yaa']);
+      // Not the middle of a word, not an email, and no wildcards.
+      expect(await names(`wame zed${tag}`)).toEqual([]);
+      expect(await search(me, `fskwame.${run}@example.com`)).toEqual([]);
+      expect(await search(me, `%% zed${tag}`)).toEqual([]);
+      expect(await search(me, `z_d${tag}`)).toEqual([]);
+
+      await prisma.follow.create({ data: { followerId: me.id, followedId: nana.id } });
+      await prisma.follow.create({ data: { followerId: akua.id, followedId: kwame.id } });
+      expect(await search(me, `zed${tag}`)).toEqual([
+        { id: nana.id, name: `Nana-Yaa Zed${tag}`, avatarUrl: null, followedByMe: true, requestedByMe: false, mine: false },
+        expect.objectContaining({ id: kwame.id, followedByMe: false }),
+        expect.objectContaining({ id: akua.id }),
+      ]);
+      await http().get('/v1/people').query({ q: 'k' }).set(me.auth).expect(400);
+      await http().get('/v1/people').query({ q: 'kwame' }).expect(401);
+    });
+
+    it('leaves out yourself, blocked and suspended people, and anyone who hasn’t joined in; private accounts can be found', async () => {
+      const [me, blocked, blocker, gone, quiet, hush] = [await member('fxme'), await member('fxblocked'), await member('fxblocker'), await member('fxgone'), await member('fxquiet'), await member('fxhush')];
+      for (const [p, n] of [[me, 'Me'], [blocked, 'Blocked'], [blocker, 'Blocker'], [gone, 'Gone']] as const) await named(p, `${n} Qux${tag}`);
+      await named(quiet, `Quiet Qux${tag}`, { communityAcceptedAt: null });
+      await named(hush, `Hush Qux${tag}`, { isPrivate: true });
+      await http().put(`/v1/me/blocks/${blocked.id}`).set(me.auth).expect(204);
+      await http().put(`/v1/me/blocks/${me.id}`).set(blocker.auth).expect(204);
+      await prisma.user.update({ where: { id: gone.id }, data: { status: 'suspended' } });
+      expect((await search(me, `qux${tag}`)).map((p) => p.id)).toEqual([hush.id]);
+      // Following someone is joining in too.
+      await prisma.follow.create({ data: { followerId: quiet.id, followedId: hush.id } });
+      expect((await search(me, `qux${tag}`)).map((p) => p.id).sort()).toEqual([hush.id, quiet.id].sort());
+    });
+
+    it('suggests followers, people your people follow, and people who post from your gym, and says why', async () => {
+      const [me, fan, friend, friend2, theirs, poster, secret, shy, asked, blocked] = [await member('sgme'), await member('sgfan'), await member('sgfriend'), await member('sgfriendtwo'), await member('sgtheirs'), await member('sgposter'), await member('sgsecret'), await member('sgshy'), await member('sgasked'), await member('sgblocked')];
+      const suggestions = async (): Promise<SuggestedPerson[]> => (await http().get('/v1/me/suggestions').set(me.auth).expect(200)).body;
+      await prisma.user.updateMany({ where: { id: { in: [secret.id, asked.id] } }, data: { isPrivate: true } });
+      await prisma.follow.createMany({
+        data: [[fan, me], [blocked, me], [asked, me], [me, friend], [me, friend2], [friend, theirs], [friend2, theirs], [friend, me], [friend, fan]].map(([a, b]) => ({ followerId: a!.id, followedId: b!.id })),
+      });
+      await prisma.post.createMany({ data: [poster, secret, friend, blocked].map((p) => ({ gymId, authorUserId: p.id, authorKind: 'member' as const, body: 'Hi' })) });
+      await follow(me, asked.id).expect(200);
+      await http().put(`/v1/me/blocks/${blocked.id}`).set(me.auth).expect(204);
+
+      const list = await suggestions();
+      const why = (p: Person) => list.find((s) => s.id === p.id)?.reason;
+      expect(list[0]).toEqual({ id: fan.id, name: 'sgfan Tester', avatarUrl: null, followedByMe: false, requestedByMe: false, mine: false, reason: 'Follows you' });
+      expect(why(theirs)).toMatch(/^Followed by sgfriend(two)? Tester and 1 other$/);
+      expect(why(poster)).toBe('Posts from Legon Strength Club');
+      // Already followed or asked, blocked, yourself; and a member who hasn't shown where they train.
+      for (const p of [me, friend, friend2, asked, blocked, secret, shy]) expect(why(p)).toBeUndefined();
+      expect(new Set(list.map((s) => s.id)).size).toBe(list.length);
+      expect(list.length).toBeLessThanOrEqual(20);
+
+      await http().put(`/v1/me/following/${fan.id}`).set(me.auth).expect(200);
+      expect((await suggestions()).map((s) => s.id)).not.toContain(fan.id);
+      await http().get('/v1/me/suggestions').expect(401);
+    });
   });
 
   describe('private accounts', () => {

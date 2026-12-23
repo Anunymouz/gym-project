@@ -79,6 +79,7 @@ function App() {
         <Stack.Screen name="post/[id]" />
         <Stack.Screen name="person/[id]" />
         <Stack.Screen name="follows/[id]" />
+        <Stack.Screen name="find-people" />
         <Stack.Screen name="compose" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="stories/[key]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="blocked" />

@@ -61,6 +61,7 @@
 6. Private account: **Follow** → **Requested** → they **Confirm** in Activity → their posts and stories open. Turn it on in **Me → Privacy**.
 7. Someone likes or comments on your post → phone alert → the post (also in **Activity**).
 8. On a post: **Reply** under a comment → the reply shows under it → the person answered gets an alert.
+9. **Find people** (search button on Home) → suggestions, or search by name → **Follow**.
 
 ### M10. Leave a review
 1. Gym, trainer or product page → Reviews → **Write a review** (also from a past booking or a delivered order).
