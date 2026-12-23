@@ -8,7 +8,7 @@ import { ProductEditor } from '@/components/store/product-editor';
 import { PageHeader } from '@/components/ui/page-header';
 import { api } from '@/lib/api.server';
 
-export const metadata: Metadata = { title: 'Product · Partner' };
+export const metadata: Metadata = { title: 'Product, Partner' };
 
 export default function Page({ params }: PageProps<'/partner/products/[id]'>) {
   return (
@@ -23,7 +23,7 @@ async function Edit({ params }: { params: PageProps<'/partner/products/[id]'>['p
   const [product, categories] = await Promise.all([api<SellerProduct>(`/v1/partner/products/${encodeURIComponent(id)}`), api<StoreCategory[]>('/v1/store/categories')]);
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/partner/products" className="inline-flex items-center gap-1.5 self-start text-sm font-bold text-mute hover:text-flare"><ArrowLeft size={16} aria-hidden /> All products</Link>
+      <Link href="/partner/products" className="inline-flex items-center gap-1.5 self-start text-sm font-bold text-mute hover:text-flare-text"><ArrowLeft size={16} aria-hidden /> All products</Link>
       <PageHeader title={product.title} />
       <ProductEditor scope="partner" initial={product} categories={categories} listHref="/partner/products" />
     </div>

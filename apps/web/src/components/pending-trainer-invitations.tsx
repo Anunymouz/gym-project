@@ -21,15 +21,15 @@ export function PendingTrainerInvitations({ invitations }: { invitations: MyTrai
   return (
     <div className="mb-6 flex flex-col gap-3">
       {invitations.map((inv) => (
-        <section key={inv.id} className="flex flex-wrap items-center gap-4 rounded-card border-2 border-flare/30 bg-flare-50 p-5">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white text-flare"><Barbell size={26} weight="duotone" aria-hidden /></span>
+        <section key={inv.id} className="flex flex-wrap items-center gap-4 rounded-card bg-flare-soft p-5">
+          <span className="grid size-12 shrink-0 place-items-center rounded-card bg-surface text-flare-text"><Barbell size={26} weight="duotone" aria-hidden /></span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-extrabold">Coach at {inv.gym.name}</h2>
-            <p className="text-sm text-midnight/80">{inv.invitedBy ?? 'The gym'} invited you to join as a personal trainer. Members will book and pay you in the BGYM app.</p>
+            <h2 className="text-2xl font-display">Coach at {inv.gym.name}</h2>
+            <p className="text-sm text-ink/80">{inv.invitedBy ?? 'The gym'} invited you to join as a personal trainer. Members will book and pay you in the BGYM app.</p>
           </div>
           <div className="flex gap-2">
-            <button type="button" disabled={busy !== null} onClick={() => respond(inv.id, false)} className="h-11 rounded-control border-[1.5px] border-line bg-white px-4 text-sm font-bold hover:bg-cloud">Decline</button>
-            <button type="button" disabled={busy !== null} onClick={() => respond(inv.id, true)} className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-5 text-sm font-bold text-white hover:bg-[#f04e14] disabled:opacity-70">
+            <button type="button" disabled={busy !== null} onClick={() => respond(inv.id, false)} className="h-11 rounded-control border-[1.5px] border-outline bg-surface px-4 text-sm font-bold hover:bg-soft">Decline</button>
+            <button type="button" disabled={busy !== null} onClick={() => respond(inv.id, true)} className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-5 text-sm font-bold text-on-flare hover:bg-flare-hover disabled:opacity-70">
               {busy === inv.id && <CircleNotch size={18} className="animate-spin" aria-hidden />} Accept and set up
             </button>
           </div>

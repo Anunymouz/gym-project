@@ -3,18 +3,18 @@ import localFont from 'next/font/local';
 import { sidebarBootScript } from '@/lib/sidebar';
 import './globals.css';
 
-// Self-hosted Outfit (SIL OFL): no third-party font requests, works with a strict CSP.
-const outfit = localFont({
+// The member app's fonts, self-hosted (SIL OFL): no third-party font requests, works with a strict CSP.
+const archivo = localFont({
   src: [
-    { path: './fonts/outfit-latin-400-normal.woff2', weight: '400', style: 'normal' },
-    { path: './fonts/outfit-latin-500-normal.woff2', weight: '500', style: 'normal' },
-    { path: './fonts/outfit-latin-600-normal.woff2', weight: '600', style: 'normal' },
-    { path: './fonts/outfit-latin-700-normal.woff2', weight: '700', style: 'normal' },
-    { path: './fonts/outfit-latin-800-normal.woff2', weight: '800', style: 'normal' },
+    { path: './fonts/archivo-400.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/archivo-500.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/archivo-600.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/archivo-700.woff2', weight: '700', style: 'normal' },
   ],
-  variable: '--font-outfit',
+  variable: '--font-archivo',
   display: 'swap',
 });
+const bigShoulders = localFont({ src: './fonts/big-shoulders-800.woff2', weight: '800', variable: '--font-big-shoulders', display: 'swap' });
 
 export const metadata: Metadata = {
   title: { default: 'BGYM for business', template: '%s · BGYM' },
@@ -23,13 +23,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0D1028',
+  themeColor: '#121212',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     // The boot script may set data-sidebar before React loads, hence suppressHydrationWarning.
-    <html lang="en-GH" className={`${outfit.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en-GH" className={`${archivo.variable} ${bigShoulders.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: sidebarBootScript }} />
       </head>

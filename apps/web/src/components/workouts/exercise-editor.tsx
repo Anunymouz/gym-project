@@ -10,8 +10,8 @@ import { mediaSrc } from '@/lib/media';
 import { preparePhoto } from '@/lib/prepare-photo';
 import { checkVideo, uploadVideo, type VideoProgress } from '@/lib/upload-video';
 
-const field = 'h-11 w-full rounded-control border border-line bg-white px-3 outline-none focus:border-flare aria-[invalid=true]:border-danger';
-const area = 'w-full rounded-control border border-line bg-white px-3 py-2 outline-none focus:border-flare aria-[invalid=true]:border-danger';
+const field = 'h-11 w-full rounded-control border border-transparent bg-soft px-3 outline-none focus:border-flare aria-[invalid=true]:border-danger';
+const area = 'w-full rounded-control border border-transparent bg-soft px-3 py-2 outline-none focus:border-flare aria-[invalid=true]:border-danger';
 
 /** A list of short lines (steps or tips) edited one per row. */
 function Lines({ label, hint, items, max, errorKey, errors, onChange, placeholder }: { label: string; hint: string; items: string[]; max: number; errorKey: string; errors: Record<string, string>; onChange: (items: string[]) => void; placeholder: string }) {
@@ -25,12 +25,12 @@ function Lines({ label, hint, items, max, errorKey, errors, onChange, placeholde
           <li key={i} className="flex items-start gap-2">
             <span className="mt-2.5 w-5 shrink-0 text-right text-sm font-bold text-mute">{i + 1}.</span>
             <textarea rows={1} value={line} maxLength={300} placeholder={placeholder} aria-label={`${label} ${i + 1}`} aria-invalid={!!errors[`${errorKey}.${i}`]} onChange={(e) => onChange(items.map((l, j) => (j === i ? e.target.value : l)))} className={`${area} min-h-11 resize-y`} />
-            <button type="button" aria-label={`Remove ${label.toLowerCase()} ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))} className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-full text-mute hover:bg-danger-50 hover:text-danger"><X size={16} aria-hidden /></button>
+            <button type="button" aria-label={`Remove ${label.toLowerCase()} ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))} className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-full text-mute hover:bg-danger-soft hover:text-danger"><X size={16} aria-hidden /></button>
           </li>
         ))}
       </ol>
       {err && <p className="text-sm font-semibold text-danger">{err}</p>}
-      <button type="button" disabled={items.length >= max} onClick={() => onChange([...items, ''])} className="inline-flex h-9 items-center gap-1 self-start rounded-control px-2.5 text-sm font-bold text-flare hover:bg-flare-50 disabled:opacity-40"><Plus size={16} weight="bold" aria-hidden /> Add a line</button>
+      <button type="button" disabled={items.length >= max} onClick={() => onChange([...items, ''])} className="inline-flex h-9 items-center gap-1 self-start rounded-control px-2.5 text-sm font-bold text-flare-text hover:bg-flare-soft disabled:opacity-40"><Plus size={16} weight="bold" aria-hidden /> Add a line</button>
     </fieldset>
   );
 }
@@ -101,10 +101,10 @@ export function ExerciseEditor({ initial }: { initial: ExerciseItem | null }) {
 
   const media = exercise?.media;
   return (
-    <div className="grid gap-5 2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <form onSubmit={(e) => { e.preventDefault(); save(); }} className="flex flex-col gap-5 rounded-card border border-line bg-white p-5">
+    <div className="grid gap-x-12 gap-y-6 *:min-w-0 2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <form onSubmit={(e) => { e.preventDefault(); save(); }} className="flex flex-col gap-5 border-t border-line pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold">{exercise ? 'Details' : 'New exercise'}</h2>
+          <h2 className="text-2xl font-display">Details</h2>
           <div className="flex gap-2">
             {imported && <Badge tone="info">From {exercise.source}</Badge>}
             {exercise && !exercise.isActive && <Badge tone="neutral">Hidden</Badge>}
@@ -142,7 +142,7 @@ export function ExerciseEditor({ initial }: { initial: ExerciseItem | null }) {
         <Lines label="Steps" hint="Short, plain steps a beginner can follow while they move. Up to 10." items={instructions} max={10} errorKey="instructions" errors={errors} onChange={setInstructions} placeholder="Stand with your feet shoulder-width apart." />
         <Lines label="Tips" hint="Common mistakes and easier or harder options. Optional, up to 5." items={tips} max={5} errorKey="tips" errors={errors} onChange={setTips} placeholder="Keep your heels down." />
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 rounded-control bg-midnight px-5 text-sm font-bold text-white hover:bg-indigo disabled:opacity-60">
+          <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 rounded-control bg-ink px-5 text-sm font-bold text-on-ink hover:opacity-85 disabled:opacity-60">
             {pending && !progress && <CircleNotch size={18} className="animate-spin" aria-hidden />} {exercise ? 'Save changes' : 'Save and add a demo'}
           </button>
           {message.ok && <p role="status" className="inline-flex items-center gap-1.5 text-sm font-semibold text-success"><CheckCircle size={18} weight="fill" aria-hidden /> {message.ok}</p>}
@@ -151,39 +151,39 @@ export function ExerciseEditor({ initial }: { initial: ExerciseItem | null }) {
       </form>
 
       <div className="grid gap-5 self-start md:grid-cols-2 2xl:grid-cols-1">
-        <section className="flex flex-col gap-3 rounded-card border border-line bg-white p-5">
+        <section className="flex flex-col gap-3 border-t border-line pt-5">
           <div>
-            <h2 className="text-lg font-extrabold">Demo</h2>
+            <h2 className="text-2xl font-display">Demo</h2>
             <p className="text-sm text-mute">A clear photo of the position, or a video of one or two reps (up to {MAX_EXERCISE_VIDEO_SECONDS} seconds, no sound needed). Film in good light with the whole body in frame.</p>
           </div>
           {!exercise ? (
-            <p className="rounded-control bg-cloud p-4 text-sm text-mute">Save the exercise first, then add a demo.</p>
+            <p className="rounded-control bg-soft p-4 text-sm text-mute">Save the exercise first, then add a demo.</p>
           ) : (
             <>
-              <div className="overflow-hidden rounded-lg bg-cloud">
+              <div className="overflow-hidden rounded-control bg-soft">
                 {progress ? (
                   <div className="grid aspect-video place-items-center p-4 text-center text-sm font-semibold text-mute">
                     <span className="flex flex-col items-center gap-2">
-                      <CircleNotch size={26} className="animate-spin text-flare" aria-hidden />
+                      <CircleNotch size={26} className="animate-spin text-flare-text" aria-hidden />
                       {progress.stage === 'uploading' ? `Uploading… ${Math.round(progress.fraction * 100)}%` : 'Getting the video ready…'}
                     </span>
                   </div>
                 ) : media?.type === 'video' ? (
-                  <video key={media.url} src={mediaSrc(media.url)} poster={media.thumbUrl ? mediaSrc(media.thumbUrl) : undefined} controls muted loop playsInline preload="metadata" className="aspect-video w-full bg-midnight object-contain" />
+                  <video key={media.url} src={mediaSrc(media.url)} poster={media.thumbUrl ? mediaSrc(media.thumbUrl) : undefined} controls muted loop playsInline preload="metadata" className="aspect-video w-full bg-block object-contain" />
                 ) : media?.type === 'image' ? (
                   // eslint-disable-next-line @next/next/no-img-element -- server-resized
                   <img src={mediaSrc(media.url)} alt={`${exercise.name} demo`} className="aspect-video w-full object-contain" />
                 ) : media?.type === 'animation' ? (
-                  <p className="p-4 text-sm text-mute">Uses the animation from {exercise.source}. It shows in the app; <a href={media.url} target="_blank" rel="noopener noreferrer" className="font-bold text-flare underline">open it</a>. Add a photo or video to use BGYM’s own instead.</p>
+                  <p className="p-4 text-sm text-mute">Uses the animation from {exercise.source}. It shows in the app; <a href={media.url} target="_blank" rel="noopener noreferrer" className="font-bold text-flare-text underline">open it</a>. Add a photo or video to use BGYM’s own instead.</p>
                 ) : (
                   <p className="grid aspect-video place-items-center text-sm text-mute">No demo yet</p>
                 )}
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={pending} onClick={() => photoInput.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-control border-[1.5px] border-line px-3 text-sm font-bold hover:bg-cloud disabled:opacity-60"><ImageSquare size={18} aria-hidden /> {media?.type === 'image' ? 'Replace photo' : 'Photo'}</button>
-                <button type="button" disabled={pending} onClick={() => videoInput.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-control border-[1.5px] border-line px-3 text-sm font-bold hover:bg-cloud disabled:opacity-60"><FilmStrip size={18} aria-hidden /> {media?.type === 'video' ? 'Replace video' : 'Video'}</button>
+                <button type="button" disabled={pending} onClick={() => photoInput.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-control border-[1.5px] border-outline px-3 text-sm font-bold hover:bg-soft disabled:opacity-60"><ImageSquare size={18} aria-hidden /> {media?.type === 'image' ? 'Replace photo' : 'Photo'}</button>
+                <button type="button" disabled={pending} onClick={() => videoInput.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-control border-[1.5px] border-outline px-3 text-sm font-bold hover:bg-soft disabled:opacity-60"><FilmStrip size={18} aria-hidden /> {media?.type === 'video' ? 'Replace video' : 'Video'}</button>
                 {(media?.type === 'image' || media?.type === 'video') && (
-                  <button type="button" disabled={pending} onClick={() => { if (confirm('Remove this demo?')) start(async () => { after(await clearExerciseMedia(exercise.id), 'Demo removed.'); }); }} className="inline-flex h-10 items-center gap-2 rounded-control px-3 text-sm font-bold text-danger hover:bg-danger-50"><Trash size={18} aria-hidden /> Remove</button>
+                  <button type="button" disabled={pending} onClick={() => { if (confirm('Remove this demo?')) start(async () => { after(await clearExerciseMedia(exercise.id), 'Demo removed.'); }); }} className="inline-flex h-10 items-center gap-2 rounded-control px-3 text-sm font-bold text-danger hover:bg-danger-soft"><Trash size={18} aria-hidden /> Remove</button>
                 )}
               </div>
               <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => uploadPhoto(e.target.files?.[0])} />
@@ -193,13 +193,13 @@ export function ExerciseEditor({ initial }: { initial: ExerciseItem | null }) {
         </section>
 
         {exercise && (
-          <section className="flex flex-col gap-3 rounded-card border border-line bg-white p-5">
-            <h2 className="text-lg font-extrabold">In the library</h2>
+          <section className="flex flex-col gap-3 border-t border-line pt-5">
+            <h2 className="text-2xl font-display">In the library</h2>
             <p className="text-sm text-mute">
               {exercise.usedIn > 0 ? `Used ${exercise.usedIn} time${exercise.usedIn === 1 ? '' : 's'} in workouts. ` : 'Not in any workout yet. '}
               {exercise.isActive ? 'Hidden exercises stay in existing workouts but can’t be added to new ones.' : 'It’s hidden from the workout builder.'}
             </p>
-            <button type="button" disabled={pending} onClick={() => start(async () => { after(await setExerciseActive(exercise.id, !exercise.isActive), exercise.isActive ? 'Hidden from the builder.' : 'Back in the builder.'); })} className="inline-flex h-10 items-center gap-2 self-start rounded-control border-[1.5px] border-line px-3 text-sm font-bold hover:bg-cloud">
+            <button type="button" disabled={pending} onClick={() => start(async () => { after(await setExerciseActive(exercise.id, !exercise.isActive), exercise.isActive ? 'Hidden from the builder.' : 'Back in the builder.'); })} className="inline-flex h-10 items-center gap-2 self-start rounded-control border-[1.5px] border-outline px-3 text-sm font-bold hover:bg-soft">
               {exercise.isActive ? <><EyeSlash size={18} aria-hidden /> Hide</> : <><ArrowCounterClockwise size={18} aria-hidden /> Show again</>}
             </button>
           </section>

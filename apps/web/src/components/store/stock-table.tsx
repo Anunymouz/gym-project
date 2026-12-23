@@ -9,9 +9,9 @@ import { setStock } from '@/app/(dashboards)/store-actions';
 export function StockTable({ scope, products }: { scope: 'partner' | 'own'; products: SellerProduct[] }) {
   const rows = products.filter((p) => p.status !== 'archived').flatMap((p) => p.variants.filter((v) => v.isActive).map((v) => ({ product: p.title, ...v })));
   return (
-    <div className="overflow-x-auto rounded-card border border-line bg-white">
+    <div className="relative overflow-x-auto border-t border-line">
       <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="border-b border-line text-xs text-mute uppercase">
+        <thead className="border-b border-line text-xs text-mute">
           <tr><th className="px-5 py-3">Product</th><th className="px-5 py-3">Option</th><th className="px-5 py-3">SKU</th><th className="px-5 py-3">Held for payments</th><th className="px-5 py-3">In stock</th></tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -39,7 +39,7 @@ function StockRow({ scope, row }: { scope: 'partner' | 'own'; row: { id: string;
     });
   };
   return (
-    <tr className={low ? 'bg-flare-50/50' : undefined}>
+    <tr className={low ? 'bg-flare-soft/50' : undefined}>
       <td className="px-5 py-2.5 font-semibold">{row.product}</td>
       <td className="px-5 py-2.5">{row.name}</td>
       <td className="px-5 py-2.5 font-mono text-xs">{row.sku}</td>
@@ -49,7 +49,7 @@ function StockRow({ scope, row }: { scope: 'partner' | 'own'; row: { id: string;
           <label htmlFor={`st-${row.id}`} className="sr-only">Stock for {row.product} {row.name}</label>
           <input id={`st-${row.id}`} inputMode="numeric" value={value} disabled={pending} onChange={(e) => { setValue(e.target.value.replace(/\D/g, '')); setState({}); }} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && save()} className={`h-9 w-24 rounded-control border px-2 tabular-nums outline-none focus:border-flare ${low ? 'border-flare' : 'border-line'}`} />
           {state.ok && <CheckCircle size={18} weight="fill" className="text-success" aria-label="Saved" />}
-          {low && !state.error && <span className="text-xs font-bold text-flare">Low</span>}
+          {low && !state.error && <span className="text-xs font-bold text-flare-text">Low</span>}
         </div>
         {state.error && <p role="alert" className="mt-1 text-xs font-semibold text-danger">{state.error}</p>}
       </td>

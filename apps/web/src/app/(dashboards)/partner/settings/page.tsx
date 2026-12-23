@@ -23,10 +23,10 @@ async function Settings() {
     <div className="flex flex-col gap-5">
       <PageHeader title="Settings" subtitle={me.name} />
       <PickupForm scope="partner" pickup={me.pickup} />
-      <section className="rounded-card border border-line bg-white p-5 text-sm">
-        <h2 className="text-lg font-extrabold">Your account</h2>
+      <section className="border-t border-line pt-5 text-sm">
+        <h2 className="text-2xl font-display">Your account</h2>
         <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-          <div><dt className="text-mute">Contact</dt><dd className="font-semibold">{me.contactEmail} · {me.contactPhone}</dd></div>
+          <div><dt className="text-mute">Contact</dt><dd className="font-semibold">{me.contactEmail}, {me.contactPhone}</dd></div>
           <div><dt className="text-mute">BGYM commission</dt><dd className="font-semibold">{formatPercent(me.commissionBps)} of each sale</dd></div>
           <div><dt className="text-mute">People with access</dt><dd className="font-semibold">{me.users.map((u) => u.name ?? u.email).join(', ')}</dd></div>
         </dl>

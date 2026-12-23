@@ -1,44 +1,100 @@
 @import 'tailwindcss';
 
-/* BGYM brand tokens (brand/README.md, packages/shared/src/brand.ts). Dashboards use one light theme. */
+/* The member app's colours (apps/mobile/src/theme.tsx). Light here, dark below: pages follow the computer's setting. */
 @theme {
-  --color-midnight: #0d1028;
-  --color-night: #080a1a;
-  --color-indigo: #231b5e;
+  --color-page: #ffffff;
+  /* Dialogs and menus. */
+  --color-surface: #ffffff;
+  /* Quiet fills: inputs, chart bars, photos still loading. */
+  --color-soft: #f1f1f2;
+  --color-line: #e7e7e8;
+  /* Outlines of things you can choose. */
+  --color-outline: #b9babd;
+  /* Text, strong buttons and the chosen option. */
+  --color-ink: #121212;
+  --color-on-ink: #ffffff;
+  --color-mute: #5f6063;
+  /* Dark in both themes: the sidebar, video players. */
+  --color-block: #121212;
   --color-flare: #ff5a1f;
-  --color-flare-50: #fff0ea;
-  --color-flare-100: #ffd5c4;
-  --color-ember: #ff8a3d;
-  --color-violet: #6c5ce7;
-  --color-violet-50: #eeebff;
-  --color-cloud: #f5f6fa;
-  --color-line: #e6e8f0;
-  --color-mute: #6b7280;
-  --color-sidebar-mute: #8a90b0;
-  --color-success: #16a34a;
-  --color-success-50: #e7f7ec;
-  --color-star: #f59e0b;
-  --color-danger: #dc2626;
-  --color-danger-50: #fdecec;
+  --color-flare-hover: #f04e14;
+  --color-on-flare: #160a05;
+  /* Orange as text: darker on white so it can be read. */
+  --color-flare-text: #c23a06;
+  --color-flare-soft: #ffede5;
+  --color-link: #1f5fbf;
+  --color-link-soft: #e9f0fa;
+  --color-success: #157a3c;
+  --color-success-soft: #e6f5eb;
+  --color-danger: #c81e1e;
+  --color-danger-soft: #fdecec;
+  --color-star: #f2b705;
 
-  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 
-  --radius-card: 18px;
-  --radius-control: 12px;
+  --radius-card: 12px;
+  --radius-control: 8px;
 }
 
-html {
-  color-scheme: light;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #111214;
+    --color-surface: #1b1d20;
+    --color-soft: #25282c;
+    --color-line: #2b2e32;
+    --color-outline: #4a4d52;
+    --color-ink: #f5f5f4;
+    --color-on-ink: #121212;
+    --color-mute: #a2a4a8;
+    --color-block: #1b1d20;
+    --color-flare-text: #ff7a47;
+    --color-flare-soft: #3a1d12;
+    --color-link: #7fb0f5;
+    --color-link-soft: #1a2a40;
+    --color-success: #5ccb86;
+    --color-success-soft: #14301f;
+    --color-danger: #ff8a80;
+    --color-danger-soft: #3b1a1a;
+  }
 }
 
-body {
-  background: var(--color-cloud);
-  color: var(--color-midnight);
-  font-feature-settings: 'ss01';
+/* Headings and numbers. */
+@utility font-display {
+  font-family: var(--font-big-shoulders), var(--font-sans);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+  }
+
+  dialog {
+    background: var(--color-surface);
+    color: inherit;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Tables sit straight on the page, so their first and last columns line up with the headings. */
+:is(th, td):first-child {
+  padding-left: 0;
+}
+:is(th, td):last-child {
+  padding-right: 0;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-ember);
+  outline: 3px solid var(--color-flare);
   outline-offset: 2px;
 }
 

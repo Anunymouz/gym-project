@@ -11,7 +11,7 @@ export function GymSwitcher({ gyms, current, action }: { gyms: Array<{ id: strin
       <select
         id="gym-switcher" name="gymId" defaultValue={current}
         onChange={() => form.current?.requestSubmit()}
-        className="w-full rounded-lg bg-white/10 px-2 py-1.5 font-bold text-white outline-none [&>option]:text-midnight"
+        className="w-full rounded-control bg-white/10 px-2 py-2 font-bold text-white [&>option]:text-[#121212]"
       >
         {gyms.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
       </select>

@@ -8,7 +8,7 @@ import { PickupForm } from '@/components/store/pickup-form';
 import { PageHeader } from '@/components/ui/page-header';
 import { api } from '@/lib/api.server';
 
-export const metadata: Metadata = { title: 'Delivery · Admin' };
+export const metadata: Metadata = { title: 'Delivery, Admin' };
 
 export default function Page() {
   return (

@@ -30,8 +30,8 @@ async function Fees() {
       <FeeForm kind="trainer" currentBps={settings.trainerBps} />
       <p className="text-sm text-mute">Special rates for individual trainers are set under Trainers.</p>
 
-      <section aria-labelledby="history-title" className="rounded-card border border-line bg-white">
-        <h2 id="history-title" className="px-5 pt-5 font-bold">Changes</h2>
+      <section aria-labelledby="history-title" className="border-t border-line">
+        <h2 id="history-title" className="pt-5 font-display text-2xl">Changes</h2>
         {settings.history.length === 0 ? (
           <p className="px-5 pt-2 pb-5 text-mute">No changes yet.</p>
         ) : (
@@ -41,7 +41,7 @@ async function Fees() {
                 <span>
                   {h.gym ? <><span className="font-bold">{h.gym}</span>: special rate {pct(h.fromBps)} → {pct(h.toBps)}</> : <>{h.kind === 'trainer' ? 'Trainer fee' : 'Membership fee'} {pct(h.fromBps)} → <span className="font-bold">{pct(h.toBps)}</span></>}
                 </span>
-                <span className="text-mute">{h.by ?? 'Unknown'} · {formatDateTime(h.at)}</span>
+                <span className="text-mute">{h.by ?? 'Unknown'}, {formatDateTime(h.at)}</span>
               </li>
             ))}
           </ul>

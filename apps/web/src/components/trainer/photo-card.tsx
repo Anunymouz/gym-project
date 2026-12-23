@@ -28,18 +28,18 @@ export function PhotoCard({ photoUrl: initial, name }: { photoUrl: string | null
     });
   };
   return (
-    <section id="photo" className="flex scroll-mt-6 flex-wrap items-center gap-5 rounded-card border border-line bg-white p-5">
-      <div className="grid size-28 shrink-0 place-items-center overflow-hidden rounded-full bg-cloud text-mute">
+    <section id="photo" className="flex scroll-mt-6 flex-wrap items-center gap-5 border-t border-line pt-5">
+      <div className="grid size-20 shrink-0 sm:size-28 place-items-center overflow-hidden rounded-full bg-soft text-mute">
         {/* eslint-disable-next-line @next/next/no-img-element -- server-resized */}
         {url ? <img src={mediaSrc(url)} alt={name ?? 'Your photo'} className="size-full object-cover" /> : <UserCircle size={64} weight="thin" aria-hidden />}
       </div>
-      <div className="min-w-0 flex-1">
-        <h2 className="text-lg font-extrabold">Your photo</h2>
+      <div className="min-w-[60%] flex-1 sm:min-w-0">
+        <h2 className="text-2xl font-display">Your photo</h2>
         <p className="text-sm text-mute">A clear, friendly photo of your face, ideally at the gym. Members book trainers they can picture.</p>
         {error && <p role="alert" className="mt-1 text-sm font-semibold text-danger">{error}</p>}
       </div>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => upload(e.target.files?.[0])} />
-      <button type="button" disabled={pending} onClick={() => input.current?.click()} className="inline-flex h-11 items-center gap-2 rounded-control bg-midnight px-4 text-sm font-bold text-white hover:bg-indigo disabled:opacity-60">
+      <button type="button" disabled={pending} onClick={() => input.current?.click()} className="inline-flex h-11 items-center gap-2 rounded-control bg-ink px-4 text-sm font-bold text-on-ink hover:opacity-85 disabled:opacity-60">
         {pending ? <CircleNotch size={18} className="animate-spin" aria-hidden /> : <Camera size={18} aria-hidden />} {url ? 'Change photo' : 'Upload photo'}
       </button>
     </section>

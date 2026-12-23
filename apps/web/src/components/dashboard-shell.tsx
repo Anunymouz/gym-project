@@ -115,7 +115,7 @@ export function DashboardShell({ dashboard, account, children }: { dashboard: Da
   return (
     <div className="min-h-dvh lg:flex">
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-midnight px-4 py-3 lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-block px-4 py-3 lg:hidden">
         <Image src="/brand/bgym-lockup-on-dark.svg" alt="BGYM" width={106} height={30} priority />
         <button
           type="button"
@@ -131,7 +131,7 @@ export function DashboardShell({ dashboard, account, children }: { dashboard: Da
 
       {open && (
         <div
-          className="fixed inset-0 z-30 bg-night/60 lg:hidden"
+          className="fixed inset-0 z-30 bg-black/60 lg:hidden"
           aria-hidden="true"
           onClick={() => setOpen(false)}
         />
@@ -140,12 +140,12 @@ export function DashboardShell({ dashboard, account, children }: { dashboard: Da
       <aside
         id={navId}
         className={clsx(
-          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-midnight px-4 py-6 text-[#C9CDE0] transition-[translate,width] duration-200 ease-out',
+          'fixed inset-y-0 left-0 z-40 flex w-60 flex-col bg-block px-5 py-6 text-white/75 scheme-dark transition-[translate,width] duration-200 ease-out',
           'lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 lg:collapsed:w-[76px] lg:collapsed:px-3',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="mb-7 flex items-center justify-between gap-2 px-2 lg:collapsed:flex-col lg:collapsed:gap-4 lg:collapsed:px-0">
+        <div className="mb-6 flex items-center justify-between gap-2 lg:collapsed:flex-col lg:collapsed:gap-4 lg:collapsed:px-0">
           <Link href={base} className="shrink-0">
             <Image
               src="/brand/bgym-lockup-on-dark.svg"
@@ -172,15 +172,15 @@ export function DashboardShell({ dashboard, account, children }: { dashboard: Da
             aria-expanded={!collapsed}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={`${collapsed ? 'Expand' : 'Collapse'} sidebar (Ctrl+B)`}
-            className="hidden size-9 shrink-0 place-items-center rounded-control text-sidebar-mute transition-colors hover:bg-white/10 hover:text-white lg:grid"
+            className="hidden size-9 shrink-0 place-items-center rounded-control text-white/60 transition-colors hover:bg-white/10 hover:text-white lg:grid"
           >
-            <SidebarSimple size={20} weight={collapsed ? 'regular' : 'duotone'} aria-hidden />
+            <SidebarSimple size={20} aria-hidden />
           </button>
         </div>
 
         <nav
           aria-label={config.name}
-          className="flex flex-1 flex-col gap-1 overflow-y-auto lg:collapsed:overflow-visible"
+          className="-mx-5 flex flex-1 flex-col overflow-x-hidden overflow-y-auto px-5 lg:collapsed:mx-0 lg:collapsed:overflow-visible lg:collapsed:px-0"
         >
           {/* The highlighted section comes from the URL, which dynamic pages only know at request time. */}
           <Suspense fallback={<NavLinks dashboard={dashboard} section={undefined} onNavigate={() => setOpen(false)} />}>
@@ -191,7 +191,7 @@ export function DashboardShell({ dashboard, account, children }: { dashboard: Da
         {account}
       </aside>
 
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-12 lg:py-10"><div className="mx-auto max-w-6xl">{children}</div></main>
     </div>
   );
 }
@@ -213,20 +213,20 @@ function NavLinks({ dashboard, section, onNavigate }: { dashboard: DashboardId; 
                 aria-current={active ? 'page' : undefined}
                 onClick={onNavigate}
                 className={clsx(
-                  'group/nav relative flex items-center gap-3 rounded-control px-3 py-2.5 font-semibold transition-colors lg:collapsed:justify-center lg:collapsed:px-0',
-                  active ? 'bg-flare/15 text-white' : 'hover:bg-white/5 hover:text-white',
+                  'group/nav relative -mx-5 flex items-center gap-3 border-l-4 px-4 py-2.5 -outline-offset-2 transition-colors lg:collapsed:-mx-3 lg:collapsed:justify-center lg:collapsed:pr-4',
+                  active ? 'border-flare font-bold text-white' : 'border-transparent hover:text-white',
                 )}
               >
                 <Icon
-                  size={21}
-                  weight={active ? 'duotone' : 'regular'}
-                  className={clsx('shrink-0', active ? 'text-flare' : 'text-sidebar-mute')}
+                  size={22}
+                  weight={active ? 'fill' : 'regular'}
+                  className="shrink-0"
                 />
                 <span className="truncate lg:collapsed:sr-only">{item.label}</span>
                 {/* Hover/focus label while collapsed (the sr-only text above is what screen readers use). */}
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute top-1/2 left-full z-50 ml-3 hidden -translate-y-1/2 rounded-lg bg-night px-2.5 py-1.5 text-sm whitespace-nowrap text-white opacity-0 shadow-lg transition-opacity group-hover/nav:opacity-100 group-focus-visible/nav:opacity-100 lg:collapsed:block"
+                  className="pointer-events-none absolute top-1/2 left-full z-50 ml-3 hidden -translate-y-1/2 rounded-control bg-black px-2.5 py-1.5 text-sm whitespace-nowrap text-white opacity-0 shadow-lg transition-opacity group-hover/nav:opacity-100 group-focus-visible/nav:opacity-100 lg:collapsed:block"
                 >
                   {item.label}
                 </span>

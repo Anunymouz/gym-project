@@ -14,7 +14,7 @@ function toForm(p: GymProfile): Form {
   return { name: p.name, description: p.description ?? '', phone: local, email: p.email ?? '', addressText: p.addressText, facilities: p.facilities, openingHours: hours };
 }
 
-const control = 'h-11 rounded-control border border-line bg-white px-3 outline-none focus:border-flare disabled:bg-cloud disabled:text-mute aria-[invalid=true]:border-danger';
+const control = 'h-11 rounded-control border border-transparent bg-soft px-3 outline-none focus:border-flare disabled:bg-soft disabled:text-mute aria-[invalid=true]:border-danger';
 const field = `${control} w-full`;
 const timeField = `${control} w-[8.5rem] tabular-nums`;
 
@@ -78,7 +78,7 @@ export function GymSettingsForm({ profile, canEdit }: { profile: GymProfile; can
             </Field>
             <div className="md:col-span-2">
               <Field id="description" label="About the gym" error={err.description} hint={`${form.description.length}/600`}>
-                <textarea id="description" value={form.description} onChange={(e) => set('description', e.target.value)} maxLength={600} rows={4} className="w-full rounded-control border border-line bg-white px-3 py-2 outline-none focus:border-flare disabled:bg-cloud" />
+                <textarea id="description" value={form.description} onChange={(e) => set('description', e.target.value)} maxLength={600} rows={4} className="w-full rounded-control border border-transparent bg-soft px-3 py-2 outline-none focus:border-flare disabled:bg-soft" />
               </Field>
             </div>
           </div>
@@ -89,7 +89,7 @@ export function GymSettingsForm({ profile, canEdit }: { profile: GymProfile; can
           description="Members see whether you’re open now. Add a second session for a midday break."
           action={
             canEdit && (
-              <button type="button" onClick={() => set('openingHours', { ...form.openingHours, ...Object.fromEntries(['tue', 'wed', 'thu', 'fri'].map((d) => [d, form.openingHours.mon])) })} className="inline-flex items-center gap-1.5 text-sm font-bold text-flare hover:underline">
+              <button type="button" onClick={() => set('openingHours', { ...form.openingHours, ...Object.fromEntries(['tue', 'wed', 'thu', 'fri'].map((d) => [d, form.openingHours.mon])) })} className="inline-flex items-center gap-1.5 text-sm font-bold text-flare-text hover:underline">
                 <Copy size={16} aria-hidden /> Copy Monday to weekdays
               </button>
             )
@@ -114,14 +114,14 @@ export function GymSettingsForm({ profile, canEdit }: { profile: GymProfile; can
                         <span className="text-mute">to</span>
                         <input type="time" step={300} value={s.close} aria-label={`${WEEK_DAY_LABELS[day]} session ${i + 1} closes`} onChange={(e) => setDay(day, sessions.map((x, j) => (j === i ? { ...x, close: e.target.value } : x)))} className={timeField} />
                         {canEdit && sessions.length > 1 && (
-                          <button type="button" onClick={() => setDay(day, sessions.filter((_, j) => j !== i))} aria-label={`Remove ${WEEK_DAY_LABELS[day]} session ${i + 1}`} className="grid size-9 place-items-center rounded-control text-mute hover:bg-cloud hover:text-danger">
+                          <button type="button" onClick={() => setDay(day, sessions.filter((_, j) => j !== i))} aria-label={`Remove ${WEEK_DAY_LABELS[day]} session ${i + 1}`} className="grid size-9 place-items-center rounded-control text-mute hover:bg-soft hover:text-danger">
                             <Trash size={18} aria-hidden />
                           </button>
                         )}
                       </div>
                     ))}
                     {canEdit && open && sessions.length < 3 && toMin(sessions.at(-1)!.close) < 22 * 60 && (
-                      <button type="button" onClick={() => setDay(day, [...sessions, nextSession(sessions.at(-1))])} className="inline-flex items-center gap-1 self-start text-sm font-bold text-mute hover:text-midnight">
+                      <button type="button" onClick={() => setDay(day, [...sessions, nextSession(sessions.at(-1))])} className="inline-flex items-center gap-1 self-start text-sm font-bold text-mute hover:text-ink">
                         <Plus size={14} weight="bold" aria-hidden /> Add session
                       </button>
                     )}
@@ -143,7 +143,7 @@ export function GymSettingsForm({ profile, canEdit }: { profile: GymProfile; can
                   type="button"
                   aria-pressed={on}
                   onClick={() => set('facilities', on ? form.facilities.filter((x) => x !== f) : [...form.facilities, f])}
-                  className={clsx('rounded-full border-[1.5px] px-3.5 py-1.5 text-sm font-bold transition-colors disabled:opacity-70', on ? 'border-midnight bg-midnight text-white' : 'border-line bg-white text-mute hover:text-midnight')}
+                  className={clsx('rounded-control border-[1.5px] px-3.5 py-1.5 text-sm font-bold transition-colors disabled:opacity-70', on ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface text-mute hover:text-ink')}
                 >
                   {f}
                 </button>
@@ -163,11 +163,11 @@ export function GymSettingsForm({ profile, canEdit }: { profile: GymProfile; can
             </p>
             <div className="flex gap-2">
               {dirty && (
-                <button type="button" onClick={() => { setForm(initial); setState({}); }} className="h-10 rounded-control border-[1.5px] border-line px-4 text-sm font-bold hover:bg-cloud">
+                <button type="button" onClick={() => { setForm(initial); setState({}); }} className="h-10 rounded-control border-[1.5px] border-outline px-4 text-sm font-bold hover:bg-soft">
                   Discard
                 </button>
               )}
-              <button type="submit" disabled={!dirty || saving} className="inline-flex h-10 items-center gap-2 rounded-control bg-flare px-4 text-sm font-bold text-white hover:bg-[#f04e14] disabled:opacity-60">
+              <button type="submit" disabled={!dirty || saving} className="inline-flex h-10 items-center gap-2 rounded-control bg-flare px-4 text-sm font-bold text-on-flare hover:bg-flare-hover disabled:opacity-60">
                 {saving && <CircleNotch size={18} className="animate-spin" aria-hidden />}
                 Save changes
               </button>
@@ -181,10 +181,10 @@ export function GymSettingsForm({ profile, canEdit }: { profile: GymProfile; can
 
 function Section({ title, description, action, children }: { title: string; description: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-card border border-line bg-white p-5">
+    <section className="border-t border-line pt-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-extrabold">{title}</h2>
+          <h2 className="text-2xl font-display">{title}</h2>
           <p className="text-sm text-mute">{description}</p>
         </div>
         {action}
@@ -215,7 +215,7 @@ function Toggle({ checked, label, onChange }: { checked: boolean; label: string;
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={clsx('relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60', checked ? 'bg-flare' : 'bg-[#D9DCEA]')}
+      className={clsx('relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60', checked ? 'bg-flare' : 'bg-outline')}
     >
       <span className={clsx('absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform', checked && 'translate-x-5')} />
     </button>

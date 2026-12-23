@@ -5,7 +5,7 @@ import { CheckCircle, CircleNotch, Crosshair, MapPin } from '@phosphor-icons/rea
 import { parseCoordinates, type GymLocation } from '@bgym/shared';
 import { applyForGym, type ApplyState } from './actions';
 
-const field = 'h-12 w-full rounded-control border border-line bg-white px-3 outline-none focus:border-flare aria-[invalid=true]:border-danger';
+const field = 'h-12 w-full rounded-control border border-transparent bg-soft px-3 outline-none focus:border-flare aria-[invalid=true]:border-danger';
 
 export function ApplyForm({ askName }: { askName: boolean }) {
   const [owner, setOwner] = useState({ firstName: '', lastName: '' });
@@ -72,10 +72,10 @@ export function ApplyForm({ askName }: { askName: boolean }) {
         <input id="phone" type="tel" inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="024 000 0000" aria-invalid={!!err.phone} className={field} />
       </Field>
 
-      <fieldset className="flex flex-col gap-2 rounded-card border border-line bg-cloud/60 p-4">
+      <fieldset className="flex flex-col gap-2 rounded-card border border-line bg-soft/60 p-4">
         <legend className="px-1 text-sm font-bold">Location on the map</legend>
         <p className="text-sm text-mute">Members search by distance, so pin the gym’s entrance. Easiest if you’re at the gym now.</p>
-        <button type="button" onClick={useMyLocation} disabled={locating} className="inline-flex h-11 items-center justify-center gap-2 rounded-control bg-midnight px-4 text-sm font-bold text-white hover:bg-indigo disabled:opacity-70">
+        <button type="button" onClick={useMyLocation} disabled={locating} className="inline-flex h-11 items-center justify-center gap-2 rounded-control bg-ink px-4 text-sm font-bold text-on-ink hover:opacity-85 disabled:opacity-70">
           {locating ? <CircleNotch size={18} className="animate-spin" aria-hidden /> : <Crosshair size={18} weight="bold" aria-hidden />}
           Use my current location
         </button>
@@ -83,8 +83,8 @@ export function ApplyForm({ askName }: { askName: boolean }) {
         <input id="coords" value={pasted} onChange={(e) => onPaste(e.target.value)} placeholder="5.6357, -0.1573" className={field} />
         {location && (
           <p className="inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-success">
-            <CheckCircle size={18} weight="fill" aria-hidden /> Pinned at {location.lat}, {location.lng} ·{' '}
-            <a href={`https://www.google.com/maps?q=${location.lat},${location.lng}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-flare underline">
+            <CheckCircle size={18} weight="fill" aria-hidden /> Pinned at {location.lat}, {location.lng}{' '}
+            <a href={`https://www.google.com/maps?q=${location.lat},${location.lng}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-flare-text underline">
               <MapPin size={14} aria-hidden /> check on the map
             </a>
           </p>
@@ -93,11 +93,11 @@ export function ApplyForm({ askName }: { askName: boolean }) {
       </fieldset>
 
       <Field id="description" label="About the gym (optional)" hint="You can finish this later">
-        <textarea id="description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={600} rows={3} className="w-full rounded-control border border-line bg-white px-3 py-2 outline-none focus:border-flare" />
+        <textarea id="description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={600} rows={3} className="w-full rounded-control border border-transparent bg-soft px-3 py-2 outline-none focus:border-flare" />
       </Field>
 
       {state.error && <p role="alert" className="text-sm font-semibold text-danger">{state.error}</p>}
-      <button type="submit" disabled={pending} className="inline-flex h-12 items-center justify-center gap-2 rounded-control bg-flare font-bold text-white hover:bg-[#f04e14] disabled:opacity-70">
+      <button type="submit" disabled={pending} className="inline-flex h-12 items-center justify-center gap-2 rounded-control bg-flare font-bold text-on-flare hover:bg-flare-hover disabled:opacity-70">
         {pending && <CircleNotch size={20} className="animate-spin" aria-hidden />}
         Create my gym
       </button>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { SignInForm } from './sign-in-form';
 
@@ -7,14 +8,21 @@ export const metadata: Metadata = { title: 'Sign in' };
 
 export default function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-cloud px-4 py-10">
-      <div className="w-full max-w-sm rounded-[24px] border border-line bg-white p-7 shadow-[0_24px_60px_rgba(13,16,40,0.08)]">
-        <Image src="/brand/bgym-mark.svg" alt="" width={88} height={76} className="mx-auto" priority />
-        <h1 className="mt-4 text-center text-2xl font-extrabold">Sign in to BGYM</h1>
-        <p className="mt-1 text-center text-mute">For gyms, trainers, store partners and the BGYM team.</p>
-        <Suspense>
-          <Form searchParams={searchParams} />
-        </Suspense>
+    <main className="flex min-h-dvh flex-col lg:grid lg:grid-cols-2">
+      <div className="relative isolate flex h-56 shrink-0 flex-col justify-between bg-[#121212] p-5 text-white sm:p-10 lg:h-auto">
+        <Image src="/photos/portal.jpg" alt="" fill priority sizes="(min-width: 1024px) 50vw, 100vw" className="-z-20 object-cover" />
+        <div className="absolute inset-0 -z-10 bg-linear-to-t from-[#121212]/90 to-[#121212]/40" aria-hidden />
+        <Link href="/" className="self-start"><Image src="/brand/bgym-lockup-on-dark.svg" alt="BGYM" width={127} height={36} priority /></Link>
+        <p className="max-w-lg font-display text-4xl text-balance lg:text-7xl lg:leading-[0.95]">Your gym floor, from the front desk.</p>
+      </div>
+      <div className="flex flex-1 flex-col justify-center px-5 py-10 sm:px-10">
+        <div className="mx-auto w-full max-w-sm">
+          <h1 className="font-display text-5xl">Sign in</h1>
+          <p className="mt-2 text-mute">For gyms, trainers, store partners and the BGYM team.</p>
+          <Suspense>
+            <Form searchParams={searchParams} />
+          </Suspense>
+        </div>
       </div>
     </main>
   );

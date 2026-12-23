@@ -10,8 +10,8 @@ import { mediaSrc } from '@/lib/media';
 import { preparePhoto } from '@/lib/prepare-photo';
 import { ExerciseThumb } from './exercise-thumb';
 
-const field = 'h-11 w-full rounded-control border border-line bg-white px-3 outline-none focus:border-flare aria-[invalid=true]:border-danger';
-const num = 'h-10 w-full rounded-control border border-line bg-white px-2 text-center outline-none focus:border-flare aria-[invalid=true]:border-danger';
+const field = 'h-11 w-full rounded-control border border-transparent bg-soft px-3 outline-none focus:border-flare aria-[invalid=true]:border-danger';
+const num = 'h-10 w-full rounded-control border border-transparent bg-soft px-2 text-center outline-none focus:border-flare aria-[invalid=true]:border-danger';
 
 type Step = { key: string; exerciseId: string; sets: string; mode: 'reps' | 'time'; amount: string; rest: string; notes: string };
 let nextKey = 0;
@@ -102,10 +102,10 @@ export function WorkoutBuilder({ initial, library }: { initial: AdminWorkout | n
     });
 
   return (
-    <div className="grid gap-5 2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <form onSubmit={(e) => { e.preventDefault(); save(); }} className="flex min-w-0 flex-col gap-5 rounded-card border border-line bg-white p-5">
+    <div className="grid gap-x-12 gap-y-6 *:min-w-0 2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <form onSubmit={(e) => { e.preventDefault(); save(); }} className="flex min-w-0 flex-col gap-5 border-t border-line pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold">{workout ? 'Details' : 'New workout'}</h2>
+          <h2 className="text-2xl font-display">Details</h2>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 text-sm font-semibold text-mute"><Clock size={16} aria-hidden /> About {minutes} min</span>
             {workout && <Badge tone={workout.isPublished ? 'success' : 'neutral'}>{workout.isPublished ? 'Published' : 'Draft'}</Badge>}
@@ -119,7 +119,7 @@ export function WorkoutBuilder({ initial, library }: { initial: AdminWorkout | n
           </div>
           <div className="flex flex-col gap-1.5 sm:col-span-2">
             <label htmlFor="description" className="text-sm font-bold">What it’s for</label>
-            <textarea id="description" rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Who it suits, what they need, how it should feel." className="rounded-control border border-line bg-white px-3 py-2.5 outline-none focus:border-flare" />
+            <textarea id="description" rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Who it suits, what they need, how it should feel." className="rounded-control border border-transparent bg-soft px-3 py-2.5 outline-none focus:border-flare" />
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="level" className="text-sm font-bold">Level</label>
@@ -129,7 +129,7 @@ export function WorkoutBuilder({ initial, library }: { initial: AdminWorkout | n
             <label htmlFor="goal" className="text-sm font-bold">Goal</label>
             <select id="goal" value={goal} onChange={(e) => setGoal(e.target.value)} className={field}>{Object.entries(WORKOUT_GOALS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
           </div>
-          <label className="flex items-start gap-3 rounded-control bg-cloud p-3 sm:col-span-2">
+          <label className="flex items-start gap-3 rounded-control bg-soft p-3 sm:col-span-2">
             <input type="checkbox" checked={isFree} onChange={(e) => setIsFree(e.target.checked)} className="mt-0.5 size-5 accent-flare" />
             <span className="text-sm"><span className="font-bold">Free for everyone.</span> <span className="text-mute">Otherwise members unlock it by joining any gym on BGYM. Keep a few good free ones so new members can try it out.</span></span>
           </label>
@@ -139,7 +139,7 @@ export function WorkoutBuilder({ initial, library }: { initial: AdminWorkout | n
           <legend className="mb-1 text-sm font-bold">Exercises, in order</legend>
           <p className="-mt-1 text-xs text-mute">Each exercise is either reps or a time per set. Rest is after each set.</p>
           {steps.length === 0 ? (
-            <p className="rounded-control bg-cloud p-4 text-sm text-mute">Add exercises from the library{' '}<span className="2xl:hidden">below</span><span className="hidden 2xl:inline">on the right</span>.</p>
+            <p className="rounded-control bg-soft p-4 text-sm text-mute">Add exercises from the library{' '}<span className="2xl:hidden">below</span><span className="hidden 2xl:inline">on the right</span>.</p>
           ) : (
             <ol className="flex flex-col gap-2">
               {steps.map((s, i) => {
@@ -148,31 +148,31 @@ export function WorkoutBuilder({ initial, library }: { initial: AdminWorkout | n
                 return (
                   <li key={s.key} className="flex flex-col gap-2 rounded-control border border-line p-3">
                     <div className="flex items-center gap-3">
-                      <span className="w-5 text-right text-sm font-extrabold text-mute">{i + 1}</span>
+                      <span className="w-5 text-right text-sm font-display text-mute">{i + 1}</span>
                       <ExerciseThumb media={ex?.media} className="size-11" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-bold">{ex?.name ?? 'Exercise'}</p>
-                        <p className="truncate text-xs text-mute">{[BODY_PARTS[ex?.bodyPart as keyof typeof BODY_PARTS] ?? ex?.bodyPart, ex?.equipment].filter(Boolean).join(' · ')}</p>
+                        <p className="truncate text-xs text-mute">{[BODY_PARTS[ex?.bodyPart as keyof typeof BODY_PARTS] ?? ex?.bodyPart, ex?.equipment].filter(Boolean).join(', ')}</p>
                       </div>
                       <div className="flex shrink-0">
-                        <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="grid size-9 place-items-center rounded-full text-mute hover:bg-cloud disabled:opacity-30"><ArrowUp size={16} aria-hidden /></button>
-                        <button type="button" aria-label="Move down" disabled={i === steps.length - 1} onClick={() => move(i, 1)} className="grid size-9 place-items-center rounded-full text-mute hover:bg-cloud disabled:opacity-30"><ArrowDown size={16} aria-hidden /></button>
-                        <button type="button" aria-label="Remove" onClick={() => setSteps((l) => l.filter((x) => x.key !== s.key))} className="grid size-9 place-items-center rounded-full text-mute hover:bg-danger-50 hover:text-danger"><X size={16} aria-hidden /></button>
+                        <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="grid size-9 place-items-center rounded-full text-mute hover:bg-soft disabled:opacity-30"><ArrowUp size={16} aria-hidden /></button>
+                        <button type="button" aria-label="Move down" disabled={i === steps.length - 1} onClick={() => move(i, 1)} className="grid size-9 place-items-center rounded-full text-mute hover:bg-soft disabled:opacity-30"><ArrowDown size={16} aria-hidden /></button>
+                        <button type="button" aria-label="Remove" onClick={() => setSteps((l) => l.filter((x) => x.key !== s.key))} className="grid size-9 place-items-center rounded-full text-mute hover:bg-danger-soft hover:text-danger"><X size={16} aria-hidden /></button>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0 sm:grid-cols-[5rem_auto_6rem_6rem_minmax(0,1fr)] sm:items-end">
                       <label className="flex flex-col gap-1 text-xs font-semibold text-mute">Sets<input inputMode="numeric" value={s.sets} onChange={(e) => update(s.key, { sets: e.target.value.replace(/\D/g, '') })} aria-invalid={bad('sets')} className={num} /></label>
                       <div className="flex flex-col gap-1 text-xs font-semibold text-mute">
                         <span>Per set</span>
-                        <div role="radiogroup" aria-label="Reps or time" className="flex h-10 rounded-control bg-cloud p-1">
+                        <div role="radiogroup" aria-label="Reps or time" className="flex h-10 rounded-control bg-soft p-1">
                           {(['reps', 'time'] as const).map((m) => (
-                            <button key={m} type="button" role="radio" aria-checked={s.mode === m} onClick={() => update(s.key, { mode: m })} className={`rounded-[8px] px-3 text-xs font-bold ${s.mode === m ? 'bg-white text-ink shadow-sm' : 'text-mute'}`}>{m === 'reps' ? 'Reps' : 'Time'}</button>
+                            <button key={m} type="button" role="radio" aria-checked={s.mode === m} onClick={() => update(s.key, { mode: m })} className={`rounded-[8px] px-3 text-xs font-bold ${s.mode === m ? 'bg-surface text-ink shadow-sm' : 'text-mute'}`}>{m === 'reps' ? 'Reps' : 'Time'}</button>
                           ))}
                         </div>
                       </div>
                       <label className="flex flex-col gap-1 text-xs font-semibold text-mute">{s.mode === 'reps' ? 'Reps' : 'Seconds'}<input inputMode="numeric" value={s.amount} onChange={(e) => update(s.key, { amount: e.target.value.replace(/\D/g, '') })} aria-invalid={bad(s.mode === 'reps' ? 'reps' : 'durationSec')} className={num} /></label>
                       <label className="flex flex-col gap-1 text-xs font-semibold text-mute">Rest (s)<input inputMode="numeric" value={s.rest} onChange={(e) => update(s.key, { rest: e.target.value.replace(/\D/g, '') })} aria-invalid={bad('restSec')} className={num} /></label>
-                      <label className="col-span-2 flex flex-col gap-1 text-xs font-semibold text-mute sm:col-span-1">Note <input value={s.notes} maxLength={200} placeholder="e.g. Each side" onChange={(e) => update(s.key, { notes: e.target.value })} className="h-10 w-full rounded-control border border-line bg-white px-2 text-sm text-ink outline-none focus:border-flare" /></label>
+                      <label className="col-span-2 flex flex-col gap-1 text-xs font-semibold text-mute sm:col-span-1">Note <input value={s.notes} maxLength={200} placeholder="e.g. Each side" onChange={(e) => update(s.key, { notes: e.target.value })} className="h-10 w-full rounded-control border border-transparent bg-soft px-2 text-sm text-ink outline-none focus:border-flare" /></label>
                     </div>
                   </li>
                 );
@@ -182,7 +182,7 @@ export function WorkoutBuilder({ initial, library }: { initial: AdminWorkout | n
         </fieldset>
 
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 rounded-control bg-midnight px-5 text-sm font-bold text-white hover:bg-indigo disabled:opacity-60">
+          <button type="submit" disabled={pending} className="inline-flex h-11 items-center gap-2 rounded-control bg-ink px-5 text-sm font-bold text-on-ink hover:opacity-85 disabled:opacity-60">
             {pending && <CircleNotch size={18} className="animate-spin" aria-hidden />} {workout ? 'Save changes' : 'Save draft'}
           </button>
           {message.ok && <p role="status" className="inline-flex items-center gap-1.5 text-sm font-semibold text-success"><CheckCircle size={18} weight="fill" aria-hidden /> {message.ok}</p>}
@@ -192,15 +192,15 @@ export function WorkoutBuilder({ initial, library }: { initial: AdminWorkout | n
       </form>
 
       <div className="grid gap-5 self-start md:grid-cols-2 2xl:grid-cols-1">
-        <section aria-labelledby="library" className="flex min-w-0 flex-col gap-3 rounded-card border border-line bg-white p-5 md:col-span-2 2xl:col-span-1">
-          <h2 id="library" className="text-lg font-extrabold">Add from the library</h2>
+        <section aria-labelledby="library" className="flex min-w-0 flex-col gap-3 border-t border-line pt-5 md:col-span-2 2xl:col-span-1">
+          <h2 id="library" className="text-2xl font-display">Add from the library</h2>
           <div className="flex gap-2">
             <label className="relative flex-1">
               <span className="sr-only">Search exercises</span>
               <MagnifyingGlass size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mute" aria-hidden />
               <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" className={`${field} pl-9`} />
             </label>
-            <select aria-label="Body part" value={part} onChange={(e) => setPart(e.target.value)} className="h-11 rounded-control border border-line bg-white px-2 outline-none focus:border-flare">
+            <select aria-label="Body part" value={part} onChange={(e) => setPart(e.target.value)} className="h-11 rounded-control border border-transparent bg-soft px-2 outline-none focus:border-flare">
               <option value="">All</option>
               {Object.entries(BODY_PARTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
@@ -208,13 +208,13 @@ export function WorkoutBuilder({ initial, library }: { initial: AdminWorkout | n
           <ul className="flex max-h-[28rem] flex-col gap-1 overflow-y-auto">
             {matches.map((e) => (
               <li key={e.id}>
-                <button type="button" onClick={() => add(e)} className="flex w-full items-center gap-3 rounded-control p-2 text-left hover:bg-cloud">
+                <button type="button" onClick={() => add(e)} className="flex w-full items-center gap-3 rounded-control p-2 text-left hover:bg-soft">
                   <ExerciseThumb media={e.media} className="size-10" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold">{e.name}</span>
-                    <span className="block truncate text-xs text-mute">{[BODY_PARTS[e.bodyPart as keyof typeof BODY_PARTS] ?? e.bodyPart, e.equipment].filter(Boolean).join(' · ')}</span>
+                    <span className="block truncate text-xs text-mute">{[BODY_PARTS[e.bodyPart as keyof typeof BODY_PARTS] ?? e.bodyPart, e.equipment].filter(Boolean).join(', ')}</span>
                   </span>
-                  <Plus size={18} weight="bold" className="shrink-0 text-flare" aria-label="Add" />
+                  <Plus size={18} weight="bold" className="shrink-0 text-flare-text" aria-label="Add" />
                 </button>
               </li>
             ))}
@@ -223,9 +223,9 @@ export function WorkoutBuilder({ initial, library }: { initial: AdminWorkout | n
         </section>
 
         {workout && (
-          <section className="flex flex-col gap-3 rounded-card border border-line bg-white p-5">
-            <h2 className="text-lg font-extrabold">Cover</h2>
-            <div className="relative aspect-[16/9] overflow-hidden rounded-lg bg-cloud">
+          <section className="flex flex-col gap-3 border-t border-line pt-5">
+            <h2 className="text-2xl font-display">Cover</h2>
+            <div className="relative aspect-[16/9] overflow-hidden rounded-control bg-soft">
               {workout.coverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- server-resized
                 <img src={mediaSrc(workout.coverUrl)} alt="" className="size-full object-cover" />
@@ -233,26 +233,26 @@ export function WorkoutBuilder({ initial, library }: { initial: AdminWorkout | n
                 <p className="grid size-full place-items-center text-sm text-mute">No cover yet</p>
               )}
             </div>
-            <button type="button" disabled={pending} onClick={() => coverInput.current?.click()} className="inline-flex h-10 items-center gap-2 self-start rounded-control border-[1.5px] border-line px-3 text-sm font-bold hover:bg-cloud disabled:opacity-60"><ImageSquare size={18} aria-hidden /> {workout.coverUrl ? 'Replace' : 'Add a cover'}</button>
+            <button type="button" disabled={pending} onClick={() => coverInput.current?.click()} className="inline-flex h-10 items-center gap-2 self-start rounded-control border-[1.5px] border-outline px-3 text-sm font-bold hover:bg-soft disabled:opacity-60"><ImageSquare size={18} aria-hidden /> {workout.coverUrl ? 'Replace' : 'Add a cover'}</button>
             <input ref={coverInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => cover(e.target.files?.[0])} />
           </section>
         )}
 
         {workout && (
-          <section className="flex flex-col gap-3 rounded-card border border-line bg-white p-5">
-            <h2 className="text-lg font-extrabold">In the app</h2>
+          <section className="flex flex-col gap-3 border-t border-line pt-5">
+            <h2 className="text-2xl font-display">In the app</h2>
             <p className="text-sm text-mute">
               {workout.isPublished ? `Members can see it${workout.isFree ? ' for free' : ' once they join a gym'}.` : 'A draft: only the BGYM team can see it.'}
               {workout.sessions > 0 && ` Done ${workout.sessions} time${workout.sessions === 1 ? '' : 's'}.`}
             </p>
             <div className="flex flex-wrap gap-2">
               {workout.isPublished ? (
-                <button type="button" disabled={pending} onClick={() => publish(false)} className="inline-flex h-11 items-center gap-2 rounded-control border-[1.5px] border-line px-4 text-sm font-bold hover:bg-cloud"><ArrowCounterClockwise size={18} aria-hidden /> Unpublish</button>
+                <button type="button" disabled={pending} onClick={() => publish(false)} className="inline-flex h-11 items-center gap-2 rounded-control border-[1.5px] border-outline px-4 text-sm font-bold hover:bg-soft"><ArrowCounterClockwise size={18} aria-hidden /> Unpublish</button>
               ) : (
-                <button type="button" disabled={pending} onClick={() => publish(true)} className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-4 text-sm font-bold text-white hover:bg-[#f04e14] disabled:opacity-60"><PaperPlaneTilt size={18} aria-hidden /> Publish</button>
+                <button type="button" disabled={pending} onClick={() => publish(true)} className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-4 text-sm font-bold text-on-flare hover:bg-flare-hover disabled:opacity-60"><PaperPlaneTilt size={18} aria-hidden /> Publish</button>
               )}
               {!workout.isPublished && workout.sessions === 0 && (
-                <button type="button" disabled={pending} onClick={remove} className="inline-flex h-11 items-center gap-2 rounded-control px-3 text-sm font-bold text-danger hover:bg-danger-50"><Trash size={18} aria-hidden /> Delete</button>
+                <button type="button" disabled={pending} onClick={remove} className="inline-flex h-11 items-center gap-2 rounded-control px-3 text-sm font-bold text-danger hover:bg-danger-soft"><Trash size={18} aria-hidden /> Delete</button>
               )}
             </div>
           </section>

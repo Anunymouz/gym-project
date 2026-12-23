@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { CalendarBlank } from '@phosphor-icons/react/ssr';
 import { formatGhs, pesewas, type TrainerBooking, type TrainerEarnings, type TrainerMe } from '@bgym/shared';
 import { PageSkeleton } from '@/components/dashboard-gate';
 import { BookingRow } from '@/components/trainer/booking-row';
@@ -39,23 +38,22 @@ async function Schedule() {
       <PageHeader title={`${greeting(new Date(now))}, ${me.name?.split(' ')[0] ?? 'coach'}`} subtitle={`Trainer at ${me.gym.name}`} />
       <SetupCard me={me} />
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
-        <StatCard label="Sessions today" value={String(byDay.get(today)?.length ?? 0)} note={`${week.length} this week`} tone="info" />
-        <StatCard label="Earned this month" value={formatGhs(pesewas(earnings.totals.netPesewas))} note={`${earnings.totals.payments} payments`} tone="success" />
-        <StatCard label="Your price" value={me.sessionPricePesewas ? formatGhs(pesewas(me.sessionPricePesewas)) : '—'} note={`${me.sessionDurationMin} min sessions`} tone="warning" />
+        <StatCard label="Sessions today" value={String(byDay.get(today)?.length ?? 0)} note={`${week.length} this week`} />
+        <StatCard label="Earned this month" value={formatGhs(pesewas(earnings.totals.netPesewas))} note={`${earnings.totals.payments} payments`} />
+        <StatCard label="Your price" value={me.sessionPricePesewas ? formatGhs(pesewas(me.sessionPricePesewas)) : '—'} note={`${me.sessionDurationMin} min sessions`} />
       </div>
       <section aria-labelledby="week" className="flex flex-col gap-3">
-        <h2 id="week" className="text-lg font-extrabold">Your next 7 days</h2>
+        <h2 id="week" className="text-2xl font-display">Your next 7 days</h2>
         {week.length === 0 ? (
-          <div className="grid place-items-center rounded-card border border-line bg-white px-6 py-14 text-center">
-            <CalendarBlank size={36} weight="duotone" className="text-violet" aria-hidden />
-            <p className="mt-3 font-bold">No sessions booked yet</p>
+          <div className="flex flex-col items-start py-2">
+            <p className="font-display text-2xl">No sessions booked yet</p>
             <p className="text-sm text-mute">{me.listed ? 'Bookings from the app appear here, and we email you each one.' : 'Finish setting up and show yourself in the app to start taking bookings.'}</p>
           </div>
         ) : (
           [...byDay.entries()].map(([key, items]) => (
             <div key={key} className="flex flex-col gap-2">
-              <h3 className="text-sm font-bold text-mute uppercase">{dayLabel(key, today, tomorrow)}</h3>
-              <ul className="flex flex-col gap-2">{items.map((b) => <BookingRow key={b.id} booking={b} now={now} />)}</ul>
+              <h3 className="text-sm font-bold text-mute">{dayLabel(key, today, tomorrow)}</h3>
+              <ul className="flex flex-col gap-4">{items.map((b) => <BookingRow key={b.id} booking={b} now={now} />)}</ul>
             </div>
           ))
         )}

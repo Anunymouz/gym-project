@@ -6,7 +6,7 @@ import { ProductEditor } from '@/components/store/product-editor';
 import { PageHeader } from '@/components/ui/page-header';
 import { api } from '@/lib/api.server';
 
-export const metadata: Metadata = { title: 'New product · Partner' };
+export const metadata: Metadata = { title: 'New product, Partner' };
 
 export default function Page() {
   return (

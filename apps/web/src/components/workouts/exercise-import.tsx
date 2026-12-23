@@ -44,24 +44,24 @@ export function ExerciseImport() {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-control border-[1.5px] border-line bg-white px-4 text-sm font-bold hover:bg-cloud">
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-control border-[1.5px] border-outline bg-surface px-4 text-sm font-bold hover:bg-soft">
         <UploadSimple size={18} aria-hidden /> Import
       </button>
     );
   }
   return (
-    <section aria-labelledby="import-title" className="flex w-full flex-col gap-3 rounded-card border border-line bg-white p-5">
+    <section aria-labelledby="import-title" className="flex w-full flex-col gap-3 border-t border-line pt-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 id="import-title" className="text-lg font-extrabold">Import from a licensed library</h2>
+          <h2 id="import-title" className="text-2xl font-display">Import from a licensed library</h2>
           <p className="text-sm text-mute">Paste or choose a JSON export (up to 500 exercises). Exercises already imported from the same source are updated, matched by their id. Only import content BGYM has a licence to use.</p>
         </div>
-        <button type="button" aria-label="Close import" onClick={() => setOpen(false)} className="grid size-10 shrink-0 place-items-center rounded-full text-mute hover:bg-cloud"><X size={18} aria-hidden /></button>
+        <button type="button" aria-label="Close import" onClick={() => setOpen(false)} className="grid size-10 shrink-0 place-items-center rounded-full text-mute hover:bg-soft"><X size={18} aria-hidden /></button>
       </div>
-      <textarea value={json} onChange={(e) => setJson(e.target.value)} rows={10} spellCheck={false} placeholder={EXAMPLE} aria-label="Exercises as JSON" className="rounded-control border border-line bg-white px-3 py-2 font-mono text-xs outline-none focus:border-flare" />
+      <textarea value={json} onChange={(e) => setJson(e.target.value)} rows={10} spellCheck={false} placeholder={EXAMPLE} aria-label="Exercises as JSON" className="rounded-control border border-transparent bg-soft px-3 py-2 font-mono text-xs outline-none focus:border-flare" />
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => file.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-control border-[1.5px] border-line px-3 text-sm font-bold hover:bg-cloud">Choose a file</button>
-        <button type="button" disabled={pending || !json.trim()} onClick={run} className="inline-flex h-10 items-center gap-2 rounded-control bg-midnight px-4 text-sm font-bold text-white hover:bg-indigo disabled:opacity-50">
+        <button type="button" onClick={() => file.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-control border-[1.5px] border-outline px-3 text-sm font-bold hover:bg-soft">Choose a file</button>
+        <button type="button" disabled={pending || !json.trim()} onClick={run} className="inline-flex h-10 items-center gap-2 rounded-control bg-ink px-4 text-sm font-bold text-on-ink hover:opacity-85 disabled:opacity-50">
           {pending && <CircleNotch size={16} className="animate-spin" aria-hidden />} Import
         </button>
         {result.ok && <p role="status" className="inline-flex items-center gap-1.5 text-sm font-semibold text-success"><CheckCircle size={18} weight="fill" aria-hidden /> {result.ok}</p>}

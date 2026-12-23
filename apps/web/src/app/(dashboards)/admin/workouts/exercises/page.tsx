@@ -11,7 +11,7 @@ import { ExerciseThumb } from '@/components/workouts/exercise-thumb';
 import { WorkoutTabs } from '@/components/workouts/workout-tabs';
 import { api } from '@/lib/api.server';
 
-export const metadata: Metadata = { title: 'Exercise library · Admin' };
+export const metadata: Metadata = { title: 'Exercise library, Admin' };
 
 export default function Page({ searchParams }: PageProps<'/admin/workouts/exercises'>) {
   return (
@@ -21,8 +21,8 @@ export default function Page({ searchParams }: PageProps<'/admin/workouts/exerci
   );
 }
 
-/** "Legs · Quadriceps · Dumbbells", without repeating a word ("Chest · Chest"). */
-const exerciseLine = (e: ExerciseItem) => [...new Set([BODY_PARTS[e.bodyPart as keyof typeof BODY_PARTS] ?? e.bodyPart, e.targetMuscle, e.equipment].filter(Boolean))].join(' · ');
+/** "Legs, Quadriceps, Dumbbells", without repeating a word ("Chest, Chest"). */
+const exerciseLine = (e: ExerciseItem) => [...new Set([BODY_PARTS[e.bodyPart as keyof typeof BODY_PARTS] ?? e.bodyPart, e.targetMuscle, e.equipment].filter(Boolean))].join(', ');
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v.slice(0, 60) : '');
 
 async function Library({ searchParams }: { searchParams: PageProps<'/admin/workouts/exercises'>['searchParams'] }) {
@@ -40,7 +40,7 @@ async function Library({ searchParams }: { searchParams: PageProps<'/admin/worko
         subtitle="BGYM’s own exercises, with demos you film, plus any imported from a licensed library."
         actions={
           <div className="flex gap-2">
-            <Link href="/admin/workouts/exercises/new" className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-4 text-sm font-bold text-white hover:bg-[#f04e14]"><Plus size={18} weight="bold" aria-hidden /> New exercise</Link>
+            <Link href="/admin/workouts/exercises/new" className="inline-flex h-11 items-center gap-2 rounded-control bg-flare px-4 text-sm font-bold text-on-flare hover:bg-flare-hover"><Plus size={18} weight="bold" aria-hidden /> New exercise</Link>
           </div>
         }
       />
@@ -50,21 +50,21 @@ async function Library({ searchParams }: { searchParams: PageProps<'/admin/worko
           <label className="relative min-w-56 flex-1">
             <span className="sr-only">Search exercises</span>
             <MagnifyingGlass size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mute" aria-hidden />
-            <input type="search" name="q" defaultValue={q} placeholder="Search by name" className="h-11 w-full rounded-control border border-line bg-white pr-3 pl-9 outline-none focus:border-flare" />
+            <input type="search" name="q" defaultValue={q} placeholder="Search by name" className="h-11 w-full rounded-control border border-transparent bg-soft pr-3 pl-9 outline-none focus:border-flare" />
           </label>
-          <select name="part" defaultValue={bodyPart} aria-label="Body part" className="h-11 rounded-control border border-line bg-white px-3 outline-none focus:border-flare">
+          <select name="part" defaultValue={bodyPart} aria-label="Body part" className="h-11 rounded-control border border-transparent bg-soft px-3 outline-none focus:border-flare">
             <option value="">All body parts</option>
             {Object.entries(BODY_PARTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <button type="submit" className="h-11 rounded-control bg-midnight px-4 text-sm font-bold text-white hover:bg-indigo">Search</button>
+          <button type="submit" className="h-11 rounded-control bg-ink px-4 text-sm font-bold text-on-ink hover:opacity-85">Search</button>
         </form>
         <ExerciseImport />
       </div>
       <p className="text-sm text-mute">{exercises.length} exercise{exercises.length === 1 ? '' : 's'}{exercises.length > 0 && `, ${withDemo} with a demo`}.</p>
-      <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-x-12 border-b border-line md:grid-cols-2">
         {exercises.map((e) => (
           <li key={e.id} className="min-w-0">
-            <Link href={`/admin/workouts/exercises/${e.id}`} className={`flex items-center gap-3 rounded-card border border-line bg-white p-3 hover:border-flare ${e.isActive ? '' : 'opacity-60'}`}>
+            <Link href={`/admin/workouts/exercises/${e.id}`} className={`flex items-center gap-3 border-t border-line py-3 hover:text-flare-text ${e.isActive ? '' : 'opacity-60'}`}>
               <ExerciseThumb media={e.media} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{e.name}</span>
@@ -79,7 +79,7 @@ async function Library({ searchParams }: { searchParams: PageProps<'/admin/worko
             </Link>
           </li>
         ))}
-        {exercises.length === 0 && <li className="rounded-card border border-line bg-white p-8 text-center text-mute md:col-span-2">No exercises match.</li>}
+        {exercises.length === 0 && <li className="border-t border-line py-10 text-mute md:col-span-2">No exercises match.</li>}
       </ul>
     </div>
   );

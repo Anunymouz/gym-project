@@ -22,7 +22,7 @@ export async function AccountPanel({ dashboard }: { dashboard: DashboardId }) {
     unstable_rethrow(err); // keep Next's redirects (e.g. session expired → sign-in)
     // The API is unreachable: the page shows its own retry; keep sign-out available here.
     return (
-      <form action={signOut} className="mt-4 rounded-card bg-white/5 p-3 text-sm lg:collapsed:bg-transparent lg:collapsed:p-0">
+      <form action={signOut} className="mt-4 border-t border-white/15 pt-4 text-sm">
         <p className="lg:collapsed:sr-only">Account unavailable</p>
         <button type="submit" className="mt-1 inline-flex items-center gap-1.5 font-semibold text-white/80 hover:text-white">
           <SignOut size={18} aria-hidden /> <span className="lg:collapsed:sr-only">Sign out</span>
@@ -36,8 +36,8 @@ export async function AccountPanel({ dashboard }: { dashboard: DashboardId }) {
       {/* Collapsed rail: avatar and sign-out only. */}
       <div className="mt-4 hidden flex-col items-center gap-2 lg:collapsed:flex">
         <span
-          title={`${me.name ?? me.email}${gym ? ` · ${gym.name}` : ''}`}
-          className="grid size-10 place-items-center rounded-full bg-flare/20 text-sm font-bold text-white"
+          title={`${me.name ?? me.email}${gym ? `, ${gym.name}` : ''}`}
+          className="grid size-10 place-items-center rounded-full bg-white/15 text-sm font-bold text-white"
         >
           {initials(me.name, me.email)}
           <span className="sr-only">Signed in as {me.name ?? me.email}</span>
@@ -47,15 +47,15 @@ export async function AccountPanel({ dashboard }: { dashboard: DashboardId }) {
             type="submit"
             aria-label="Sign out"
             title="Sign out"
-            className="grid size-10 place-items-center rounded-control text-sidebar-mute hover:bg-white/10 hover:text-white"
+            className="grid size-10 place-items-center rounded-control text-white/60 hover:bg-white/10 hover:text-white"
           >
             <SignOut size={20} aria-hidden />
           </button>
         </form>
       </div>
-      <div className="mt-4 rounded-card bg-white/5 p-3 text-sm lg:collapsed:hidden">
+      <div className="mt-4 border-t border-white/15 pt-4 text-sm lg:collapsed:hidden">
         {gym && (
-          <div className="mb-3 border-b border-white/10 pb-3">
+          <div className="mb-4">
             {gyms.length > 1 ? (
               <GymSwitcher
                 gyms={gyms.map((g) => ({ id: g.id, name: g.name }))}
@@ -63,11 +63,11 @@ export async function AccountPanel({ dashboard }: { dashboard: DashboardId }) {
                 action={switchGym}
               />
             ) : (
-              <p className="font-bold text-white">{gym.name}</p>
+              <p className="font-display text-2xl text-white">{gym.name}</p>
             )}
             <p>{roleLabel[gym.role]}</p>
             <Link href="/apply" className="mt-1.5 inline-block text-xs font-semibold text-white/70 hover:text-white">
-              + List another gym
+              List another gym
             </Link>
           </div>
         )}
@@ -89,7 +89,7 @@ export async function AccountPanel({ dashboard }: { dashboard: DashboardId }) {
 export function AccountPanelSkeleton() {
   return (
     <div
-      className="mt-4 animate-pulse rounded-card bg-white/5 p-3 lg:collapsed:mx-auto lg:collapsed:size-10 lg:collapsed:rounded-full lg:collapsed:p-0 lg:collapsed:[&>*]:hidden"
+      className="mt-4 animate-pulse rounded-card p-3 lg:collapsed:mx-auto lg:collapsed:size-10 lg:collapsed:rounded-full lg:collapsed:p-0 lg:collapsed:[&>*]:hidden"
       aria-hidden
     >
       <div className="h-4 w-3/4 rounded bg-white/10" />
