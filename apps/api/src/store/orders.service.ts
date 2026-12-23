@@ -12,7 +12,7 @@ const orderSelect = {
   addressSnapshot: true, contactPhone: true, note: true, refundDue: true, paymentId: true, userId: true,
   seller: { select: { name: true } },
   user: { select: { name: true, email: true } },
-  items: { select: { titleSnapshot: true, quantity: true, unitPricePesewas: true, variant: { select: { product: { select: { images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { thumbKey: true } } } } } } } },
+  items: { select: { titleSnapshot: true, quantity: true, unitPricePesewas: true, variant: { select: { productId: true, product: { select: { images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { thumbKey: true } } } } } } } },
   events: { orderBy: { createdAt: 'asc' }, select: { status: true, note: true, createdAt: true } },
   delivery: { select: { provider: true, courierName: true, courierPhone: true, trackingUrl: true } },
 } satisfies Prisma.OrderSelect;
@@ -133,7 +133,7 @@ export class OrdersService {
       number: r.number,
       status: r.status,
       seller: r.seller.name,
-      items: r.items.map((i) => ({ title: i.titleSnapshot, quantity: i.quantity, unitPricePesewas: i.unitPricePesewas, thumbUrl: i.variant.product.images[0] ? this.storage.publicUrl(i.variant.product.images[0].thumbKey) : null })),
+      items: r.items.map((i) => ({ productId: i.variant.productId, title: i.titleSnapshot, quantity: i.quantity, unitPricePesewas: i.unitPricePesewas, thumbUrl: i.variant.product.images[0] ? this.storage.publicUrl(i.variant.product.images[0].thumbKey) : null })),
       subtotalPesewas: r.subtotalPesewas,
       deliveryFeePesewas: r.deliveryFeePesewas,
       totalPesewas: r.totalPesewas,

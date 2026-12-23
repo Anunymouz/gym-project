@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Rating } from './reviews.js';
 
 // ── Rules ──
 /** Sessions can be booked this far ahead, and no later than this before they start. */
@@ -92,6 +93,7 @@ export interface TrainerCard {
   /** Trainer at a gym where the viewer has an active membership. */
   atMyGym: boolean;
   fromPesewas: number;
+  rating: Rating | null;
 }
 
 export interface TrainerDetail extends TrainerCard {

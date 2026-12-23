@@ -9,5 +9,6 @@ import { TrainersService } from './trainers.service.js';
   imports: [AuthModule, PaymentsModule],
   controllers: [TrainersController, TrainerDashboardController, GymTrainersController, AdminTrainersController],
   providers: [TrainersService, BookingsService],
+  exports: [TrainersService],
 })
 export class TrainersModule {}

@@ -10,5 +10,6 @@ import { StoriesService } from './stories.service.js';
 @Module({
   controllers: [FeedController, CommunityController, AdminReportsController],
   providers: [PostsService, CommentsService, StoriesService, CommunityAccessService],
+  exports: [CommunityAccessService],
 })
 export class FeedModule {}

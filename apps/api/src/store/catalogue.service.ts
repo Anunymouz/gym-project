@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { ProductCard, ProductDetail, StoreCategory, StorePage, StoreQuery } from '@bgym/shared';
+import { toRating, type ProductCard, type ProductDetail, type StoreCategory, type StorePage, type StoreQuery } from '@bgym/shared';
 import type { Prisma } from '../generated/prisma/client.js';
 import { decodeCursor, encodeCursor } from '../feed/cursor.js';
 import { StorageService } from '../media/storage.service.js';
@@ -15,7 +15,7 @@ export const buyableProduct = (): Prisma.ProductWhereInput => ({
 });
 
 const cardSelect = {
-  id: true, title: true, brand: true, createdAt: true,
+  id: true, title: true, brand: true, createdAt: true, ratingCount: true, ratingSum: true,
   seller: { select: { name: true } },
   category: { select: { slug: true } },
   images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { key: true, thumbKey: true } },
@@ -83,6 +83,7 @@ export class CatalogueService {
       inStock: r.variants.some((v) => v.stock - v.reserved > 0),
       seller: r.seller.name,
       category: r.category.slug,
+      rating: toRating(r.ratingCount, r.ratingSum),
     };
   }
 }

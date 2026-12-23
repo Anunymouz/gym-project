@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Rating } from './reviews.js';
 import { ghanaPhoneSchema } from './schemas.js';
 
 // ── Rules ──
@@ -32,6 +33,7 @@ export interface ProductCard {
   inStock: boolean;
   seller: string;
   category: string;
+  rating: Rating | null;
 }
 
 export interface ProductVariantItem {
@@ -227,7 +229,7 @@ export interface OrderSummary {
   number: string;
   status: OrderStatus;
   seller: string;
-  items: Array<{ title: string; quantity: number; unitPricePesewas: number; thumbUrl: string | null }>;
+  items: Array<{ productId: string; title: string; quantity: number; unitPricePesewas: number; thumbUrl: string | null }>;
   subtotalPesewas: number;
   deliveryFeePesewas: number;
   totalPesewas: number;

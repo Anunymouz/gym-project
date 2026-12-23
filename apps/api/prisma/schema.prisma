@@ -270,6 +270,8 @@ model User {
   reports              Report[]
   partnerUsers         PartnerUser[]
   auditLogs            AuditLog[]
+  reviews              Review[]              @relation("ReviewAuthor")
+  reviewReplies        Review[]              @relation("ReviewReplier")
 
   @@map("users")
 }
@@ -361,6 +363,10 @@ model Gym {
   reviewedAt             DateTime?                             @db.Timestamptz(3)
   reviewedById           String?                               @db.Uuid
   reviewNote             String?
+  /// Published reviews: how many, and their stars added up. Kept by a database trigger on
+  /// "reviews" (see the migration), never by the API.
+  ratingCount            Int                                   @default(0)
+  ratingSum              Int                                   @default(0)
   createdAt              DateTime                              @default(now()) @db.Timestamptz(3)
   updatedAt              DateTime                              @updatedAt @db.Timestamptz(3)
 
@@ -374,6 +380,7 @@ model Gym {
   posts       Post[]
   stories     Story[]
   trainers    Trainer[]
+  reviews            Review[]
 
   @@index([status])
   @@map("gyms")
@@ -703,6 +710,10 @@ model Trainer {
   payoutAccountName      String?
   payoutAccountLast4     String?
   payoutUpdatedAt        DateTime?               @db.Timestamptz(3)
+  /// Published reviews: how many, and their stars added up. Kept by a database trigger on
+  /// "reviews" (see the migration), never by the API.
+  ratingCount            Int                     @default(0)
+  ratingSum              Int                     @default(0)
   createdAt              DateTime                @default(now()) @db.Timestamptz(3)
   updatedAt              DateTime                @updatedAt @db.Timestamptz(3)
   user                   User                    @relation(fields: [userId], references: [id])
@@ -712,6 +723,7 @@ model Trainer {
   packages               TrainerPackage[]
   bookings               Booking[]
   purchases              PackagePurchase[]
+  reviews                Review[]
 
   @@index([gymId, status])
   @@map("trainers")
@@ -998,12 +1010,17 @@ model Product {
   /// The BGYM team's note when sending a partner's product back.
   reviewNote  String?
   publishedAt DateTime?        @db.Timestamptz(3)
+  /// Published reviews: how many, and their stars added up. Kept by a database trigger on
+  /// "reviews" (see the migration), never by the API.
+  ratingCount Int              @default(0)
+  ratingSum   Int              @default(0)
   createdAt   DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
   seller      Seller           @relation(fields: [sellerId], references: [id])
   category    Category         @relation(fields: [categoryId], references: [id])
   images      ProductImage[]
   variants    ProductVariant[]
+  reviews     Review[]
 
   @@index([status, categoryId])
   @@index([sellerId])
@@ -1162,6 +1179,42 @@ model Delivery {
   order             Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@map("deliveries")
+}
+
+// ───────────────────────────── Reviews ─────────────────────────────
+
+/// Stars and an optional comment from someone who paid: a gym's member, a trainer's client or a
+/// product's buyer. Exactly one of gymId, trainerId and productId is set (checked by the
+/// database), and a person has one review per gym, trainer or product, which they can edit.
+model Review {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  userId      String        @db.Uuid
+  gymId       String?       @db.Uuid
+  trainerId   String?       @db.Uuid
+  productId   String?       @db.Uuid
+  rating      Int
+  body        String?
+  /// published, or removed by the BGYM team (kept, so it can't simply be posted again).
+  status      ContentStatus @default(published)
+  /// One public answer from the gym, the trainer or the seller.
+  reply       String?
+  repliedAt   DateTime?     @db.Timestamptz(3)
+  repliedById String?       @db.Uuid
+  editedAt    DateTime?     @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  user        User          @relation("ReviewAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  repliedBy   User?         @relation("ReviewReplier", fields: [repliedById], references: [id], onDelete: SetNull)
+  gym         Gym?          @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  trainer     Trainer?      @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  product     Product?      @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, gymId])
+  @@unique([userId, trainerId])
+  @@unique([userId, productId])
+  @@index([gymId, status, createdAt(sort: Desc)])
+  @@index([trainerId, status, createdAt(sort: Desc)])
+  @@index([productId, status, createdAt(sort: Desc)])
+  @@map("reviews")
 }
 
 // ───────────────────────────── Payments ─────────────────────────────

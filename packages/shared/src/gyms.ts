@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Rating } from './reviews.js';
 
 export const gymSlugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Unknown gym').max(80);
 
@@ -28,6 +29,7 @@ export interface GymDetail {
   openingHours: OpeningHours;
   location: { lat: number; lng: number };
   plans: MembershipPlanSummary[];
+  rating: Rating | null;
 }
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;

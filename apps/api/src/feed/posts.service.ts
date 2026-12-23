@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { FEED_PAGE_SIZE, MAX_POST_PHOTOS, type FeedPage, type FeedPost, type ReportInput, type StaffPost } from '@bgym/shared';
+import { FEED_PAGE_SIZE, MAX_POST_PHOTOS, type FeedPage, type FeedPost, type ReportInput, type ReportTarget, type StaffPost } from '@bgym/shared';
 import { AuditService } from '../audit/audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { processPhoto, type ProcessedPhoto } from '../media/image-processor.js';
@@ -255,7 +255,7 @@ export class PostsService {
 }
 
 /** One report per person per item; a repeat says so instead of piling up. */
-export async function fileReport(prisma: PrismaService, userId: string, targetType: 'post' | 'comment' | 'story', targetId: string, input: ReportInput): Promise<void> {
+export async function fileReport(prisma: PrismaService, userId: string, targetType: ReportTarget, targetId: string, input: ReportInput): Promise<void> {
   const { count } = await prisma.report.createMany({
     data: [{ reporterUserId: userId, targetType, targetId, reason: input.reason, details: input.details || null }],
     skipDuplicates: true,
