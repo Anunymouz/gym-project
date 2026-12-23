@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { formatGhs, ORDER_STATUS_LABELS, pesewas, type OrderStatus, type OrderSummary } from '@bgym/shared';
 import { Header } from '@/components/header';
 import { MapPinIcon, MopedIcon, PhoneIcon } from '@/components/icons';
@@ -79,7 +79,14 @@ export default function OrderScreen() {
         {o.items.map((i, n) => (
           <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <Image source={i.thumbUrl ? { uri: i.thumbUrl } : undefined} style={styles.thumb} contentFit="cover" />
-            <Text style={{ flex: 1 }}><Text variant="bodyBold">{i.quantity} ×</Text> {i.title}</Text>
+            <View style={{ flex: 1 }}>
+              <Text><Text variant="bodyBold">{i.quantity} ×</Text> {i.title}</Text>
+              {o.status === 'delivered' && (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Review ${i.title}`} hitSlop={10} onPress={() => router.push({ pathname: '/review/[type]/[id]', params: { type: 'product', id: i.productId } })} style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
+                  <Text variant="smallBold" style={{ color: colors.flare }}>Review it</Text>
+                </Pressable>
+              )}
+            </View>
             <Text variant="bodyBold">{ghs(i.unitPricePesewas * i.quantity)}</Text>
           </View>
         ))}

@@ -12,6 +12,7 @@ import { STORE_BAR_HEIGHT, StoreBar } from '@/components/store-bar';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { RatingBadge, ratingLabel } from '@/components/reviews/stars';
 import { Text } from '@/components/ui/text';
 import { fetchNearbyGyms, type NearbyGym } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -113,7 +114,7 @@ export default function Gyms() {
 
 function GymCard({ gym }: { gym: NearbyGym }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${gym.name}, ${gym.distanceKm} kilometres away`} onPress={() => router.push({ pathname: '/gym/[slug]', params: { slug: gym.slug } })} style={({ pressed }) => [styles.card, pressed && { opacity: 0.94 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${gym.name}, ${gym.distanceKm} kilometres away${gym.rating ? `. ${ratingLabel(gym.rating)}` : ''}`} onPress={() => router.push({ pathname: '/gym/[slug]', params: { slug: gym.slug } })} style={({ pressed }) => [styles.card, pressed && { opacity: 0.94 }]}>
       <View>
         <GymCover uri={gym.coverUrl} height={140} name={gym.name} />
         <View style={styles.distance}>
@@ -121,7 +122,10 @@ function GymCard({ gym }: { gym: NearbyGym }) {
         </View>
       </View>
       <View style={{ padding: space.md, gap: 3 }}>
-        <Text variant="heading">{gym.name}</Text>
+        <View style={styles.nameRow}>
+          <Text variant="heading" style={{ flex: 1 }}>{gym.name}</Text>
+          <RatingBadge rating={gym.rating} />
+        </View>
         <Text variant="small" muted>{gym.addressText} · {gym.facilities.slice(0, 3).join(' · ')}</Text>
         {gym.fromPricePesewas != null && (
           <Text style={{ marginTop: 4 }}>
@@ -140,5 +144,6 @@ const styles = StyleSheet.create({
   areaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pill: { borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.white, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 5 },
   card: { backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   distance: { position: 'absolute', right: 12, top: 12, backgroundColor: 'rgba(13,16,40,0.6)', borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 4 },
 });

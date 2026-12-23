@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import type { MyBooking, MyPackage } from '@bgym/shared';
 import { Header } from '@/components/header';
-import { CalendarCheckIcon, MapPinIcon, PackageIcon, PhoneIcon } from '@/components/icons';
+import { CalendarCheckIcon, MapPinIcon, PackageIcon, PhoneIcon, StarIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -114,6 +114,12 @@ function BookingCard({ booking: b, onCancel }: { booking: MyBooking; onCancel?: 
         <Text variant="small" muted numberOfLines={1} style={{ flex: 1 }}>{b.gym.name} · {b.gym.addressText}</Text>
       </View>
       {b.refundDue && <Text variant="smallBold" style={{ color: colors.success }}>Refunded to the account you paid with.</Text>}
+      {!onCancel && (b.status === 'completed' || b.status === 'confirmed') && (
+        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/review/[type]/[id]', params: { type: 'trainer', id: b.trainer.id } })} style={[styles.action, { alignSelf: 'flex-start' }]}>
+          <StarIcon size={16} color={colors.warning} weight="fill" />
+          <Text variant="smallBold">Review {b.trainer.name}</Text>
+        </Pressable>
+      )}
       {onCancel && (
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           {b.trainer.phone && (

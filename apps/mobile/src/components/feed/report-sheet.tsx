@@ -5,14 +5,14 @@ import { REPORT_REASONS, type ReportReason } from '@bgym/shared';
 import { CheckCircleIcon, FlagIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { ApiError, feedApi, postsApi, storiesApi } from '@/lib/api';
+import { ApiError, feedApi, postsApi, reviewsApi, storiesApi } from '@/lib/api';
 import { colors, radii, space } from '@/theme';
 
-export type ReportTarget = { type: 'post' | 'comment' | 'story'; id: string };
+export type ReportTarget = { type: 'post' | 'comment' | 'story' | 'review'; id: string };
 
-const send = { post: feedApi.report, comment: postsApi.reportComment, story: storiesApi.report };
+const send = { post: feedApi.report, comment: postsApi.reportComment, story: storiesApi.report, review: reviewsApi.report };
 
-/** Bottom sheet to report a post, comment or story to the BGYM team. */
+/** Bottom sheet to report a post, comment, story or review to the BGYM team. */
 export function ReportSheet({ target, onClose }: { target: ReportTarget | null; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const [reason, setReason] = useState<ReportReason | null>(null);

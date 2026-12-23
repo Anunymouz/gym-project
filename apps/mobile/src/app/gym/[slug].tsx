@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatGhs, openingStatus, pesewas, planPeriodLabel, type FeedPost, type GymDetail, type TrainerCard as TrainerCardData, type MembershipPlanSummary } from '@bgym/shared';
+import { formatGhs, openingStatus, pesewas, planPeriodLabel, type FeedPost, type GymDetail, type TrainerCard as TrainerCardData, type MembershipPlanSummary, type Rating } from '@bgym/shared';
 import { GlassButton } from '@/components/glass-button';
 import { PostCard } from '@/components/feed/post-card';
 import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
@@ -14,17 +14,20 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { feedApi, fetchGym, trainersApi } from '@/lib/api';
+import { ReviewsSection } from '@/components/reviews/reviews-section';
+import { RatingBadge, ratingLabel } from '@/components/reviews/stars';
 import { TrainerCard } from '@/components/trainers/trainer-card';
 import { colors, fonts, radii, space } from '@/theme';
 
-type Tab = 'Plans' | 'Info' | 'Feed' | 'Trainers';
-const TABS: Tab[] = ['Plans', 'Info', 'Feed', 'Trainers'];
+type Tab = 'Plans' | 'Info' | 'Feed' | 'Trainers' | 'Reviews';
+const TABS: Tab[] = ['Plans', 'Info', 'Feed', 'Trainers', 'Reviews'];
 const DAYS: [string, string][] = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
 
 export default function GymPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const insets = useSafeAreaInsets();
   const [gym, setGym] = useState<GymDetail | null>(null);
+  const onRating = useCallback((rating: Rating | null) => setGym((g) => (g ? { ...g, rating } : g)), []);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('Plans');
   const [planId, setPlanId] = useState<string | null>(null);
@@ -82,6 +85,11 @@ export default function GymPage() {
                   <View style={[styles.dot, { backgroundColor: status.isOpen ? colors.success : colors.danger }]} />
                   <Text variant="smallBold" style={{ color: status.isOpen ? colors.success : colors.danger }}>{status.isOpen ? 'Open' : 'Closed'}</Text>
                   <Text variant="small" muted>· {status.label}</Text>
+                  {gym.rating && (
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${ratingLabel(gym.rating)}. Read them`} hitSlop={12} onPress={() => setTab('Reviews')} style={{ marginLeft: 'auto' }}>
+                      <RatingBadge rating={gym.rating} words />
+                    </Pressable>
+                  )}
                 </View>
               </View>
 
@@ -147,6 +155,8 @@ export default function GymPage() {
               {tab === 'Feed' && <GymPosts slug={gym.slug} />}
 
               {tab === 'Trainers' && <GymTrainers slug={gym.slug} />}
+
+              {tab === 'Reviews' && <ReviewsSection type="gym" id={gym.id} onRating={onRating} />}
             </Animated.View>
           )}
         </Animated.View>

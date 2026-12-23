@@ -33,6 +33,11 @@ import {
   type PostComment,
   type ReportInput,
   type StoryTray,
+  type MyReview,
+  type Rating,
+  type ReviewInput,
+  type ReviewPage,
+  type ReviewTargetType,
   type VideoUploadStatus,
   type VideoUploadTicket,
   type CheckoutResponse,
@@ -261,6 +266,7 @@ export interface NearbyGym {
   facilities: string[];
   distanceKm: number;
   fromPricePesewas: number | null;
+  rating: Rating | null;
 }
 
 export async function fetchNearbyGyms(query: NearbyGymsQuery): Promise<NearbyGym[]> {
@@ -363,6 +369,19 @@ export const storiesApi = {
   like: (id: string, on: boolean) => authed<{ likedByMe: boolean }>(`/v1/stories/${id}/like`, { method: on ? 'PUT' : 'DELETE' }),
   remove: (id: string) => authed<void>(`/v1/stories/${id}`, { method: 'DELETE' }),
   report: (id: string, input: ReportInput) => authed<void>(`/v1/stories/${id}/report`, { method: 'POST', body: JSON.stringify(input) }),
+};
+
+const reviewPath = (type: ReviewTargetType, id: string) => `/v1/me/reviews/${type}/${id}`;
+const myReviewMedia = (m: MyReview): MyReview => ({ ...m, target: { ...m.target, imageUrl: media(m.target.imageUrl) } });
+export const reviewsApi = {
+  list: async (type: ReviewTargetType, id: string, cursor?: string | null): Promise<ReviewPage> => {
+    const page = await authed<ReviewPage>(`/v1/reviews/${type}/${id}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+    return { ...page, reviews: page.reviews.map((r) => ({ ...r, author: authorMedia(r.author) })) };
+  },
+  mine: async (type: ReviewTargetType, id: string) => myReviewMedia(await authed<MyReview>(reviewPath(type, id))),
+  save: async (type: ReviewTargetType, id: string, input: ReviewInput) => myReviewMedia(await authed<MyReview>(reviewPath(type, id), { method: 'PUT', body: JSON.stringify(input) })),
+  remove: (type: ReviewTargetType, id: string) => authed<void>(reviewPath(type, id), { method: 'DELETE' }),
+  report: (reviewId: string, input: ReportInput) => authed<void>(`/v1/reviews/${reviewId}/report`, { method: 'POST', body: JSON.stringify(input) }),
 };
 
 export const communityApi = {

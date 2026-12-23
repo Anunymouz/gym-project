@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { formatGhs, pesewas, type ProductCard } from '@bgym/shared';
+import { RatingBadge, ratingLabel } from '@/components/reviews/stars';
 import { Text } from '@/components/ui/text';
 import { colors, radii, space } from '@/theme';
 
@@ -11,7 +12,7 @@ export function ProductTile({ product: p, width }: { product: ProductCard; width
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${p.title}, ${formatGhs(pesewas(p.pricePesewas))}${p.inStock ? '' : ', sold out'}`}
+      accessibilityLabel={`${p.title}, ${formatGhs(pesewas(p.pricePesewas))}${p.inStock ? '' : ', sold out'}${p.rating ? `. ${ratingLabel(p.rating)}` : ''}`}
       onPress={() => router.push({ pathname: '/store/product/[id]', params: { id: p.id } })}
       style={({ pressed }) => [styles.tile, { width }, pressed && { transform: [{ scale: 0.98 }] }]}
     >
@@ -23,6 +24,7 @@ export function ProductTile({ product: p, width }: { product: ProductCard; width
       <View style={styles.body}>
         {p.brand && <Text variant="small" muted numberOfLines={1}>{p.brand}</Text>}
         <Text variant="bodyBold" numberOfLines={2} style={{ minHeight: 44 }}>{p.title}</Text>
+        <RatingBadge rating={p.rating} />
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
           <Text variant="bodyBold" style={sale ? { color: colors.flare } : undefined}>{formatGhs(pesewas(p.pricePesewas))}</Text>
           {sale && <Text variant="small" muted style={{ textDecorationLine: 'line-through' }}>{formatGhs(pesewas(p.compareAtPricePesewas!))}</Text>}
