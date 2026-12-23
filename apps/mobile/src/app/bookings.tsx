@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Alert, Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import type { MyBooking, MyPackage } from '@bgym/shared';
 import { Header } from '@/components/header';
-import { CalendarCheckIcon, MapPinIcon, PackageIcon, PhoneIcon, StarIcon } from '@/components/icons';
+import { CalendarCheckIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -17,11 +18,20 @@ const TZ = 'Africa/Accra';
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ });
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ });
 
+const time = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ });
+const dateKey = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: TZ });
+/** "Today, 18:00", "Tomorrow, 07:00" or "Sat 9 Jan, 08:00". */
+const soon = (iso: string, now: number) => {
+  const key = dateKey(Date.parse(iso));
+  const day = key === dateKey(now) ? 'Today' : key === dateKey(now + 86_400_000) ? 'Tomorrow' : new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ }).replace(',', '');
+  return `${day}, ${time(iso)}`;
+};
+
 /** Cancelling now is free (before the trainer's notice period starts). */
 const stillFree = (until: string) => Date.now() <= Date.parse(until);
 
 const statuses = (colors: Colors): Record<MyBooking['status'], { label: string; color: string }> => ({
-  pending: { label: 'Awaiting payment', color: colors.flare },
+  pending: { label: 'Awaiting payment', color: colors.flareText },
   confirmed: { label: 'Confirmed', color: colors.success },
   completed: { label: 'Completed', color: colors.textMuted },
   no_show: { label: 'Missed', color: colors.danger },
@@ -31,9 +41,9 @@ const statuses = (colors: Colors): Record<MyBooking['status'], { label: string; 
 /** Me → My bookings: upcoming sessions (cancel), packages, and history. */
 export default function Bookings() {
   const colors = useColors();
-  const styles = useStyles();
   const [bookings, setBookings] = useState<MyBooking[] | null>(null);
   const [packages, setPackages] = useState<MyPackage[]>([]);
+  const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [now] = useState(() => Date.now());
   const load = useCallback(
@@ -42,8 +52,9 @@ export default function Bookings() {
         ([b, p]) => {
           setBookings(b);
           setPackages(p);
+          setFailed(false);
         },
-        () => setBookings([]),
+        () => setFailed(true),
       ),
     [],
   );
@@ -67,83 +78,121 @@ export default function Bookings() {
     ]);
   };
 
+  const [next, ...later] = upcoming;
+
   return (
-    <Screen scroll edges={['top', 'bottom']}>
+    <Screen scroll edges={['top', 'bottom']} style={{ gap: space.xl }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} tintColor={colors.flare} />}>
       <Header back title="My bookings" />
-      <ScrollView contentContainerStyle={{ gap: space.md }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} tintColor={colors.flare} />}>
-        {!bookings && [0, 1].map((i) => <Skeleton key={i} height={120} radius={radii.lg} />)}
+      {!bookings && !failed && <Skeleton height={340} radius={radii.lg} />}
+      {failed && <Text variant="smallBold" style={{ color: colors.danger }}>Couldn’t load your bookings. Pull down to try again.</Text>}
 
-        {packages.map((p) => (
-          <Pressable key={p.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/book/[trainerId]', params: { trainerId: p.trainer.id } })} style={styles.pkg}>
-            <PackageIcon size={26} color={colors.success} weight="duotone" />
-            <View style={{ flex: 1 }}>
-              <Text variant="bodyBold">{p.name} · {p.trainer.name}</Text>
-              <Text variant="small" muted>{p.sessionsRemaining} of {p.sessionsCount} sessions left · use by {shortDate(p.endsAt)}</Text>
-            </View>
-            <Text variant="smallBold" style={{ color: colors.flareText }}>Book</Text>
-          </Pressable>
-        ))}
+      {bookings && bookings.length === 0 && packages.length === 0 && (
+        <EmptyState icon={<CalendarCheckIcon size={28} color={colors.flare} weight="duotone" />} title="No sessions yet" body="Book a personal trainer for a single session or a coaching package." action={<Button title="Find a trainer" onPress={() => router.navigate('/trainers')} />} />
+      )}
 
-        {bookings && bookings.length === 0 && packages.length === 0 && (
-          <EmptyState icon={<CalendarCheckIcon size={28} color={colors.flare} weight="duotone" />} title="No sessions yet" body="Book a personal trainer for a single session or a coaching package." action={<Button title="Find a trainer" onPress={() => router.navigate('/trainers')} />} />
-        )}
-
-        {upcoming.length > 0 && <Text variant="label" muted>Upcoming</Text>}
-        {upcoming.map((b) => (
-          <BookingCard key={b.id} booking={b} onCancel={() => cancel(b)} />
-        ))}
-        {past.length > 0 && <Text variant="label" muted style={{ marginTop: space.sm }}>Past</Text>}
-        {past.map((b) => <BookingCard key={b.id} booking={b} />)}
-      </ScrollView>
+      {next && <NextSession booking={next} now={now} onCancel={() => cancel(next)} />}
+      {later.length > 0 && (
+        <View>
+          <Text variant="heading" accessibilityRole="header">Coming up</Text>
+          {later.map((b) => <BookingRow key={b.id} booking={b} title={soon(b.startsAt, now)} onCancel={() => cancel(b)} />)}
+        </View>
+      )}
+      {packages.length > 0 && (
+        <View>
+          <Text variant="heading" accessibilityRole="header">Your packages</Text>
+          {packages.map((p) => <PackageRow key={p.id} pkg={p} />)}
+        </View>
+      )}
+      {past.length > 0 && (
+        <View>
+          <Text variant="heading" accessibilityRole="header">Past sessions</Text>
+          {past.map((b) => <BookingRow key={b.id} booking={b} title={when(b.startsAt)} />)}
+        </View>
+      )}
     </Screen>
   );
 }
 
-function BookingCard({ booking: b, onCancel }: { booking: MyBooking; onCancel?: () => void }) {
+/** The next session: the trainer's photo with the day and time on it, then where to go. */
+function NextSession({ booking: b, now, onCancel }: { booking: MyBooking; now: number; onCancel: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <View style={{ gap: space.md }}>
+      <View style={styles.next}>
+        <Image source={b.trainer.photoUrl ? { uri: b.trainer.photoUrl } : undefined} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+        <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.88)']} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
+        <Text variant="display" style={{ color: colors.white }}>{soon(b.startsAt, now)}</Text>
+        <Text variant="bodyBold" style={{ color: colors.white }}>with {b.trainer.name}</Text>
+      </View>
+      <View style={{ gap: 2 }}>
+        <Text variant="bodyBold">{b.gym.name}</Text>
+        <Text variant="small" muted>{b.gym.addressText}</Text>
+        <Text variant="small" muted>{b.status === 'pending' ? 'Awaiting payment' : b.paidWith === 'package' ? 'Confirmed, from your package' : 'Confirmed and paid'}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        {b.trainer.phone && <View style={{ flex: 1 }}><Button title="Call" accessibilityLabel={`Call ${b.trainer.name}`} variant="dark" onPress={() => void Linking.openURL(`tel:${b.trainer.phone}`)} /></View>}
+        <View style={{ flex: 1 }}><Button title="Cancel session" variant="secondary" onPress={onCancel} /></View>
+      </View>
+    </View>
+  );
+}
+
+function BookingRow({ booking: b, title, onCancel }: { booking: MyBooking; title: string; onCancel?: () => void }) {
   const colors = useColors();
   const styles = useStyles();
   const status = statuses(colors)[b.status];
+  const canReview = !onCancel && (b.status === 'completed' || b.status === 'confirmed');
   return (
-    <View style={[styles.card, !onCancel && { opacity: 0.85 }]}>
-      <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
-        <Image source={b.trainer.photoUrl ? { uri: b.trainer.photoUrl } : undefined} style={styles.avatar} contentFit="cover" />
-        <View style={{ flex: 1 }}>
-          <Text variant="bodyBold">{when(b.startsAt)}</Text>
-          <Text variant="small" muted>{b.trainer.name} · {b.paidWith === 'package' ? 'Package session' : 'Paid'}</Text>
-        </View>
-        <Text variant="smallBold" style={{ color: status.color }}>{b.status === 'cancelled' && b.cancelledBy === 'trainer' ? 'Cancelled by trainer' : status.label}</Text>
+    <View style={styles.row}>
+      <Image source={b.trainer.photoUrl ? { uri: b.trainer.photoUrl } : undefined} style={styles.photo} contentFit="cover" />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="bodyBold">{title}</Text>
+        <Text variant="small">{b.trainer.name}</Text>
+        <Text variant="small" muted>{b.gym.name}</Text>
+        <Text variant="smallBold" style={{ color: status.color }}>{b.status === 'cancelled' && b.cancelledBy === 'trainer' ? 'Cancelled by trainer' : status.label}{b.refundDue && ', refunded'}</Text>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        <MapPinIcon size={14} color={colors.textMuted} />
-        <Text variant="small" muted numberOfLines={1} style={{ flex: 1 }}>{b.gym.name} · {b.gym.addressText}</Text>
+      <View style={styles.links}>
+        {onCancel && b.trainer.phone && <TextLink label="Call" hint={`Call ${b.trainer.name}`} onPress={() => void Linking.openURL(`tel:${b.trainer.phone}`)} />}
+        {onCancel && <TextLink label="Cancel" hint={`Cancel ${title}`} color={colors.danger} onPress={onCancel} />}
+        {canReview && <TextLink label="Review" hint={`Review ${b.trainer.name}`} color={colors.flareText} onPress={() => router.push({ pathname: '/review/[type]/[id]', params: { type: 'trainer', id: b.trainer.id } })} />}
       </View>
-      {b.refundDue && <Text variant="smallBold" style={{ color: colors.success }}>Refunded to the account you paid with.</Text>}
-      {!onCancel && (b.status === 'completed' || b.status === 'confirmed') && (
-        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/review/[type]/[id]', params: { type: 'trainer', id: b.trainer.id } })} style={[styles.action, { alignSelf: 'flex-start' }]}>
-          <StarIcon size={16} color={colors.star} weight="fill" />
-          <Text variant="smallBold">Review {b.trainer.name}</Text>
-        </Pressable>
-      )}
-      {onCancel && (
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
-          {b.trainer.phone && (
-            <Pressable accessibilityRole="button" accessibilityLabel={`Call ${b.trainer.name}`} onPress={() => void Linking.openURL(`tel:${b.trainer.phone}`)} style={styles.action}>
-              <PhoneIcon size={16} color={colors.text} />
-              <Text variant="smallBold">Call</Text>
-            </Pressable>
-          )}
-          <Pressable accessibilityRole="button" onPress={onCancel} style={styles.action}>
-            <Text variant="smallBold" style={{ color: colors.danger }}>Cancel</Text>
-          </Pressable>
+    </View>
+  );
+}
+
+function TextLink({ label, hint, color, onPress }: { label: string; hint: string; color?: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={hint} onPress={onPress} style={{ minHeight: 44, minWidth: 44, alignItems: 'flex-end', justifyContent: 'center' }}>
+      <Text variant="bodyBold" style={color ? { color } : undefined}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A coaching package: one bar per session, filled for the ones left. */
+function PackageRow({ pkg: p }: { pkg: MyPackage }) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <View style={styles.row}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="bodyBold">{p.name}</Text>
+        <Text variant="small">{p.trainer.name}</Text>
+        <View style={styles.bars}>
+          {Array.from({ length: p.sessionsCount }, (_, i) => <View key={i} style={[styles.bar, i < p.sessionsRemaining && { backgroundColor: colors.flare }]} />)}
         </View>
-      )}
+        <Text variant="small" muted>{p.sessionsRemaining} of {p.sessionsCount} sessions left, use by {shortDate(p.endsAt)}</Text>
+      </View>
+      {p.sessionsRemaining > 0 && <TextLink label="Book" hint={`Book a session with ${p.trainer.name}`} color={colors.flareText} onPress={() => router.push({ pathname: '/book/[trainerId]', params: { trainerId: p.trainer.id } })} />}
     </View>
   );
 }
 
 const useStyles = themed((colors) => ({
-  pkg: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.successSoft, borderRadius: radii.lg, padding: space.lg },
-  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.soft },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, paddingVertical: 8 },
+  next: { aspectRatio: 1.1, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: colors.block, justifyContent: 'flex-end', padding: space.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  photo: { width: 64, height: 80, borderRadius: radii.md, backgroundColor: colors.soft },
+  links: { alignItems: 'flex-end' },
+  bars: { flexDirection: 'row', gap: 3, marginVertical: 6 },
+  bar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.soft },
 }));

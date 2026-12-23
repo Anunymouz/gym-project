@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { formatGhs, ORDER_STATUS_LABELS, pesewas, type OrderStatus, type OrderSummary } from '@bgym/shared';
 import { Header } from '@/components/header';
-import { MapPinIcon, MopedIcon, PhoneIcon } from '@/components/icons';
+import { PhoneIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
@@ -36,13 +36,13 @@ export default function OrderScreen() {
   const at = (s: OrderStatus) => o.events.find((e) => e.status === s)?.at;
 
   return (
-    <Screen scroll edges={['top', 'bottom']} style={{ gap: space.lg }}>
+    <Screen scroll edges={['top', 'bottom']} style={{ gap: space.xl }}>
       <Header back title={o.number} />
-      <View style={styles.card}>
-        <Text variant="heading" style={{ color: statusColor(colors)[o.status] }}>{ORDER_STATUS_LABELS[o.status]}</Text>
+      <View style={{ gap: space.md }}>
+        <Text variant="display" style={{ color: statusColor(colors)[o.status] }}>{ORDER_STATUS_LABELS[o.status]}</Text>
         {o.refundDue && <Text variant="small" muted>Your refund is on its way to the account you paid with (usually within a few days).</Text>}
         {!stopped && (
-          <View style={{ gap: 0, marginTop: space.sm }}>
+          <View>
             {STEPS.map((s, i) => {
               const done = reached.has(s);
               return (
@@ -62,24 +62,23 @@ export default function OrderScreen() {
         )}
         {o.delivery?.courierName && (
           <View style={styles.rider}>
-            <MopedIcon size={24} color={colors.flare} weight="duotone" />
             <View style={{ flex: 1 }}>
-              <Text variant="bodyBold">{o.delivery.courierName}</Text>
               <Text variant="small" muted>Your rider</Text>
+              <Text variant="heading">{o.delivery.courierName}</Text>
             </View>
             {o.delivery.courierPhone && (
               <Pressable accessibilityRole="button" accessibilityLabel={`Call ${o.delivery.courierName}`} onPress={() => void Linking.openURL(`tel:${o.delivery!.courierPhone}`)} style={styles.call}>
-                <PhoneIcon size={18} color={colors.onFlare} weight="fill" />
+                <PhoneIcon size={20} color={colors.onFlare} weight="fill" />
               </Pressable>
             )}
           </View>
         )}
       </View>
 
-      <View style={styles.card}>
-        <Text variant="bodyBold">From {o.seller}</Text>
+      <View>
+        <Text variant="heading">From {o.seller}</Text>
         {o.items.map((i, n) => (
-          <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <View key={n} style={styles.item}>
             <Image source={i.thumbUrl ? { uri: i.thumbUrl } : undefined} style={styles.thumb} contentFit="cover" />
             <View style={{ flex: 1 }}>
               <Text><Text variant="bodyBold">{i.quantity} ×</Text> {i.title}</Text>
@@ -92,19 +91,15 @@ export default function OrderScreen() {
             <Text variant="bodyBold">{ghs(i.unitPricePesewas * i.quantity)}</Text>
           </View>
         ))}
-        <View style={styles.divider} />
-        <View style={styles.row}><Text muted>Items</Text><Text>{ghs(o.subtotalPesewas)}</Text></View>
+        <View style={[styles.row, { paddingTop: space.md }]}><Text muted>Items</Text><Text>{ghs(o.subtotalPesewas)}</Text></View>
         <View style={styles.row}><Text muted>Delivery</Text><Text>{ghs(o.deliveryFeePesewas)}</Text></View>
         <View style={styles.row}><Text variant="bodyBold">Total</Text><Text variant="heading">{ghs(o.totalPesewas)}</Text></View>
       </View>
 
-      <View style={[styles.card, { flexDirection: 'row', gap: space.md }]}>
-        <MapPinIcon size={22} color={colors.flare} weight="fill" />
-        <View style={{ flex: 1 }}>
-          <Text variant="bodyBold">Delivering to</Text>
-          <Text variant="small" muted>{o.address.addressText}{o.address.landmark ? ` · ${o.address.landmark}` : ''}</Text>
-          <Text variant="small" muted>{o.address.contactPhone}</Text>
-        </View>
+      <View style={{ gap: 2 }}>
+        <Text variant="heading">Delivering to</Text>
+        <Text>{o.address.addressText}{o.address.landmark ? `, ${o.address.landmark}` : ''}</Text>
+        <Text muted>{o.address.contactPhone}</Text>
       </View>
 
       {o.status === 'paid' && (
@@ -117,13 +112,12 @@ export default function OrderScreen() {
 }
 
 const useStyles = themed((colors) => ({
-  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.md },
-  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, marginTop: 3 },
+  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: colors.outline, marginTop: 3 },
   dotDone: { borderColor: colors.success, backgroundColor: colors.success },
   lineV: { width: 2, flex: 1, backgroundColor: colors.border, marginVertical: 2 },
-  rider: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.flareSoft, borderRadius: radii.md, padding: space.md },
-  call: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.flare, alignItems: 'center', justifyContent: 'center' },
-  thumb: { width: 48, height: 48, borderRadius: radii.md, backgroundColor: colors.soft },
-  divider: { height: 1, backgroundColor: colors.border },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rider: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, paddingVertical: space.md },
+  call: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.flare, alignItems: 'center', justifyContent: 'center' },
+  item: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  thumb: { width: 64, height: 64, borderRadius: radii.md, backgroundColor: colors.soft },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 3 },
 }));
