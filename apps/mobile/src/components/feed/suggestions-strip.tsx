@@ -39,7 +39,7 @@ const useStyles = themed((colors) => ({
   head: { flexDirection: 'row', alignItems: 'center' },
   bleed: { marginHorizontal: -space.lg },
   list: { paddingHorizontal: space.lg, gap: space.sm },
-  card: { width: 156, gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md },
+  card: { width: 156, gap: space.md, backgroundColor: colors.soft, borderRadius: radii.lg, padding: space.md },
   person: { flex: 1, alignItems: 'center', gap: 4 },
   reason: { textAlign: 'center' },
 }));

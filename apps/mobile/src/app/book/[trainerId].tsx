@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { formatGhs, MAX_BOOKING_NOTE, pesewas, type DaySlots, type Slot, type TrainerDetail } from '@bgym/shared';
 import { Header } from '@/components/header';
-import { CheckCircleIcon, PackageIcon, WalletIcon } from '@/components/icons';
+import { CheckCircleIcon } from '@/components/icons';
 import { DevPaymentSheet } from '@/components/payment/dev-payment-sheet';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
@@ -89,7 +89,7 @@ export default function Book() {
       <Screen edges={['top', 'bottom']} style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.lg, padding: space.xl }}>
         <Animated.View entering={ZoomIn.springify().damping(12)}><CheckCircleIcon size={84} color={colors.success} weight="fill" /></Animated.View>
         <Animated.View entering={FadeIn.delay(150)} style={{ alignItems: 'center', gap: space.sm }}>
-          <Text variant="title" style={{ textAlign: 'center' }}>You’re booked!</Text>
+          <Text variant="display" style={{ textAlign: 'center' }}>You’re booked!</Text>
           <Text style={{ textAlign: 'center' }}>{longDate(done)} at {time(done)} with {t.name} at {t.gym.name}.</Text>
           <Text muted style={{ textAlign: 'center' }}>We’ll remind you the day before and an hour before.</Text>
         </Animated.View>
@@ -157,10 +157,10 @@ export default function Book() {
         {slot && t && (
           <Animated.View entering={FadeIn} style={{ gap: space.md }}>
             {pkg && (
-              <View style={{ gap: space.sm }}>
-                <Text variant="label" muted>Pay with</Text>
-                <Choice on={usePackage} onPress={() => setUsePackage(true)} icon={<PackageIcon size={22} color={colors.success} weight="duotone" />} title="A session from my package" detail={`${pkg.sessionsRemaining} left · ${pkg.name}`} />
-                <Choice on={!usePackage} onPress={() => setUsePackage(false)} icon={<WalletIcon size={22} color={colors.flare} weight="duotone" />} title={`Pay ${formatGhs(pesewas(t.sessionPricePesewas))}`} detail="Mobile money or card" />
+              <View>
+                <Text variant="heading">Pay with</Text>
+                <Choice on={usePackage} onPress={() => setUsePackage(true)} title="A session from my package" detail={`${pkg.sessionsRemaining} left, ${pkg.name}`} />
+                <Choice on={!usePackage} onPress={() => setUsePackage(false)} title={`Pay ${formatGhs(pesewas(t.sessionPricePesewas))}`} detail="Mobile money or card" />
               </View>
             )}
             <TextInput value={note} onChangeText={setNote} maxLength={MAX_BOOKING_NOTE} multiline placeholder={`Anything ${t.name.split(' ')[0]} should know? Goals, injuries… (optional)`} placeholderTextColor={colors.textMuted} style={styles.note} accessibilityLabel="Note for the trainer" />
@@ -183,11 +183,10 @@ export default function Book() {
   );
 }
 
-function Choice({ on, onPress, icon, title, detail }: { on: boolean; onPress: () => void; icon: React.ReactNode; title: string; detail: string }) {
+function Choice({ on, onPress, title, detail }: { on: boolean; onPress: () => void; title: string; detail: string }) {
   const styles = useStyles();
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} style={[styles.choice, on && styles.choiceOn]}>
-      {icon}
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} style={styles.choice}>
       <View style={{ flex: 1 }}>
         <Text variant="bodyBold">{title}</Text>
         <Text variant="small" muted>{detail}</Text>
@@ -199,16 +198,15 @@ function Choice({ on, onPress, icon, title, detail }: { on: boolean; onPress: ()
 
 const useStyles = themed((colors) => ({
   trainer: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.soft },
+  avatar: { width: 64, height: 80, borderRadius: radii.md, backgroundColor: colors.soft },
   day: { width: 58, height: 76, borderRadius: radii.md, alignItems: 'center', justifyContent: 'center', gap: 2 },
   dayOn: { backgroundColor: colors.ink },
   dayNum: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 32, color: colors.text },
   slots: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   slot: { width: '23%', flexGrow: 1, maxWidth: '23.5%', height: 48, borderRadius: radii.md, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
   slotOn: { backgroundColor: colors.flare },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, padding: space.md },
-  choiceOn: { borderColor: colors.ink },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.border },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: colors.outline },
   radioOn: { borderColor: colors.flare, borderWidth: 6 },
-  note: { minHeight: 70, backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, padding: space.md, fontFamily: fonts.regular, fontSize: 15, color: colors.text, textAlignVertical: 'top' },
+  note: { minHeight: 76, backgroundColor: colors.soft, borderRadius: radii.md, padding: space.md, fontFamily: fonts.regular, fontSize: 15, color: colors.text, textAlignVertical: 'top' },
 }));

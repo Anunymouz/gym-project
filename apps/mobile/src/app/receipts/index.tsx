@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { receiptsApi } from '@/lib/api';
-import { radii, space, themed, useColors } from '@/theme';
+import { space, themed, useColors } from '@/theme';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -25,9 +25,9 @@ export default function Receipts() {
   }, []);
 
   return (
-    <Screen scroll edges={['top', 'bottom']}>
+    <Screen scroll edges={['top', 'bottom']} style={{ gap: 0 }}>
       <Header back title="Payments & receipts" />
-      {!items && !error && [0, 1, 2].map((i) => <Skeleton key={i} height={76} radius={18} />)}
+      {!items && !error && [0, 1, 2].map((i) => <Skeleton key={i} height={64} radius={8} style={{ marginTop: space.md }} />)}
       {error && <Text variant="smallBold" style={{ color: colors.danger }}>{error}</Text>}
       {items?.length === 0 && (
         <EmptyState
@@ -40,12 +40,11 @@ export default function Receipts() {
       {items?.map((r, i) => (
         <Animated.View key={r.id} entering={FadeInDown.delay(i * 50).duration(320)}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${r.title}, ${formatGhs(pesewas(r.amountPesewas))}, ${day(r.paidAt)}`} onPress={() => router.push({ pathname: '/receipts/[id]', params: { id: r.id } })} style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
-            <View style={styles.icon}><ReceiptIcon size={20} color={colors.text} /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="bodyBold" numberOfLines={1}>{r.title}</Text>
-              <Text variant="small" muted>{day(r.paidAt)} · {paymentChannelLabel(r.channel)}</Text>
+              <Text variant="small" muted>{day(r.paidAt)}, {paymentChannelLabel(r.channel)}</Text>
             </View>
-            <Text variant="bodyBold">{formatGhs(pesewas(r.amountPesewas))}</Text>
+            <Text variant="heading">{formatGhs(pesewas(r.amountPesewas))}</Text>
             <CaretRightIcon size={18} color={colors.textMuted} />
           </Pressable>
         </Animated.View>
@@ -55,6 +54,5 @@ export default function Receipts() {
 }
 
 const useStyles = themed((colors) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.md },
-  icon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.lg, borderBottomWidth: 1, borderBottomColor: colors.border },
 }));

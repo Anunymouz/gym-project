@@ -83,7 +83,7 @@ export default function PersonScreen() {
         <View style={styles.card}>
           <View style={styles.top}>
             <Pressable accessibilityRole="button" accessibilityLabel={story ? `Open ${person.name}'s story` : person.name} disabled={!story} onPress={() => story && router.push({ pathname: '/stories/[key]', params: { key: story.key } })}>
-              <Avatar author={{ kind: 'member', ...person }} gym={{ name: person.name, coverUrl: null }} size={76} ring={story && (story.allSeen ? 'seen' : 'new')} />
+              <Avatar author={{ kind: 'member', ...person }} gym={{ name: person.name, coverUrl: null }} size={88} ring={story && (story.allSeen ? 'seen' : 'new')} />
             </Pressable>
             <View style={styles.counts}>
               <Count n={person.posts} label={person.posts === 1 ? 'Post' : 'Posts'} />
@@ -93,7 +93,7 @@ export default function PersonScreen() {
           </View>
           <View style={{ gap: 6 }}>
             <View style={styles.gym}>
-              <Text variant="heading" style={{ flexShrink: 1 }}>{person.name}</Text>
+              <Text variant="title" style={{ flexShrink: 1 }}>{person.name}</Text>
               {person.isPrivate && <View accessible accessibilityLabel="Private account"><LockSimpleIcon size={16} color={colors.textMuted} weight="bold" /></View>}
             </View>
             {person.gyms.map((g) => (
@@ -152,7 +152,7 @@ function Count({ n, label, onPress }: { n: number; label: string; onPress?: () =
 const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xl * 2, gap: space.md },
-  card: { gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
+  card: { gap: space.lg, paddingBottom: space.md },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   counts: { flex: 1, flexDirection: 'row', justifyContent: 'space-around' },
   count: { alignItems: 'center', minWidth: 60, minHeight: 44, justifyContent: 'center' },

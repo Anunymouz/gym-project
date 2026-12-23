@@ -52,6 +52,6 @@ export async function describe(): Promise<string | null> {
 }
 
 const useStyles = themed((colors) => ({
-  wrap: { borderRadius: radii.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', gap: space.sm, padding: space.lg },
-  btn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.ink, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10, marginTop: space.sm },
+  wrap: { borderRadius: radii.lg, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center', gap: space.sm, padding: space.lg },
+  btn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.ink, borderRadius: radii.md, paddingHorizontal: 16, paddingVertical: 10, marginTop: space.sm },
 }));

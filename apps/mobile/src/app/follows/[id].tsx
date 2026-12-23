@@ -10,7 +10,7 @@ import { DotsThreeIcon, UserMinusIcon, UsersThreeIcon } from '@/components/icons
 import { Skeleton } from '@/components/motion/skeleton';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Segment } from '@/components/ui/segment';
+import { FilterTabs } from '@/components/ui/filter-tabs';
 import { Text } from '@/components/ui/text';
 import { peopleApi } from '@/lib/api';
 import { followState, followStore } from '@/lib/follows';
@@ -29,7 +29,7 @@ export default function Follows() {
     <SafeAreaView edges={['top']} style={styles.safe}>
       <View style={styles.head}>
         <Header title={show === 'followers' ? 'Followers' : 'Following'} back />
-        <Segment options={TABS} value={show} onChange={setShow} />
+        <FilterTabs tabs options={TABS} value={show} onChange={setShow} />
       </View>
       <People key={show} id={params.id} show={show} />
     </SafeAreaView>
@@ -98,5 +98,5 @@ function People({ id, show }: { id: string; show: Show }) {
 const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   head: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
-  list: { padding: space.lg, gap: space.sm },
+  list: { paddingHorizontal: space.lg, paddingBottom: space.xl },
 }));

@@ -88,7 +88,7 @@ export default function FindPeople() {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        ListHeaderComponent={!searching && !!people?.length ? <Text variant="bodyBold" accessibilityRole="header">Suggested for you</Text> : undefined}
+        ListHeaderComponent={!searching && !!people?.length ? <Text variant="heading" accessibilityRole="header">Suggested for you</Text> : undefined}
         ListEmptyComponent={
           error ? (
             <EmptyState icon={<WifiSlashIcon size={28} color={colors.flare} weight="duotone" />} title="Couldn’t load people" body={error} action={<Button title="Try again" variant="dark" onPress={() => again(name)} />} />
@@ -108,5 +108,5 @@ export default function FindPeople() {
 const useStyles = themed((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   head: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
-  list: { padding: space.lg, gap: space.sm },
+  list: { paddingHorizontal: space.lg, paddingVertical: space.md },
 }));

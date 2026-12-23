@@ -180,7 +180,7 @@ export default function Home() {
           <View style={styles.joinText}>
             <Image source={require('@/assets/images/photos/feed.jpg')} style={styles.joinPhoto} contentFit="cover" />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="bodyBold">Be part of the community</Text>
+              <Text variant="heading">Be part of the community</Text>
               <Text variant="small" muted>Join a gym to like, comment, follow people and share your own training.</Text>
             </View>
           </View>
@@ -264,7 +264,7 @@ const useStyles = themed((colors) => ({
   bleed: { marginHorizontal: -space.lg, width: 'auto' },
   dot: { position: 'absolute', top: 9, right: 6, width: 11, height: 11, borderRadius: 5, backgroundColor: colors.flare, borderWidth: 2, borderColor: colors.background },
   brand: { flex: 1, alignItems: 'flex-start' },
-  join: { gap: space.md, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
+  join: { gap: space.md, paddingBottom: space.lg },
   joinText: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   joinPhoto: { width: 60, height: 60, borderRadius: radii.md },
   banner: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.block, borderRadius: radii.lg, padding: space.lg },

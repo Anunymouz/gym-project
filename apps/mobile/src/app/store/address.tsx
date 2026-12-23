@@ -76,12 +76,12 @@ export default function AddressScreen() {
         <View style={styles.labels}>
           {LABELS.map((l) => (
             <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: form.label === l }} onPress={() => setForm({ ...form, label: l })} style={[styles.chip, form.label === l && styles.chipOn]}>
-              <Text variant="smallBold" style={form.label === l ? { color: colors.onInk } : undefined}>{l}</Text>
+              <Text variant="bodyBold" style={form.label === l ? { color: colors.onInk } : undefined}>{l}</Text>
             </Pressable>
           ))}
         </View>
         <Field label="Address and directions" error={errors.addressText}>
-          <TextInput value={form.addressText} onChangeText={(t) => { setTouchedText(true); setForm({ ...form, addressText: t }); }} placeholder="House 12, Lagos Avenue, East Legon" placeholderTextColor={colors.textMuted} maxLength={200} multiline style={[styles.input, { minHeight: 64 }]} accessibilityLabel="Address and directions" />
+          <TextInput value={form.addressText} onChangeText={(t) => { setTouchedText(true); setForm({ ...form, addressText: t }); }} placeholder="House 12, Lagos Avenue, East Legon" placeholderTextColor={colors.textMuted} maxLength={200} multiline style={[styles.input, { minHeight: 76, textAlignVertical: 'top' }]} accessibilityLabel="Address and directions" />
         </Field>
         <Field label="Landmark (optional)">
           <TextInput value={form.landmark} onChangeText={(t) => setForm({ ...form, landmark: t })} placeholder="Opposite the pharmacy, blue gate" placeholderTextColor={colors.textMuted} maxLength={120} style={styles.input} accessibilityLabel="Landmark" />
@@ -112,7 +112,7 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 
 const useStyles = themed((colors) => ({
   labels: { flexDirection: 'row', gap: space.sm },
-  chip: { borderRadius: 999, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 7 },
+  chip: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.outline },
   chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  input: { backgroundColor: colors.surface, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md, paddingVertical: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.text },
+  input: { minHeight: 52, backgroundColor: colors.soft, borderRadius: radii.md, paddingHorizontal: 14, paddingVertical: 14, fontFamily: fonts.medium, fontSize: 16, color: colors.text },
 }));

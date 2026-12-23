@@ -4,20 +4,17 @@ import * as Haptics from 'expo-haptics';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { NOTIFICATION_TOPICS, topicChannels, type NotificationChannel, type NotificationSettings, type NotificationTopic } from '@bgym/shared';
 import { Header } from '@/components/header';
-import { BellIcon, CheckCircleIcon, DeviceMobileIcon, EnvelopeSimpleIcon, InfoIcon } from '@/components/icons';
+import { CheckCircleIcon, InfoIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { notificationsApi } from '@/lib/api';
 import { enablePush, openSystemSettings, pushStatus, type PushStatus } from '@/lib/push';
-import { radii, space, themed, useColors } from '@/theme';
+import { space, themed, useColors } from '@/theme';
 
 const topics = Object.keys(NOTIFICATION_TOPICS) as NotificationTopic[];
-const channelMeta: Record<NotificationChannel, { label: string; Icon: typeof BellIcon }> = {
-  push: { label: 'On this phone', Icon: DeviceMobileIcon },
-  email: { label: 'By email', Icon: EnvelopeSimpleIcon },
-};
+const channelLabels: Record<NotificationChannel, string> = { push: 'On this phone', email: 'By email' };
 
 export default function NotificationsScreen() {
   const colors = useColors();
@@ -73,16 +70,15 @@ export default function NotificationsScreen() {
 
       {settings &&
         topics.map((topic, i) => (
-          <Animated.View key={topic} entering={FadeInDown.delay(i * 60).duration(320)} style={styles.card}>
-            <Text variant="bodyBold">{NOTIFICATION_TOPICS[topic].label}</Text>
+          <Animated.View key={topic} entering={FadeInDown.delay(i * 60).duration(320)} style={styles.topic}>
+            <Text variant="heading">{NOTIFICATION_TOPICS[topic].label}</Text>
             <Text variant="small" muted style={{ marginTop: 2 }}>{NOTIFICATION_TOPICS[topic].description}</Text>
-            <View style={styles.channels}>
+            <View style={{ marginTop: space.xs }}>
               {topicChannels(topic).map((channel) => {
-                const { label, Icon } = channelMeta[channel];
+                const label = channelLabels[channel];
                 const value = settings[topic][channel] ?? false;
                 return (
                   <View key={channel} style={styles.channel}>
-                    <Icon size={19} color={colors.textMuted} />
                     <Text variant="body" style={{ flex: 1 }}>{label}</Text>
                     <Switch
                       value={value}
@@ -101,7 +97,7 @@ export default function NotificationsScreen() {
         ))}
 
       {settings && (
-        <Text variant="small" muted style={{ textAlign: 'center' }}>
+        <Text variant="small" muted>
           Sign-in codes and payment receipts are always emailed.
         </Text>
       )}
@@ -114,7 +110,7 @@ function PhoneCard({ status, busy, onTurnOn }: { status: PushStatus; busy: boole
   const styles = useStyles();
   if (status.state === 'on') {
     return (
-      <Animated.View entering={FadeIn} style={[styles.banner, { backgroundColor: colors.successSoft }]}>
+      <Animated.View entering={FadeIn} style={styles.banner}>
         <CheckCircleIcon size={22} color={colors.success} weight="fill" />
         <Text variant="smallBold" style={{ flex: 1, color: colors.success }}>Notifications are on for this phone</Text>
       </Animated.View>
@@ -122,24 +118,21 @@ function PhoneCard({ status, busy, onTurnOn }: { status: PushStatus; busy: boole
   }
   if (status.state === 'unavailable') {
     return (
-      <Animated.View entering={FadeIn} style={[styles.banner, { backgroundColor: colors.soft }]}>
-        <InfoIcon size={22} color={colors.link} weight="fill" />
-        <Text variant="small" style={{ flex: 1, color: colors.link }}>{status.reason}</Text>
+      <Animated.View entering={FadeIn} style={styles.banner}>
+        <InfoIcon size={22} color={colors.textMuted} />
+        <Text variant="small" muted style={{ flex: 1 }}>{status.reason}</Text>
       </Animated.View>
     );
   }
   return (
     <Animated.View entering={FadeIn} style={styles.cta}>
-      <View style={styles.ctaIcon}>
-        <BellIcon size={26} color={colors.flare} weight="duotone" />
-      </View>
-      <Text variant="heading" style={{ textAlign: 'center' }}>Don’t miss a renewal</Text>
-      <Text variant="small" muted style={{ textAlign: 'center' }}>
+      <Text variant="title">Don’t miss a renewal</Text>
+      <Text muted>
         {status.canAsk
           ? 'Get a reminder on this phone before your membership ends, and a heads-up when you’re checked in.'
           : 'Notifications are turned off for BGYM in your phone’s settings. Turn them on there to get reminders.'}
       </Text>
-      <View style={{ alignSelf: 'stretch', marginTop: space.sm }}>
+      <View style={{ marginTop: space.sm }}>
         {status.canAsk ? (
           <Button title="Turn on notifications" loading={busy} onPress={onTurnOn} />
         ) : (
@@ -151,10 +144,8 @@ function PhoneCard({ status, busy, onTurnOn }: { status: PushStatus; busy: boole
 }
 
 const useStyles = themed((colors) => ({
-  card: { backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
-  channels: { marginTop: space.md, borderTopWidth: 1, borderTopColor: colors.border },
-  channel: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.md },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderRadius: radii.lg, padding: space.md },
-  cta: { alignItems: 'center', gap: space.xs, backgroundColor: colors.surface, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.xl },
-  ctaIcon: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.flareSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  topic: { paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  channel: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  cta: { gap: space.xs, paddingBottom: space.lg, borderBottomWidth: 1, borderBottomColor: colors.border },
 }));
