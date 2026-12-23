@@ -4,6 +4,7 @@ const TABS = [
   { href: '/admin/store', label: 'Review & partners' },
   { href: '/admin/store/orders', label: 'Orders' },
   { href: '/admin/store/products', label: 'BGYM products' },
+  { href: '/admin/store/reviews', label: 'Reviews' },
   { href: '/admin/store/settings', label: 'Delivery & pickup' },
 ] as const;
 

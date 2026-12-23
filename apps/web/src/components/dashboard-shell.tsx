@@ -32,6 +32,7 @@ import {
   Receipt,
   ShieldCheck,
   SidebarSimple,
+  Star,
   Storefront,
   Tag,
   UsersThree,
@@ -64,6 +65,7 @@ const icons: Record<string, ComponentType<IconProps>> = {
   gyms: MapPinArea,
   flag: Flag,
   percent: Percent,
+  star: Star,
   workouts: PersonSimpleRun,
 };
 

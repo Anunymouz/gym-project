@@ -82,14 +82,21 @@ export async function saveGymFee(id: string, percent: string): Promise<AdminActi
 
 const reportId = z.uuid();
 
-const reportTarget = z.enum(['post', 'comment', 'story']);
-const removePath = { post: 'posts', comment: 'comments', story: 'stories' } as const;
+const reportTarget = z.enum(['post', 'comment', 'story', 'review']);
+const removePath = { post: 'posts', comment: 'comments', story: 'stories', review: 'reviews' } as const;
 
 export async function removeReported(type: string, targetId: string): Promise<AdminActionResult> {
   const t = reportTarget.safeParse(type);
   const id = reportId.safeParse(targetId);
   if (!t.success || !id.success) return { error: 'Unknown item.' };
   return run(`/v1/admin/${removePath[t.data]}/${id.data}/remove`);
+}
+
+/** Takes down a gym's, trainer's or seller's reply but keeps the review. */
+export async function removeReportedReply(reviewId: string): Promise<AdminActionResult> {
+  const id = reportId.safeParse(reviewId);
+  if (!id.success) return { error: 'Unknown item.' };
+  return run(`/v1/admin/reviews/${id.data}/remove-reply`);
 }
 
 export async function dismissReport(id: string): Promise<AdminActionResult> {
