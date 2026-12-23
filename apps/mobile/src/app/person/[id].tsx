@@ -9,13 +9,13 @@ import { FollowButton } from '@/components/feed/follow-button';
 import { PostCard } from '@/components/feed/post-card';
 import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
 import { Header, IconButton } from '@/components/header';
-import { BarbellIcon, DotsThreeIcon, NewspaperIcon, ProhibitIcon, WifiSlashIcon } from '@/components/icons';
+import { BarbellIcon, DotsThreeIcon, LockSimpleIcon, NewspaperIcon, ProhibitIcon, WifiSlashIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { ApiError, peopleApi } from '@/lib/api';
-import { blockPerson } from '@/lib/follows';
+import { blockPerson, followState, followStore } from '@/lib/follows';
 import { storyStore } from '@/lib/story-store';
 import { colors, radii, space } from '@/theme';
 
@@ -32,13 +32,17 @@ export default function PersonScreen() {
   const [now] = useState(() => Date.now());
   const loadingMore = useRef(false);
 
-  // Again when coming back: counts and photo may have changed.
-  useFocusEffect(
-    useCallback(() => {
-      peopleApi.profile(id).then(setPerson, (e: unknown) => setError(e instanceof ApiError && e.status === 404 ? 'This profile isn’t available.' : e instanceof Error ? e.message : 'Couldn’t load this profile.'));
-    }, [id]),
-  );
+  const load = useCallback(() => {
+    peopleApi.profile(id).then((p) => {
+      followStore.refresh(p.id, followState(p));
+      setPerson(p);
+    }, (e: unknown) => setError(e instanceof ApiError && e.status === 404 ? 'This profile isn’t available.' : e instanceof Error ? e.message : 'Couldn’t load this profile.'));
+  }, [id]);
+  // Again when coming back: counts and photo may have changed, or a request been confirmed.
+  useFocusEffect(load);
+  const canSee = person?.canSee;
   useEffect(() => {
+    if (!canSee) return;
     peopleApi.posts(id).then(
       (page) => {
         setPosts(page.posts);
@@ -46,7 +50,7 @@ export default function PersonScreen() {
       },
       () => setPosts((p) => p ?? []),
     );
-  }, [id]);
+  }, [id, canSee]);
   useEffect(() => storyStore.subscribe(setTray), []);
 
   const more = async () => {
@@ -81,12 +85,15 @@ export default function PersonScreen() {
             </Pressable>
             <View style={styles.counts}>
               <Count n={person.posts} label={person.posts === 1 ? 'Post' : 'Posts'} />
-              <Count n={person.followers} label={person.followers === 1 ? 'Follower' : 'Followers'} onPress={() => followsList('followers')} />
-              <Count n={person.following} label="Following" onPress={() => followsList('following')} />
+              <Count n={person.followers} label={person.followers === 1 ? 'Follower' : 'Followers'} onPress={person.canSee ? () => followsList('followers') : undefined} />
+              <Count n={person.following} label="Following" onPress={person.canSee ? () => followsList('following') : undefined} />
             </View>
           </View>
           <View style={{ gap: 6 }}>
-            <Text variant="heading">{person.name}</Text>
+            <View style={styles.gym}>
+              <Text variant="heading" style={{ flexShrink: 1 }}>{person.name}</Text>
+              {person.isPrivate && <View accessible accessibilityLabel="Private account"><LockSimpleIcon size={16} color={colors.textMuted} weight="bold" /></View>}
+            </View>
             {person.gyms.map((g) => (
               <Pressable key={g.slug} accessibilityRole="link" accessibilityLabel={`Open ${g.name}`} hitSlop={4} onPress={() => router.push({ pathname: '/gym/[slug]', params: { slug: g.slug } })} style={styles.gym}>
                 <BarbellIcon size={15} color={colors.violet} weight="bold" />
@@ -98,12 +105,15 @@ export default function PersonScreen() {
           {person.mine ? (
             <Button title="Edit profile" variant="secondary" onPress={() => router.push('/profile')} />
           ) : (
-            <FollowButton large person={person} initial={person.followedByMe} onChange={(followers) => setPerson((p) => p && { ...p, followers })} />
+            <FollowButton large back={person.followsMe} person={person} initial={followState(person)} onChange={load} />
           )}
         </View>
       )}
-      {person && !posts && <Skeleton height={280} radius={radii.lg} />}
-      {person && posts?.length === 0 && (
+      {person && !person.canSee && (
+        <EmptyState icon={<LockSimpleIcon size={28} color={colors.flare} weight="duotone" />} title="This account is private" body={person.requestedByMe ? `You’ve asked to follow ${person.name}. Once they confirm, you’ll see their posts and stories.` : `Follow ${person.name} to see their posts and stories.`} />
+      )}
+      {person?.canSee && !posts && <Skeleton height={280} radius={radii.lg} />}
+      {person?.canSee && posts?.length === 0 && (
         <EmptyState icon={<NewspaperIcon size={28} color={colors.flare} weight="duotone" />} title="No posts yet" body={person.mine ? 'What you post on BGYM shows here.' : `When ${person.name} posts, it shows here.`} />
       )}
     </View>
@@ -112,7 +122,7 @@ export default function PersonScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
       <FlatList
-        data={person && posts ? posts : []}
+        data={person?.canSee && posts ? posts : []}
         keyExtractor={(p) => p.id}
         renderItem={({ item }) => <PostCard post={item} now={now} onProfile onReport={setReporting} onGone={(p, reason) => (reason === 'blocked' ? router.back() : setPosts((l) => l?.filter((x) => x.id !== p.id) ?? null))} />}
         ListHeaderComponent={header}

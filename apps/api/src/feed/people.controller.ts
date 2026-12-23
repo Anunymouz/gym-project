@@ -1,7 +1,7 @@
-import { Controller, Delete, Get, Param, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Put, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
-import type { FollowResult, PeoplePage, PersonPosts, PersonProfile } from '@bgym/shared';
+import { privacySchema, type ActivityPage, type FollowResult, type PeoplePage, type PersonPosts, type PersonProfile, type Privacy } from '@bgym/shared';
 import { CurrentUser } from '../auth/decorators.js';
 import type { AccessClaims } from '../auth/token.service.js';
 import { PeopleService } from './people.service.js';
@@ -9,7 +9,7 @@ import { PeopleService } from './people.service.js';
 const id = z.uuid();
 const cursorQuery = z.object({ cursor: z.string().max(200).optional() });
 
-/** Profiles, followers and following. */
+/** Profiles, followers, following, and activity (who followed you). */
 @Controller()
 export class PeopleController {
   constructor(private readonly people: PeopleService) {}
@@ -32,6 +32,47 @@ export class PeopleController {
   @Get('people/:userId/following')
   following(@CurrentUser() user: AccessClaims, @Param('userId', { schema: id }) userId: string, @Query({ schema: cursorQuery }) query: { cursor?: string }): Promise<PeoplePage> {
     return this.people.list(user, userId, 'following', query.cursor);
+  }
+
+  @Get('me/activity')
+  activity(@CurrentUser() user: AccessClaims, @Query({ schema: cursorQuery }) query: { cursor?: string }): Promise<ActivityPage> {
+    return this.people.activity(user.userId, query.cursor);
+  }
+
+  @Get('me/activity/unread')
+  async unread(@CurrentUser() user: AccessClaims): Promise<{ count: number }> {
+    return { count: await this.people.unread(user.userId) };
+  }
+
+  /** Called when Activity is opened. */
+  @Post('me/activity/seen')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async seen(@CurrentUser() user: AccessClaims): Promise<void> {
+    await this.people.markSeen(user.userId);
+  }
+
+  @Put('me/privacy')
+  @Throttle({ default: { limit: 30, ttl: 60 * 60_000 } })
+  privacy(@CurrentUser() user: AccessClaims, @Body({ schema: privacySchema }) body: Privacy): Promise<Privacy> {
+    return this.people.setPrivacy(user.userId, body);
+  }
+
+  @Put('me/follow-requests/:userId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async accept(@CurrentUser() user: AccessClaims, @Param('userId', { schema: id }) userId: string): Promise<void> {
+    await this.people.answer(user.userId, userId, true);
+  }
+
+  @Delete('me/follow-requests/:userId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async decline(@CurrentUser() user: AccessClaims, @Param('userId', { schema: id }) userId: string): Promise<void> {
+    await this.people.answer(user.userId, userId, false);
+  }
+
+  @Delete('me/followers/:userId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async removeFollower(@CurrentUser() user: AccessClaims, @Param('userId', { schema: id }) userId: string): Promise<void> {
+    await this.people.removeFollower(user.userId, userId);
   }
 
   @Put('me/following/:userId')

@@ -28,10 +28,13 @@ import {
   type TrainerCard,
   type TrainerDetail,
   type CommentPage,
+  type ActivityPage,
   type FollowResult,
   type PeoplePage,
   type PersonPosts,
   type PersonProfile,
+  type Privacy,
+  type FeedChoice,
   type FeedPage,
   type FeedPost,
   type PostComment,
@@ -321,8 +324,8 @@ const withMedia = (p: FeedPost): FeedPost => ({
 });
 
 export const feedApi = {
-  page: async (cursor?: string | null): Promise<FeedPage> => {
-    const page = await authed<FeedPage>(`/v1/feed${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+  page: async (show: FeedChoice, cursor?: string | null): Promise<FeedPage> => {
+    const page = await authed<FeedPage>(`/v1/feed?show=${show}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
     return { ...page, posts: page.posts.map(withMedia) };
   },
   gymPosts: async (slug: string) => (await request<FeedPost[]>(`/v1/gyms/${encodeURIComponent(slug)}/posts`)).map(withMedia),
@@ -405,6 +408,15 @@ export const peopleApi = {
     const page = await authed<PeoplePage>(`/v1/people/${id}/${which}${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
     return { ...page, people: page.people.map(authorMedia) };
   },
+  activity: async (cursor?: string | null): Promise<ActivityPage> => {
+    const page = await authed<ActivityPage>(`/v1/me/activity${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`);
+    return { ...page, requests: page.requests.map(authorMedia), items: page.items.map((i) => ({ ...i, person: authorMedia(i.person) })) };
+  },
+  unread: async () => (await authed<{ count: number }>('/v1/me/activity/unread')).count,
+  markSeen: () => authed<void>('/v1/me/activity/seen', { method: 'POST' }),
+  answerRequest: (id: string, accept: boolean) => authed<void>(`/v1/me/follow-requests/${id}`, { method: accept ? 'PUT' : 'DELETE' }),
+  removeFollower: (id: string) => authed<void>(`/v1/me/followers/${id}`, { method: 'DELETE' }),
+  setPrivacy: (isPrivate: boolean) => authed<Privacy>('/v1/me/privacy', { method: 'PUT', body: JSON.stringify({ isPrivate }) }),
   follow: (id: string, on: boolean) => authed<FollowResult>(`/v1/me/following/${id}`, { method: on ? 'PUT' : 'DELETE' }),
 };
 

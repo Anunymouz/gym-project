@@ -3,7 +3,7 @@ import { router, type Href } from 'expo-router';
 import type { ComponentType } from 'react';
 import type { IconProps } from 'phosphor-react-native';
 import { Header } from '@/components/header';
-import { BellIcon, CaretRightIcon, MapPinIcon, PencilSimpleIcon, ProhibitIcon, QrCodeIcon, ReceiptIcon, ShoppingBagIcon, UserCircleIcon, UsersThreeIcon } from '@/components/icons';
+import { BellIcon, CaretRightIcon, LockSimpleIcon, MapPinIcon, PencilSimpleIcon, ProhibitIcon, QrCodeIcon, ReceiptIcon, ShoppingBagIcon, UserCircleIcon, UsersThreeIcon } from '@/components/icons';
 import { UserAvatar } from '@/components/profile/avatar-editor';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
@@ -18,7 +18,8 @@ const rows: { label: string; detail: string; Icon: ComponentType<IconProps>; hre
   { label: 'My bookings', detail: 'Trainer sessions and packages', Icon: UserCircleIcon, href: '/bookings' },
   { label: 'My orders', detail: 'Store orders and delivery', Icon: ShoppingBagIcon, href: '/orders' },
   { label: 'Payments & receipts', detail: 'Every payment, with a receipt', Icon: ReceiptIcon, href: '/receipts' },
-  { label: 'Notifications', detail: 'Reminders, check-ins and email', Icon: BellIcon, href: '/notifications' },
+  { label: 'Notifications', detail: 'Choose what you hear about', Icon: BellIcon, href: '/notifications' },
+  { label: 'Privacy', detail: 'Who can see your posts and follow you', Icon: LockSimpleIcon, href: '/privacy' },
   { label: 'Search area', detail: '', Icon: MapPinIcon, href: { pathname: '/onboarding/location', params: { edit: '1' } } },
   { label: 'Blocked people', detail: 'People whose posts you don’t see', Icon: ProhibitIcon, href: '/blocked' },
 ];

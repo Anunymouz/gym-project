@@ -154,7 +154,12 @@ export interface PersonProfile {
   following: number;
   followedByMe: boolean;
   followsMe: boolean;
+  /** You asked to follow them and they haven't answered yet. */
+  requestedByMe: boolean;
   mine: boolean;
+  isPrivate: boolean;
+  /** False for a private account you don't follow: its posts, gyms and follower lists are hidden. */
+  canSee: boolean;
 }
 export interface PersonPosts {
   posts: FeedPost[];
@@ -165,14 +170,35 @@ export interface PersonListItem {
   name: string;
   avatarUrl: string | null;
   followedByMe: boolean;
+  /** You asked to follow them and they haven't answered yet (private accounts). */
+  requestedByMe: boolean;
   mine: boolean;
 }
 export interface PeoplePage {
   people: PersonListItem[];
   nextCursor: string | null;
 }
+/** Something that happened to you in the community: for now, someone following you. */
+export interface ActivityItem {
+  type: 'follow';
+  person: PersonListItem;
+  at: string;
+  /** Since you last opened Activity. */
+  isNew: boolean;
+}
+export interface ActivityPage {
+  /** People asking to follow you, newest first (first page only, up to 50 at a time). */
+  requests: PersonListItem[];
+  items: ActivityItem[];
+  nextCursor: string | null;
+}
+export const privacySchema = z.object({ isPrivate: z.boolean() });
+export type Privacy = z.infer<typeof privacySchema>;
+
 export interface FollowResult {
   following: boolean;
+  /** The account is private: they've been asked. */
+  requested: boolean;
   /** How many followers the person has now. */
   followers: number;
 }
@@ -183,6 +209,10 @@ export interface BlockedUser {
   avatarUrl: string | null;
   blockedAt: string;
 }
+
+/** Home's two feeds: everyone on BGYM, or people you follow, your gyms and your own posts. */
+export const FEEDS = ['everyone', 'following'] as const;
+export type FeedChoice = (typeof FEEDS)[number];
 
 export interface FeedPage {
   posts: FeedPost[];

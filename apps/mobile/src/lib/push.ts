@@ -62,6 +62,12 @@ async function ensureAndroidChannels(): Promise<void> {
       importance: AndroidImportance.HIGH,
       lightColor: colors.flare,
     }),
+    Notifications.setNotificationChannelAsync(ANDROID_CHANNELS.community, {
+      name: 'Community',
+      description: 'When someone follows you',
+      importance: AndroidImportance.DEFAULT,
+      lightColor: colors.flare,
+    }),
     Notifications.setNotificationChannelAsync(ANDROID_CHANNELS.checkIns, {
       name: 'Check-ins',
       description: 'When you’re checked in at a gym',

@@ -29,6 +29,11 @@ export const NOTIFICATION_TOPICS = {
     description: 'When you’re checked in at a gym, so you know it was you.',
     defaults: { push: true },
   },
+  followers: {
+    label: 'New followers',
+    description: 'When someone follows you or asks to, and when someone accepts your request.',
+    defaults: { push: true },
+  },
   news: {
     label: 'News and offers',
     description: 'New gyms, features and offers from BGYM. A few times a month at most.',
@@ -62,4 +67,4 @@ export interface UnsubscribeResponse {
 }
 
 /** Android notification channels (the app creates them; the API addresses them). */
-export const ANDROID_CHANNELS = { reminders: 'reminders', checkIns: 'check-ins', bookings: 'bookings', orders: 'orders' } as const;
+export const ANDROID_CHANNELS = { reminders: 'reminders', checkIns: 'check-ins', bookings: 'bookings', orders: 'orders', community: 'community' } as const;

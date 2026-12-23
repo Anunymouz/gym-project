@@ -57,6 +57,8 @@
 2. Tap gym name → gym page. Share a post. Report inappropriate content.
 3. With a membership at any gym: like, comment, post, add a story, follow people. Without one, trying to → **Find a gym**.
 4. Tap a person's name → their profile (posts, gyms, followers, following) → **Follow**.
+5. Someone follows you → phone alert → **Activity** (also the bell on Home) → **Follow back**.
+6. Private account: **Follow** → **Requested** → they **Confirm** in Activity → their posts and stories open. Turn it on in **Me → Privacy**.
 
 ### M10. Leave a review
 1. Gym, trainer or product page → Reviews → **Write a review** (also from a past booking or a delivered order).
