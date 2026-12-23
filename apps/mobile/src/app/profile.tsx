@@ -5,7 +5,6 @@ import { router } from 'expo-router';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { updateProfileSchema } from '@bgym/shared';
 import { Header } from '@/components/header';
-import { DeviceMobileIcon, EnvelopeSimpleIcon } from '@/components/icons';
 import { AvatarEditor } from '@/components/profile/avatar-editor';
 import { NameFields } from '@/components/profile/name-fields';
 import { Button } from '@/components/ui/button';
@@ -68,7 +67,6 @@ export default function EditProfile() {
         <Animated.View entering={FadeInDown.delay(120).duration(400)} style={{ gap: space.sm }}>
           <Text variant="smallBold" nativeID="phone-label">Mobile Money number <Text variant="small" muted>(optional)</Text></Text>
           <View style={[styles.field, errors.phone && styles.fieldError]}>
-            <DeviceMobileIcon size={20} color={colors.textMuted} />
             <TextInput
               accessibilityLabelledBy="phone-label"
               value={phone}
@@ -87,10 +85,7 @@ export default function EditProfile() {
 
         <Animated.View entering={FadeInDown.delay(180).duration(400)} style={{ gap: space.sm }}>
           <Text variant="smallBold">Email</Text>
-          <View style={[styles.field, styles.readOnly]} accessible accessibilityLabel={`Email, ${user?.email}. This is how you sign in.`}>
-            <EnvelopeSimpleIcon size={20} color={colors.textMuted} />
-            <Text style={{ flex: 1, color: colors.textMuted }} numberOfLines={1}>{user?.email}</Text>
-          </View>
+          <Text numberOfLines={1}>{user?.email}</Text>
           <Text variant="small" muted>You sign in with this address, so it can’t be changed here.</Text>
         </Animated.View>
 
@@ -105,9 +100,8 @@ export default function EditProfile() {
 
 const useStyles = themed((colors) => ({
   photo: { alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
-  field: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+  field: { height: 52, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.soft, backgroundColor: colors.soft, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
   fieldError: { borderColor: colors.danger },
   fieldInput: { flex: 1, height: '100%', fontFamily: fonts.medium, fontSize: 16, color: colors.text },
-  readOnly: { backgroundColor: colors.soft },
   error: { color: colors.danger },
 }));
