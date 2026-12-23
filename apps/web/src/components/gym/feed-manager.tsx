@@ -73,7 +73,7 @@ export function FeedManager({ initial, canPost, gymName }: { initial: StaffPost[
       {canPost ? (
         <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="flex flex-col gap-3 self-start rounded-card border border-line bg-white p-5 xl:sticky xl:top-6">
           <h2 className="text-lg font-extrabold">New post</h2>
-          <p className="text-sm text-mute">Shown in the Home feed of everyone with an active membership at {gymName}, and on your gym’s page. Up to {MAX_POST_PHOTOS} photos, or a video up to 3 minutes.</p>
+          <p className="text-sm text-mute">Everyone on BGYM sees it in their Home feed, with {gymName} as the author. It’s also on your gym’s page. Up to {MAX_POST_PHOTOS} photos, or a video up to 3 minutes.</p>
           <label htmlFor="post-body" className="sr-only">Post</label>
           <textarea id="post-body" value={body} onChange={(e) => setBody(e.target.value)} maxLength={MAX_POST_LENGTH} rows={5} placeholder="New classes, opening hours for the holiday, a workout tip…" className="w-full rounded-control border border-line bg-white px-3 py-2.5 outline-none focus:border-flare" />
           <div className="flex justify-end text-xs text-mute">{body.length}/{MAX_POST_LENGTH}</div>

@@ -5,9 +5,10 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
 import type { FeedPost } from '@bgym/shared';
-import { ChatCircleIcon, DotsThreeIcon, FlagIcon, HeartIcon, ProhibitIcon, ShareFatIcon, TrashIcon } from '@/components/icons';
+import { BarbellIcon, ChatCircleIcon, DotsThreeIcon, FlagIcon, HeartIcon, ProhibitIcon, ShareFatIcon, TrashIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
 import { ApiError, communityApi, feedApi, postsApi } from '@/lib/api';
+import { askToJoinGym } from '@/lib/join-gym';
 import { sharePost } from '@/lib/share';
 import { timeAgo } from '@/lib/time-ago';
 import { colors, radii, space } from '@/theme';
@@ -22,7 +23,7 @@ export interface PostCardEvents {
   onGone?: (post: FeedPost, reason: 'deleted' | 'blocked') => void;
 }
 
-/** A post: who and when, text, photos or a video, then like, comment and share. */
+/** A post: who, their gym and when, text, photos or a video, then like, comment and share. */
 export function PostCard({ post, now, onReport, onGone, showGym = true, openable = true }: { post: FeedPost; now: number; showGym?: boolean; openable?: boolean } & PostCardEvents) {
   // Media fill the card's inner width; measured so the card works in any layout.
   const [width, setWidth] = useState(0);
@@ -50,10 +51,11 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
     } catch (e) {
       setLiked(!next);
       setCount((c) => c + (next ? -1 : 1));
-      if (e instanceof ApiError && e.status === 403) Alert.alert('Members only', `Join ${post.gym.name} to like its posts.`);
+      if (e instanceof ApiError && e.status === 403) askToJoinGym();
     }
   };
 
+  const openGym = () => router.push({ pathname: '/gym/[slug]', params: { slug: post.gym.slug } });
   const openPost = () => {
     if (openable) router.push({ pathname: '/post/[id]', params: { id: post.id } });
   };
@@ -87,18 +89,23 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
     <View style={styles.card}>
       <View style={styles.head}>
         {showGym || member ? (
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={member ? `${member.name}, at ${post.gym.name}` : `Open ${post.gym.name}`}
-            onPress={() => (member ? openPost() : router.push({ pathname: '/gym/[slug]', params: { slug: post.gym.slug } }))}
-            style={styles.who}
-          >
-            <Avatar author={post.author} gym={post.gym} size={40} />
+          <View style={styles.who}>
+            <Pressable accessibilityRole="link" accessibilityLabel={member ? `${member.name}, at ${post.gym.name}` : `Open ${post.gym.name}`} onPress={member ? openPost : openGym}>
+              <Avatar author={post.author} gym={post.gym} size={40} />
+            </Pressable>
             <View style={{ flex: 1 }}>
-              <Text variant="bodyBold" numberOfLines={1}>{member ? member.name : post.gym.name}</Text>
-              <Text variant="small" muted numberOfLines={1}>{member && showGym ? `${post.gym.name} · ` : ''}{timeAgo(post.createdAt, now)}</Text>
+              <Text variant="bodyBold" numberOfLines={1} onPress={member ? openPost : openGym}>{member ? member.name : post.gym.name}</Text>
+              <View style={styles.sub}>
+                {member && showGym && (
+                  <Pressable accessibilityRole="link" accessibilityLabel={`Open ${post.gym.name}`} onPress={openGym} hitSlop={6} style={styles.gym}>
+                    <BarbellIcon size={14} color={colors.violet} weight="bold" />
+                    <Text variant="smallBold" numberOfLines={1} style={styles.gymName}>{post.gym.name}</Text>
+                  </Pressable>
+                )}
+                <Text variant="small" muted>{member && showGym ? '· ' : ''}{timeAgo(post.createdAt, now)}</Text>
+              </View>
             </View>
-          </Pressable>
+          </View>
         ) : (
           <Text variant="small" muted style={{ flex: 1 }}>{timeAgo(post.createdAt, now)}</Text>
         )}
@@ -162,6 +169,9 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  sub: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  gym: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  gymName: { flexShrink: 1, color: colors.violet },
   more: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   body: { fontSize: 15, lineHeight: 22 },
   counter: { position: 'absolute', top: 10, right: 10, backgroundColor: 'rgba(8,10,26,0.6)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },

@@ -65,6 +65,8 @@ export interface PostComment {
 export interface CommentPage {
   comments: PostComment[];
   nextCursor: string | null;
+  /** The viewer belongs to a gym, so they can comment (everyone else only reads). */
+  canComment: boolean;
 }
 export const commentSchema = z.object({
   body: z.string().trim().min(1, 'Write a comment').max(MAX_COMMENT_LENGTH, `Keep it under ${MAX_COMMENT_LENGTH} characters`),
@@ -148,7 +150,7 @@ export interface FeedPage {
   posts: FeedPost[];
   /** Pass back as ?cursor= for the next (older) page; null at the end. */
   nextCursor: string | null;
-  /** How many gyms the member's feed follows (0 = no active membership yet). */
+  /** How many gyms the viewer belongs to (0 = they can look, but not like, comment or post). */
   gyms: number;
 }
 

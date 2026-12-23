@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { type PickedFile, postsApi, storiesApi, videoApi } from '@/lib/api';
 import { feedEvents } from '@/lib/feed-events';
+import { findGym } from '@/lib/join-gym';
 import { storyStore } from '@/lib/story-store';
 import { colors, fonts, radii, space } from '@/theme';
 
@@ -145,8 +146,8 @@ export default function Compose() {
       ) : gyms.length === 0 ? (
         <View style={styles.empty}>
           <Text variant="heading">Join a gym to post</Text>
-          <Text muted style={{ textAlign: 'center' }}>Posts and stories are shared with the members of your gym. Get a membership to join in.</Text>
-          <Button title="Find a gym" onPress={() => { router.back(); router.navigate('/gyms'); }} />
+          <Text muted style={{ textAlign: 'center' }}>Everyone on BGYM can see the feed. To post, like and comment, you need a gym membership.</Text>
+          <Button title="Find a gym" onPress={findGym} />
         </View>
       ) : !tray.communityAccepted ? (
         <ScrollView contentContainerStyle={{ padding: space.lg }}>
@@ -156,7 +157,7 @@ export default function Compose() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {gyms.length > 1 ? (
             <View style={{ gap: space.sm }}>
-              <Text variant="label" muted>Share with</Text>
+              <Text variant="label" muted>Post from</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
                 {gyms.map((g) => (
                   <Pressable key={g.id} accessibilityRole="radio" accessibilityState={{ checked: gymId === g.id }} onPress={() => setGymId(g.id)} style={[styles.chip, gymId === g.id && styles.chipOn]}>
@@ -166,7 +167,7 @@ export default function Compose() {
               </ScrollView>
             </View>
           ) : (
-            <Text variant="small" muted>Shared with members of <Text variant="smallBold">{gyms[0]!.name}</Text>{mode === 'story' ? ' for 24 hours' : ''}</Text>
+            <Text variant="small" muted>Everyone on BGYM can see this{mode === 'story' ? ' for 24 hours' : ''}. Posting from <Text variant="smallBold">{gyms[0]!.name}</Text></Text>
           )}
 
           <TextInput

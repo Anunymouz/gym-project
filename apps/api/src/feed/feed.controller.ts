@@ -108,7 +108,7 @@ export class FeedController {
     return this.posts.feed(user, query.cursor);
   }
 
-  /** A member posts to their gym. Multipart: "gymId", "body", up to 4 "photos" or a "videoId". */
+  /** A member posts from their gym, for everyone on BGYM. Multipart: "gymId", "body", up to 4 "photos" or a "videoId". */
   @Post('posts')
   @Throttle({ default: { limit: 20, ttl: 60 * 60_000 } })
   @UseInterceptors(photos(MAX_POST_PHOTOS))
@@ -228,7 +228,7 @@ export class FeedController {
     return this.posts.forGym(gymSlug);
   }
 
-  /** What a shared link shows to anyone. Members' posts only reveal which gym they're in. */
+  /** What a shared link shows without signing in. Members' posts only reveal which gym they're from. */
   @Public()
   @Get('public/posts/:postId')
   @Throttle({ default: { limit: 120, ttl: 60_000 } })

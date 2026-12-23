@@ -97,6 +97,6 @@ erDiagram
 
 ## 3. Key queries
 - Nearby gyms: `WHERE status='active' AND ST_DWithin(location, :point, :radius_m) ORDER BY ST_Distance(location, :point)`.
-- Home feed: posts where `gym_id IN (active memberships of user)` ordered by `created_at DESC`, cursor-paginated.
+- Home feed: published posts from every active gym (minus blocked people) ordered by `created_at DESC`, cursor-paginated.
 - Workout unlock: `EXISTS (active membership for user)`.
 - Trainer free slots: expand availability rules for the date − exceptions − confirmed bookings.

@@ -61,7 +61,7 @@ describe('Gym posts and the Home feed (e2e)', () => {
     await app.close();
   });
 
-  it('lets owners and managers post; members of the gym see it, others don’t', async () => {
+  it('lets owners and managers post; everyone sees it, people with a gym interact', async () => {
     const owner = await user('owner', ['gym_staff']);
     const desk = await user('desk', ['gym_staff']);
     await prisma.gymStaff.createMany({ data: [{ gymId, userId: owner.id, role: 'owner' }, { gymId, userId: desk.id, role: 'front_desk' }] });
@@ -83,19 +83,26 @@ describe('Gym posts and the Home feed (e2e)', () => {
     const stranger = await user('stranger');
     const feed = (await http().get('/v1/feed').set(member.auth).expect(200)).body;
     expect(feed.gyms).toBe(1);
-    expect(feed.posts[0]).toMatchObject({ id: created.id, gym: { name: 'Legon Strength Club' }, likedByMe: false });
-    expect((await http().get('/v1/feed').set(elsewhere.auth).expect(200)).body.posts.some((p: { id: string }) => p.id === created.id)).toBe(false);
-    expect((await http().get('/v1/feed').set(stranger.auth).expect(200)).body).toEqual({ posts: [], nextCursor: null, gyms: 0 });
+    const inFeed = (page: { posts: { id: string }[] }) => page.posts.find((p) => p.id === created.id);
+    expect(inFeed(feed)).toMatchObject({ gym: { name: 'Legon Strength Club' }, likedByMe: false });
+    // Every gym's posts are in everyone's feed, with or without a gym; signing in is still needed.
+    expect(inFeed((await http().get('/v1/feed').set(elsewhere.auth).expect(200)).body)).toMatchObject({ gym: { name: 'Legon Strength Club' } });
+    const open = (await http().get('/v1/feed').set(stranger.auth).expect(200)).body;
+    expect(open.gyms).toBe(0);
+    expect(inFeed(open)).toMatchObject({ gym: { name: 'Legon Strength Club' } });
+    await http().get('/v1/feed').expect(401);
 
     // Public on the gym's page.
     expect((await http().get('/v1/gyms/legon-strength-club/posts').expect(200)).body[0].id).toBe(created.id);
 
-    // Likes: members only, exact under repeats.
-    await http().put(`/v1/posts/${created.id}/like`).set(stranger.auth).expect(403);
+    // Likes: anyone who belongs to a gym (any gym), exact under repeats.
+    expect((await http().put(`/v1/posts/${created.id}/like`).set(stranger.auth).expect(403)).body.code).toBe('gym_required');
+    await http().put(`/v1/posts/${created.id}/like`).set(elsewhere.auth).expect(200);
+    await http().delete(`/v1/posts/${created.id}/like`).set(elsewhere.auth).expect(200);
     await http().put(`/v1/posts/${created.id}/like`).set(member.auth).expect(200);
     const again = (await http().put(`/v1/posts/${created.id}/like`).set(member.auth).expect(200)).body;
     expect(again).toEqual({ likeCount: 1, likedByMe: true });
-    expect((await http().get('/v1/feed').set(member.auth).expect(200)).body.posts[0].likedByMe).toBe(true);
+    expect(inFeed((await http().get('/v1/feed').set(member.auth).expect(200)).body)).toMatchObject({ likedByMe: true });
     expect((await http().delete(`/v1/posts/${created.id}/like`).set(member.auth).expect(200)).body).toEqual({ likeCount: 0, likedByMe: false });
 
     // Deleting removes the photo files too.
@@ -112,9 +119,9 @@ describe('Gym posts and the Home feed (e2e)', () => {
     const member = await memberOf(gymId, 'pager');
     const first = (await http().get('/v1/feed').set(member.auth).expect(200)).body;
     expect(first.posts).toHaveLength(20);
-    expect(first.posts[0].body).toBe('Post 23');
     const second = (await http().get('/v1/feed').query({ cursor: first.nextCursor }).set(member.auth).expect(200)).body;
-    const ours = [...first.posts, ...second.posts].filter((p: { body: string }) => /^Post \d+$/.test(p.body)).map((p: { body: string }) => p.body);
+    const third = second.nextCursor ? (await http().get('/v1/feed').query({ cursor: second.nextCursor }).set(member.auth).expect(200)).body : { posts: [] };
+    const ours = [...first.posts, ...second.posts, ...third.posts].filter((p: { body: string }) => /^Post \d+$/.test(p.body)).map((p: { body: string }) => p.body);
     expect(ours).toEqual(Array.from({ length: 23 }, (_, i) => `Post ${23 - i}`));
     await http().get('/v1/feed').query({ cursor: 'not-a-cursor' }).set(member.auth).expect(400);
   });

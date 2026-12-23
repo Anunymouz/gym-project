@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/motion/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { ApiError, postsApi } from '@/lib/api';
+import { findGym } from '@/lib/join-gym';
 import { timeAgo } from '@/lib/time-ago';
 import { colors, fonts, radii, space } from '@/theme';
 
@@ -25,6 +26,7 @@ export default function PostScreen() {
   const [missing, setMissing] = useState<string | null>(null);
   const [comments, setComments] = useState<PostComment[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
+  const [canComment, setCanComment] = useState(true);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [needsRules, setNeedsRules] = useState(false);
@@ -40,10 +42,11 @@ export default function PostScreen() {
         if (!live) return;
         setPost(p);
         setComments(page.comments);
+        setCanComment(page.canComment);
         setCursor(page.nextCursor);
       },
       (e: unknown) =>
-        live && setMissing(e instanceof ApiError && e.status === 404 ? 'This post isn’t available. It may have been deleted, or it’s only for members of that gym.' : e instanceof Error ? e.message : 'Couldn’t load this post.'),
+        live && setMissing(e instanceof ApiError && e.status === 404 ? 'This post isn’t available. It may have been deleted.' : e instanceof Error ? e.message : 'Couldn’t load this post.'),
     );
     return () => {
       live = false;
@@ -127,7 +130,7 @@ export default function PostScreen() {
               {comments.length === 0 && (
                 <View style={styles.noComments}>
                   <ChatCircleIcon size={26} color={colors.textMuted} weight="duotone" />
-                  <Text muted>No comments yet. Say something encouraging!</Text>
+                  <Text muted>No comments yet.{canComment ? ' Say something encouraging!' : ''}</Text>
                 </View>
               )}
             </View>
@@ -155,7 +158,14 @@ export default function PostScreen() {
         </View>
       )}
 
-      {post && !needsRules && (
+      {post && !canComment && (
+        <View style={[styles.join, { paddingBottom: insets.bottom + space.md }]}>
+          <Text variant="small" muted style={{ flex: 1 }}>Join a gym to like and comment.</Text>
+          <Pressable accessibilityRole="button" onPress={findGym} style={styles.joinButton}><Text variant="smallBold" style={{ color: colors.white }}>Find a gym</Text></Pressable>
+        </View>
+      )}
+
+      {post && canComment && !needsRules && (
         <View style={[styles.composer, { paddingBottom: insets.bottom + space.sm }]}>
           <TextInput
             value={draft}
@@ -185,6 +195,8 @@ const styles = StyleSheet.create({
   comment: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
   rules: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(8,10,26,0.45)', justifyContent: 'center', padding: space.lg },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border },
+  join: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border },
+  joinButton: { minHeight: 44, justifyContent: 'center', backgroundColor: colors.flare, borderRadius: radii.pill, paddingHorizontal: space.lg },
   input: { flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: colors.background, borderRadius: 22, paddingHorizontal: space.lg, paddingTop: 12, paddingBottom: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.text },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.flare, alignItems: 'center', justifyContent: 'center' },
 });

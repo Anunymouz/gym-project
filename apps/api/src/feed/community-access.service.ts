@@ -7,11 +7,11 @@ export interface Viewer {
   roles: Role[];
 }
 
-/** What a person can see and do in gym communities. */
+/** What a person can see and do in the BGYM community. */
 export interface Audience {
   userId: string;
   admin: boolean;
-  /** Gyms where they have an active membership: they can post, comment and like there. */
+  /** Gyms where they have an active membership: they can post from these. */
   memberOf: Set<string>;
   /** Gyms they work at, with their role. Staff see and moderate their gym's community. */
   staffAt: Map<string, 'owner' | 'manager' | 'front_desk'>;
@@ -20,9 +20,10 @@ export interface Audience {
 }
 
 /**
- * The rules for gym communities, in one place:
- * - a gym's own posts are public (they're on its page);
- * - members' posts, comments and stories are for that gym's active members and staff only;
+ * The rules for the BGYM community, in one place:
+ * - everyone signed in sees every gym's and every member's posts, comments and stories;
+ * - liking and commenting need a gym: an active membership or a staff role, at any gym;
+ * - posting needs an active membership at the gym the post is from;
  * - blocking hides both people from each other.
  */
 @Injectable()
@@ -45,25 +46,29 @@ export class CommunityAccessService {
     };
   }
 
-  /** Gyms whose community the person is part of (member or staff). */
+  /** Gyms the person belongs to (member or staff). */
   communityGyms(a: Audience): string[] {
     return [...new Set([...a.memberOf, ...a.staffAt.keys()])];
   }
 
-  /** Can see a member's content in this gym (or interact with anything in it). */
-  inCommunity(a: Audience, gymId: string): boolean {
-    return a.admin || a.memberOf.has(gymId) || a.staffAt.has(gymId);
+  /** Can like and comment: belongs to any gym (or is on the BGYM team). Everyone else only looks. */
+  canInteract(a: Audience): boolean {
+    return a.admin || a.memberOf.size > 0 || a.staffAt.size > 0;
   }
 
-  /** Owners and managers moderate their gym's community; so does the BGYM team. */
+  requireCanInteract(a: Audience): void {
+    if (!this.canInteract(a)) throw new ForbiddenException({ message: 'Join a gym to like and comment.', code: 'gym_required' });
+  }
+
+  /** Owners and managers moderate their gym's posts; so does the BGYM team. */
   moderates(a: Audience, gymId: string): boolean {
     const role = a.staffAt.get(gymId);
     return a.admin || role === 'owner' || role === 'manager';
   }
 
-  canSee(a: Audience, item: { gymId: string; authorKind: 'gym' | 'member'; authorUserId: string }): boolean {
-    if (item.authorKind === 'member' && a.hidden.has(item.authorUserId)) return false;
-    return item.authorKind === 'gym' || this.inCommunity(a, item.gymId);
+  /** Everything is open to everyone signed in, except between people who blocked each other. */
+  canSee(a: Audience, item: { authorKind: 'gym' | 'member'; authorUserId: string }): boolean {
+    return item.authorKind === 'gym' || !a.hidden.has(item.authorUserId);
   }
 
   /** Posting a member post or story: an active membership, and the community rules accepted. */

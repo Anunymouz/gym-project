@@ -14,7 +14,8 @@ import { Avatar } from '@/components/feed/avatar';
 import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
 import { DotsThreeIcon, EyeIcon, FlagIcon, HeartIcon, ProhibitIcon, TrashIcon, XIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
-import { communityApi, storiesApi } from '@/lib/api';
+import { ApiError, communityApi, storiesApi } from '@/lib/api';
+import { askToJoinGym } from '@/lib/join-gym';
 import { storyStore } from '@/lib/story-store';
 import { timeAgo } from '@/lib/time-ago';
 import { colors, space } from '@/theme';
@@ -111,8 +112,12 @@ export default function StoryViewer() {
     try {
       await storiesApi.like(story.id, on);
       storyStore.update(story.id, { likedByMe: on });
-    } catch {
+    } catch (e) {
       setLiked((l) => ({ ...l, [story.id]: !on }));
+      if (e instanceof ApiError && e.status === 403) {
+        pause();
+        askToJoinGym(resume);
+      }
     }
   };
   const actions: SheetAction[] = group.mine

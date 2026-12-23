@@ -21,9 +21,9 @@ All web dashboards must be fully responsive (phone, tablet, laptop, desktop). Th
 ## 3. Mobile app — five bottom tabs
 
 ### 3.1 Home (feed)
-- Shows posts (images, videos, text) **only from gyms the member has an active membership with**.
-- Newest first; like and (later) comment.
-- Empty state for members with no gyms: prompt to explore the Gyms tab.
+- An open community: everyone signed in sees posts (images, videos, text) and stories **from every gym and its members**, newest first, each with the gym's name.
+- **Taking part needs a gym:** people with an active membership at any gym can like, comment, post and add stories (D46).
+- People without a gym see the same feed, with a prompt to explore the Gyms tab.
 - Entry point to the Store (banner/shortcut).
 
 ### 3.0 Splash & sign-in

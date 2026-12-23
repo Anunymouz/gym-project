@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { Image } from 'expo-image';
+import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { FeedPost, StoryTray as Tray } from '@bgym/shared';
 import { Mark } from '@/components/brand/mark';
@@ -11,7 +12,6 @@ import { StoryTray } from '@/components/feed/story-tray';
 import { IconButton } from '@/components/header';
 import { BellIcon, NewspaperIcon, PlusIcon, ShoppingBagIcon, WifiSlashIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
-import { PhotoHero } from '@/components/photo-hero';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -57,6 +57,13 @@ export default function Home() {
       }),
     [],
   );
+  const member = (state.status === 'ready' && state.gyms > 0) || !!tray?.postableGyms.length;
+  // Back on Home after joining a gym: posting opens up without pulling to refresh.
+  useFocusEffect(
+    useCallback(() => {
+      if (!member) void storiesApi.tray().then((t) => storyStore.set(t), () => undefined);
+    }, [member]),
+  );
   const drop = (post: FeedPost, reason: 'deleted' | 'blocked') =>
     setState((s) =>
       s.status === 'ready'
@@ -91,7 +98,6 @@ export default function Home() {
   };
 
   const ready = state.status === 'ready' ? state : null;
-  const member = ready ? ready.gyms > 0 : false;
 
   const header = (
     <View style={{ gap: space.md }}>
@@ -105,7 +111,7 @@ export default function Home() {
         <IconButton label="BGYM Store" onPress={() => router.push('/store')}><ShoppingBagIcon size={21} color={colors.text} /></IconButton>
       </View>
 
-      {member && tray && <StoryTray tray={tray} onCreate={() => compose('story')} />}
+      {tray && <StoryTray tray={tray} onCreate={() => compose('story')} />}
 
       {state.status === 'loading' && [0, 1].map((i) => <Skeleton key={i} height={320} radius={radii.lg} />)}
 
@@ -119,28 +125,24 @@ export default function Home() {
       )}
 
       {ready && !member && (
-        <>
-          <PhotoHero
-            source={require('@/assets/images/photos/feed.jpg')}
-            eyebrow="Your feed"
-            title="Your gym's workouts, right here"
-            body="Join a gym to see its workout tips, news and photos in your feed."
-            height={380}
-          >
-            <View style={{ marginTop: space.sm }}>
-              <Button title="Find a gym near you" onPress={() => router.navigate('/gyms')} />
+        <View style={styles.join}>
+          <View style={styles.joinText}>
+            <Image source={require('@/assets/images/photos/feed.jpg')} style={styles.joinPhoto} contentFit="cover" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="bodyBold">Be part of the community</Text>
+              <Text variant="small" muted>Join a gym to like, comment and share your own training.</Text>
             </View>
-          </PhotoHero>
-          <StoreBanner />
-        </>
+          </View>
+          <Button title="Find a gym near you" onPress={() => router.navigate('/gyms')} />
+        </View>
       )}
 
-      {ready && member && ready.posts.length === 0 && (
+      {ready && ready.posts.length === 0 && (
         <EmptyState
           icon={<NewspaperIcon size={28} color={colors.flare} weight="duotone" />}
           title="No posts yet"
-          body="Be the first: share a workout, a PR or a progress photo with your gym."
-          action={<Button title="Create a post" onPress={() => compose('post')} />}
+          body={member ? 'Be the first: share a workout, a PR or a progress photo.' : 'Posts from gyms and members across BGYM show here.'}
+          action={member ? <Button title="Create a post" onPress={() => compose('post')} /> : undefined}
         />
       )}
     </View>
@@ -149,15 +151,15 @@ export default function Home() {
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
       <FlatList
-        data={member ? ready!.posts : []}
+        data={ready?.posts ?? []}
         keyExtractor={(p) => p.id}
         renderItem={({ item }) => <PostCard post={item} now={now} onReport={setReporting} onGone={drop} />}
         ListHeaderComponent={header}
         ListFooterComponent={
-          member ? (
+          ready ? (
             <View style={{ gap: space.md }}>
               {loadingMore && <Skeleton height={240} radius={radii.lg} />}
-              {!ready!.cursor && ready!.posts.length > 0 && <Text variant="small" muted style={{ textAlign: 'center' }}>You’re all caught up</Text>}
+              {!ready.cursor && ready.posts.length > 0 && <Text variant="small" muted style={{ textAlign: 'center' }}>You’re all caught up</Text>}
               <StoreBanner />
             </View>
           ) : undefined
@@ -191,6 +193,9 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.md },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: space.sm },
   brand: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  join: { gap: space.md, backgroundColor: colors.white, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: space.lg },
+  joinText: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  joinPhoto: { width: 60, height: 60, borderRadius: radii.md },
   banner: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.midnight, borderRadius: radii.lg, padding: space.lg },
   shop: { backgroundColor: colors.flare, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 8 },
 });

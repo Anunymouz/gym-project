@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<'/p/[id]'>): Promis
   const preview = await load((await params).id);
   if (!preview) return { title: 'Post not found' };
   const { gym, post } = preview;
-  const title = post ? `${gym.name} on BGYM` : `A post from ${gym.name}’s community`;
+  const title = post ? `${gym.name} on BGYM` : `A post from a member of ${gym.name}`;
   const description = post?.body?.slice(0, 160) ?? `Members of ${gym.name} share their training on BGYM.`;
   const image = post?.media[0]?.thumbUrl ?? gym.coverUrl;
   return {
@@ -75,8 +75,8 @@ async function Content({ params }: { params: PageProps<'/p/[id]'>['params'] }) {
   if (!post) {
     return (
       <div className={`${card} text-center`}>
-        <h1 className="text-xl font-extrabold">A post from {gym.name}’s community</h1>
-        <p className="mt-2 text-mute">Members’ posts are only for people who train at {gym.name}. Open BGYM to see it if you’re a member.</p>
+        <h1 className="text-xl font-extrabold">A post from a member of {gym.name}</h1>
+        <p className="mt-2 text-mute">Sign in to BGYM to see it. You don’t need a gym membership to look around.</p>
         <a href={openApp} className="mt-5 inline-flex h-12 items-center justify-center rounded-control bg-flare px-6 font-bold text-white">Open in BGYM</a>
       </div>
     );

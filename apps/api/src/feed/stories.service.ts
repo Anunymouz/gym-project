@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { STORY_HOURS, type ReportInput, type StaffStory, type StoryGroup, type StoryItem, type StoryTray } from '@bgym/shared';
 import { AuditService } from '../audit/audit.service.js';
@@ -6,7 +6,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { StorageService } from '../media/storage.service.js';
 import { VideoService } from '../media/video.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { type Audience, CommunityAccessService, type Viewer } from './community-access.service.js';
+import { CommunityAccessService, type Viewer } from './community-access.service.js';
 import { fileReport, PostsService } from './posts.service.js';
 
 const storySelect = {
@@ -29,7 +29,7 @@ export interface NewStory {
 
 /**
  * Stories: one photo or a video up to 60 seconds, gone after 24 hours. Gyms and their members
- * post them; the gym's members and staff see them in the tray at the top of Home. Authors see
+ * post them; everyone signed in sees them in the tray at the top of Home. Authors see
  * how many people viewed and liked each one.
  */
 @Injectable()
@@ -52,13 +52,13 @@ export class StoriesService {
           status: 'published',
           expiresAt: { gt: now },
           gym: { status: 'active' },
-          OR: [{ authorUserId: viewer.userId, authorKind: 'member' }, { gymId: { in: this.access.communityGyms(a) } }],
           NOT: { authorKind: 'member', authorUserId: { in: [...a.hidden] } },
         },
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        // The newest when there are too many to send, then each person's in the order they happened.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 500,
         select: storySelect,
-      }),
+      }).then((found) => found.reverse()),
       this.prisma.user.findUnique({ where: { id: viewer.userId }, select: { communityAcceptedAt: true } }),
       this.prisma.gym.findMany({ where: { id: { in: [...a.memberOf] } }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     ]);
@@ -134,9 +134,9 @@ export class StoriesService {
   }
 
   async like(viewer: Viewer, storyId: string, on: boolean): Promise<{ likedByMe: boolean }> {
-    const story = await this.visible(viewer, storyId);
+    await this.visible(viewer, storyId);
     const a = await this.access.audience(viewer);
-    if (!this.access.inCommunity(a, story.gymId)) throw new ForbiddenException('Join this gym to like its stories.');
+    this.access.requireCanInteract(a);
     await this.prisma.$transaction(async (tx) => {
       if (on) {
         const { count } = await tx.storyLike.createMany({ data: [{ storyId, userId: viewer.userId }], skipDuplicates: true });
@@ -186,15 +186,8 @@ export class StoriesService {
       this.prisma.story.findFirst({ where: { id: storyId, status: 'published', expiresAt: { gt: new Date() }, gym: { status: 'active' } }, select: storySelect }),
       this.access.audience(viewer),
     ]);
-    const mine = story?.authorUserId === viewer.userId;
-    if (!story || (!mine && !this.seesStory(a, story))) throw new NotFoundException('Story not found');
+    if (!story || !this.access.canSee(a, story)) throw new NotFoundException('Story not found');
     return story;
-  }
-
-  /** Stories (the gym's too) are for the gym's community, not the public. */
-  private seesStory(a: Audience, s: { gymId: string; authorKind: string; authorUserId: string }): boolean {
-    if (s.authorKind === 'member' && a.hidden.has(s.authorUserId)) return false;
-    return this.access.inCommunity(a, s.gymId);
   }
 
   private async destroy(ids: string[]): Promise<void> {
