@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -11,14 +12,14 @@ import type { StoryGroup, StoryItem } from '@bgym/shared';
 import { ActionSheet, type SheetAction } from '@/components/feed/action-sheet';
 import { Avatar } from '@/components/feed/avatar';
 import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
-import { DotsThreeIcon, EyeIcon, FlagIcon, HeartIcon, ProhibitIcon, TrashIcon, XIcon } from '@/components/icons';
+import { DotsThreeIcon, FlagIcon, HeartIcon, ProhibitIcon, TrashIcon, XIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
 import { ApiError, storiesApi } from '@/lib/api';
 import { blockPerson } from '@/lib/follows';
 import { askToJoinGym } from '@/lib/join-gym';
 import { storyStore } from '@/lib/story-store';
 import { timeAgo } from '@/lib/time-ago';
-import { AlwaysDark, dark as colors, space } from '@/theme';
+import { AlwaysDark, dark as colors, fonts, radii, space } from '@/theme';
 
 const PHOTO_MS = 5000;
 
@@ -33,7 +34,6 @@ export default function StoryViewer() {
 function StoryViewerContent() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
   const [groups] = useState<StoryGroup[]>(() => storyStore.get()?.groups ?? []);
   const [g, setG] = useState(() => Math.max(0, groups.findIndex((x) => x.key === key)));
   const group = groups[g];
@@ -153,57 +153,63 @@ function StoryViewerContent() {
       ];
 
   return (
-    <View style={styles.screen}>
-      <Media key={story.id} story={story} width={width} height={height} onReady={() => !paused.current && run(total)} />
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <View style={styles.frame}>
+        <Media key={story.id} story={story} onReady={() => !paused.current && run(total)} />
 
-      {/* Tap zones: left third = back, rest = next; hold anywhere to pause. */}
-      <View style={StyleSheet.absoluteFill}>
-        <View style={{ flex: 1, flexDirection: 'row' }}>
-          <Pressable style={{ flex: 1 }} onPress={prev} onLongPress={pause} onPressOut={resume} delayLongPress={180} accessibilityRole="button" accessibilityLabel="Previous story" />
-          <Pressable style={{ flex: 2 }} onPress={next} onLongPress={pause} onPressOut={resume} delayLongPress={180} accessibilityRole="button" accessibilityLabel="Next story" />
-        </View>
-      </View>
-
-      <View style={[styles.top, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
-        <View style={styles.bars}>
-          {group.stories.map((s, n) => (
-            <Bar key={s.id} state={n < i ? 'done' : n > i ? 'todo' : 'now'} progress={progress} />
-          ))}
-        </View>
-        <View style={styles.header} pointerEvents="box-none">
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={author.kind === 'gym' ? `Open ${group.gym.name}` : `Open ${author.name}'s profile`}
-            onPress={() => router.replace(author.kind === 'gym' ? { pathname: '/gym/[slug]', params: { slug: group.gym.slug } } : { pathname: '/person/[id]', params: { id: author.id } })}
-            style={styles.author}
-          >
-            <Avatar author={author} gym={group.gym} size={34} />
-            <View style={{ flex: 1 }}>
-              <Text variant="bodyBold" style={{ color: colors.white }} numberOfLines={1}>{group.mine ? 'Your story' : author.kind === 'gym' ? group.gym.name : author.name}</Text>
-              <Text variant="small" style={{ color: colors.onDarkMuted }} numberOfLines={1}>{author.kind === 'member' ? `${group.gym.name} · ` : ''}{timeAgo(story.createdAt, now)}</Text>
-            </View>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="More options" hitSlop={10} onPress={() => { pause(); setMenu(true); }} style={styles.icon}>
-            <DotsThreeIcon size={24} color={colors.white} weight="bold" />
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={close} style={styles.icon}>
-            <XIcon size={24} color={colors.white} weight="bold" />
-          </Pressable>
-        </View>
-      </View>
-
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + space.lg }]} pointerEvents="box-none">
-        {story.caption && <Text style={styles.caption}>{story.caption}</Text>}
-        {group.mine ? (
-          <View style={styles.stats}>
-            <EyeIcon size={20} color={colors.white} />
-            <Text variant="smallBold" style={{ color: colors.white }}>Seen by {story.viewCount ?? 0}</Text>
-            <HeartIcon size={18} color={colors.white} weight="fill" style={{ marginLeft: space.md }} />
-            <Text variant="smallBold" style={{ color: colors.white }}>{story.likeCount ?? 0}</Text>
+        {/* Tap zones: left third = back, rest = next; hold anywhere to pause. */}
+        <View style={StyleSheet.absoluteFill}>
+          <View style={{ flex: 1, flexDirection: 'row' }}>
+            <Pressable style={{ flex: 1 }} onPress={prev} onLongPress={pause} onPressOut={resume} delayLongPress={180} accessibilityRole="button" accessibilityLabel="Previous story" />
+            <Pressable style={{ flex: 2 }} onPress={next} onLongPress={pause} onPressOut={resume} delayLongPress={180} accessibilityRole="button" accessibilityLabel="Next story" />
           </View>
+        </View>
+
+        <LinearGradient colors={['rgba(0,0,0,0.6)', 'rgba(0,0,0,0)']} style={styles.shadeTop} pointerEvents="none" />
+        {story.caption && <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.8)']} style={styles.shadeBottom} pointerEvents="none" />}
+
+        <View style={styles.top} pointerEvents="box-none">
+          <View style={styles.bars}>
+            {group.stories.map((s, n) => (
+              <Bar key={s.id} state={n < i ? 'done' : n > i ? 'todo' : 'now'} progress={progress} />
+            ))}
+          </View>
+          <View style={styles.header} pointerEvents="box-none">
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={author.kind === 'gym' ? `Open ${group.gym.name}` : `Open ${author.name}'s profile`}
+              onPress={() => router.replace(author.kind === 'gym' ? { pathname: '/gym/[slug]', params: { slug: group.gym.slug } } : { pathname: '/person/[id]', params: { id: author.id } })}
+              style={styles.author}
+            >
+              <Avatar author={author} gym={group.gym} size={42} />
+              <View style={{ flex: 1 }}>
+                <Text variant="heading" style={{ color: colors.white }} numberOfLines={1}>{group.mine ? 'Your story' : author.kind === 'gym' ? group.gym.name : author.name}</Text>
+                <Text variant="small" style={{ color: colors.white }} numberOfLines={1}>{author.kind === 'member' ? `${group.gym.name}, ` : ''}{timeAgo(story.createdAt, now)}</Text>
+              </View>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="More options" hitSlop={10} onPress={() => { pause(); setMenu(true); }} style={styles.icon}>
+              <DotsThreeIcon size={24} color={colors.white} weight="bold" />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} onPress={close} style={styles.icon}>
+              <XIcon size={24} color={colors.white} />
+            </Pressable>
+          </View>
+        </View>
+
+        {story.caption && <Text style={[styles.caption, story.caption.length > 90 && styles.longCaption]} pointerEvents="none">{story.caption}</Text>}
+      </View>
+
+      <View style={[styles.bar, { paddingBottom: insets.bottom }]}>
+        {group.mine ? (
+          <>
+            <Text variant="bodyBold" style={{ color: colors.white, flex: 1 }}>Seen by {story.viewCount ?? 0}</Text>
+            <HeartIcon size={22} color={colors.flare} weight="fill" />
+            <Text variant="bodyBold" style={{ color: colors.white }} accessibilityLabel={`${story.likeCount ?? 0} likes`}>{story.likeCount ?? 0}</Text>
+          </>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={isLiked ? 'Unlike story' : 'Like story'} accessibilityState={{ selected: isLiked }} onPress={() => void toggleLike()} hitSlop={10} style={styles.like}>
-            <HeartIcon size={30} color={isLiked ? colors.flare : colors.white} weight={isLiked ? 'fill' : 'regular'} />
+          <Pressable accessibilityRole="button" accessibilityLabel={isLiked ? 'Unlike story' : 'Like story'} accessibilityState={{ selected: isLiked }} onPress={() => void toggleLike()} style={styles.like}>
+            <HeartIcon size={28} color={isLiked ? colors.flare : colors.white} weight={isLiked ? 'fill' : 'regular'} />
+            <Text variant="bodyBold" style={{ color: colors.white }}>{isLiked ? 'Liked' : 'Like'}</Text>
           </Pressable>
         )}
       </View>
@@ -214,12 +220,17 @@ function StoryViewerContent() {
   );
 }
 
-function Media({ story, width, height, onReady }: { story: StoryItem; width: number; height: number; onReady: () => void }) {
-  if (story.type === 'video') return <StoryVideo url={story.url} width={width} height={height} onReady={onReady} />;
-  return <Image source={{ uri: story.url }} placeholder={{ uri: story.thumbUrl }} style={{ width, height }} contentFit="contain" transition={150} />;
+/** The whole photo or video, over a blurred copy that fills the space around it. */
+function Media({ story, onReady }: { story: StoryItem; onReady: () => void }) {
+  return (
+    <>
+      <Image source={{ uri: story.thumbUrl }} blurRadius={30} style={[StyleSheet.absoluteFill, { opacity: 0.6 }]} contentFit="cover" />
+      {story.type === 'video' ? <StoryVideo url={story.url} onReady={onReady} /> : <Image source={{ uri: story.url }} placeholder={{ uri: story.thumbUrl }} placeholderContentFit="contain" style={StyleSheet.absoluteFill} contentFit="contain" transition={150} />}
+    </>
+  );
 }
 
-function StoryVideo({ url, width, height, onReady }: { url: string; width: number; height: number; onReady: () => void }) {
+function StoryVideo({ url, onReady }: { url: string; onReady: () => void }) {
   const started = useRef(false);
   const player = useVideoPlayer(url, (p) => {
     p.loop = false;
@@ -234,29 +245,32 @@ function StoryVideo({ url, width, height, onReady }: { url: string; width: numbe
     });
     return () => sub.remove();
   }, [onReady, player]);
-  return <VideoView player={player} style={{ width, height }} contentFit="contain" nativeControls={false} />;
+  return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} />;
 }
 
 function Bar({ state, progress }: { state: 'done' | 'now' | 'todo'; progress: { value: number } }) {
   const fill = useAnimatedStyle(() => ({ width: `${(state === 'done' ? 1 : state === 'todo' ? 0 : progress.value) * 100}%` }));
   return (
-    <View style={styles.bar}>
-      <Animated.View style={[styles.barFill, fill]} />
+    <View style={styles.segment}>
+      <Animated.View style={[styles.segmentFill, fill]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
-  top: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: space.md, gap: space.sm },
+  frame: { flex: 1, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: colors.block },
+  shadeTop: { position: 'absolute', left: 0, right: 0, top: 0, height: 140 },
+  shadeBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 220 },
+  top: { position: 'absolute', left: 0, right: 0, top: 0, padding: space.md, gap: space.md },
   bars: { flexDirection: 'row', gap: 4 },
-  bar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.35)', overflow: 'hidden' },
-  barFill: { height: 3, backgroundColor: colors.white },
+  segment: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.35)', overflow: 'hidden' },
+  segmentFill: { height: 3, backgroundColor: colors.white },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   author: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  icon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space.lg, gap: space.md },
-  caption: { color: colors.white, fontSize: 16, lineHeight: 23, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 },
-  stats: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  like: { alignSelf: 'flex-end', width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
+  caption: { position: 'absolute', left: space.lg, right: space.lg, bottom: space.lg, color: colors.white, fontFamily: fonts.heading, fontSize: 25, lineHeight: 31 },
+  longCaption: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 24 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 60, paddingHorizontal: space.lg },
+  like: { flex: 1, minHeight: 60, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
 });
