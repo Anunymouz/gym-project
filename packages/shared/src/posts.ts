@@ -178,13 +178,24 @@ export interface PeoplePage {
   people: PersonListItem[];
   nextCursor: string | null;
 }
-/** Something that happened to you in the community: for now, someone following you. */
-export interface ActivityItem {
-  type: 'follow';
+/** Something that happened to you in the community. */
+export type ActivityItem = {
+  /** Unique in the list. */
+  id: string;
+  /** Who did it; for likes, the latest. */
   person: PersonListItem;
   at: string;
   /** Since you last opened Activity. */
   isNew: boolean;
+} & (
+  | { type: 'follow' }
+  | { type: 'like'; /** How many more people like the post. */ others: number; post: PostPreview }
+  | { type: 'comment'; text: string; post: PostPreview }
+);
+export interface PostPreview {
+  id: string;
+  text: string | null;
+  thumbUrl: string | null;
 }
 export interface ActivityPage {
   /** People asking to follow you, newest first (first page only, up to 50 at a time). */

@@ -5,6 +5,7 @@ import { StorageService } from '../media/storage.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { type Audience, CommunityAccessService, type Viewer } from './community-access.service.js';
 import { decodeCursor, encodeCursor } from './cursor.js';
+import { PostAlertsService } from './post-alerts.service.js';
 import { fileReport, PostsService } from './posts.service.js';
 
 const commentSelect = { id: true, body: true, createdAt: true, userId: true, user: { select: { id: true, name: true, avatarThumbKey: true } } } as const;
@@ -22,6 +23,7 @@ export class CommentsService {
     private readonly access: CommunityAccessService,
     private readonly audit: AuditService,
     private readonly storage: StorageService,
+    private readonly alerts: PostAlertsService,
   ) {}
 
   /** Oldest first, like a conversation. */
@@ -56,6 +58,7 @@ export class CommentsService {
       await tx.post.update({ where: { id: postId }, data: { commentCount: { increment: 1 } } });
       return created;
     });
+    this.alerts.commented(post, viewer.userId, body);
     return this.toComment(comment, audience, post);
   }
 

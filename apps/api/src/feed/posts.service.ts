@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { FEED_PAGE_SIZE, MAX_POST_PHOTOS, type FeedChoice, type FeedPage, type FeedPost, type PersonPosts, type ReportInput, type ReportTarget, type StaffPost } from '@bgym/shared';
+import { FEED_PAGE_SIZE, MAX_POST_PHOTOS, type FeedChoice, type FeedPage, type FeedPost, type PersonPosts, type PostPreview, type ReportInput, type ReportTarget, type StaffPost } from '@bgym/shared';
 import { AuditService } from '../audit/audit.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { processPhoto, type ProcessedPhoto } from '../media/image-processor.js';
@@ -9,6 +9,7 @@ import { VideoService } from '../media/video.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { type Audience, CommunityAccessService, type Viewer } from './community-access.service.js';
 import { decodeCursor, encodeCursor } from './cursor.js';
+import { PostAlertsService } from './post-alerts.service.js';
 
 const videoSelect = { provider: true, providerId: true, posterKey: true, width: true, height: true, durationSec: true } satisfies Prisma.VideoUploadSelect;
 
@@ -43,6 +44,7 @@ export class PostsService {
     private readonly storage: StorageService,
     private readonly videos: VideoService,
     private readonly access: CommunityAccessService,
+    private readonly alerts: PostAlertsService,
     private readonly audit: AuditService,
   ) {}
 
@@ -177,17 +179,20 @@ export class PostsService {
 
   /** Anyone who belongs to a gym can like. Counts stay exact under double taps. */
   async like(viewer: Viewer, postId: string, on: boolean): Promise<{ likeCount: number; likedByMe: boolean }> {
-    const { audience } = await this.visible(viewer, postId);
+    const { post, audience } = await this.visible(viewer, postId);
     this.access.requireCanInteract(audience);
-    await this.prisma.$transaction(async (tx) => {
+    const liked = await this.prisma.$transaction(async (tx) => {
       if (on) {
         const { count } = await tx.postLike.createMany({ data: [{ postId, userId: viewer.userId }], skipDuplicates: true });
         if (count) await tx.post.update({ where: { id: postId }, data: { likeCount: { increment: 1 } } });
+        return count > 0;
       } else {
         const { count } = await tx.postLike.deleteMany({ where: { postId, userId: viewer.userId } });
         if (count) await tx.post.update({ where: { id: postId }, data: { likeCount: { decrement: 1 } } });
+        return false;
       }
     });
+    if (liked) this.alerts.liked(post, viewer.userId);
     const { likeCount } = await this.prisma.post.findUniqueOrThrow({ where: { id: postId }, select: { likeCount: true } });
     return { likeCount, likedByMe: on };
   }
@@ -203,6 +208,13 @@ export class PostsService {
     const post = await this.prisma.post.findFirst({ where: { id: postId, status: 'published', gym: { status: 'active' }, ...this.access.postsFor(audience) }, select: postSelect });
     if (!post) throw new NotFoundException('Post not found');
     return { post, audience };
+  }
+
+  /** The start of each post and its first photo, for Activity. */
+  async previews(ids: string[]): Promise<Map<string, PostPreview>> {
+    const rows = await this.prisma.post.findMany({ where: { id: { in: ids } }, select: postSelect });
+    const posts = await Promise.all(rows.map((r) => this.toFeedPost(r, null, false)));
+    return new Map(posts.map((p) => [p.id, { id: p.id, text: p.body, thumbUrl: p.media[0]?.thumbUrl ?? null }]));
   }
 
   async toFeedPost(p: PostRow, viewerId: string | null, likedByMe: boolean, followed = false): Promise<FeedPost> {

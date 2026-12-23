@@ -4,15 +4,19 @@ import { z } from 'zod';
 import { privacySchema, type ActivityPage, type FollowResult, type PeoplePage, type PersonPosts, type PersonProfile, type Privacy } from '@bgym/shared';
 import { CurrentUser } from '../auth/decorators.js';
 import type { AccessClaims } from '../auth/token.service.js';
+import { ActivityService } from './activity.service.js';
 import { PeopleService } from './people.service.js';
 
 const id = z.uuid();
 const cursorQuery = z.object({ cursor: z.string().max(200).optional() });
 
-/** Profiles, followers, following, and activity (who followed you). */
+/** Profiles, followers, following, and activity (who followed you, likes and comments). */
 @Controller()
 export class PeopleController {
-  constructor(private readonly people: PeopleService) {}
+  constructor(
+    private readonly people: PeopleService,
+    private readonly happened: ActivityService,
+  ) {}
 
   @Get('people/:userId')
   profile(@CurrentUser() user: AccessClaims, @Param('userId', { schema: id }) userId: string): Promise<PersonProfile> {
@@ -36,19 +40,19 @@ export class PeopleController {
 
   @Get('me/activity')
   activity(@CurrentUser() user: AccessClaims, @Query({ schema: cursorQuery }) query: { cursor?: string }): Promise<ActivityPage> {
-    return this.people.activity(user.userId, query.cursor);
+    return this.happened.page(user.userId, query.cursor);
   }
 
   @Get('me/activity/unread')
   async unread(@CurrentUser() user: AccessClaims): Promise<{ count: number }> {
-    return { count: await this.people.unread(user.userId) };
+    return { count: await this.happened.unread(user.userId) };
   }
 
   /** Called when Activity is opened. */
   @Post('me/activity/seen')
   @HttpCode(HttpStatus.NO_CONTENT)
   async seen(@CurrentUser() user: AccessClaims): Promise<void> {
-    await this.people.markSeen(user.userId);
+    await this.happened.markSeen(user.userId);
   }
 
   @Put('me/privacy')
