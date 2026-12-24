@@ -16,7 +16,7 @@ export default function Home() {
         <Image src="/photos/portal.jpg" alt="" fill priority sizes="100vw" className="-z-20 object-cover" />
         <div className="absolute inset-0 -z-10 bg-linear-to-t from-[#121212] via-[#121212]/45 to-[#121212]/60" aria-hidden />
         <header className="flex items-center justify-between">
-          <Image src="/brand/bgym-lockup-on-dark.svg" alt="BGYM" width={141} height={40} priority />
+          <Image src="/brand/bgym-lockup-on-dark.svg" alt="BGYM" width={141} height={40} priority className="h-auto w-28 sm:w-[141px]" />
           <div className="flex items-center gap-1 sm:gap-3">
             <Link href="/apply" className="rounded-control px-3 py-3 text-sm font-bold whitespace-nowrap hover:bg-white/10 sm:px-5">
               List your gym
