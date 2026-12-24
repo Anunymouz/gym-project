@@ -12,8 +12,8 @@ export default function ApplyPage() {
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-10">
       <div className="w-full max-w-lg">
-        <Link href="/gym" className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-mute hover:text-ink">
-          <ArrowLeft size={16} aria-hidden /> Back to the dashboard
+        <Link href="/" className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-mute hover:text-ink">
+          <ArrowLeft size={16} aria-hidden /> Back to BGYM
         </Link>
         <div>
           <BrandMark />

@@ -17,9 +17,7 @@ export default function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
       </div>
       <div className="flex flex-1 flex-col justify-center px-5 py-10 sm:px-10">
         <div className="mx-auto w-full max-w-sm">
-          <h1 className="font-display text-5xl">Sign in</h1>
-          <p className="mt-2 text-mute">For gyms, trainers, store partners and the BGYM team.</p>
-          <Suspense>
+          <Suspense fallback={<Heading applying={false} />}>
             <Form searchParams={searchParams} />
           </Suspense>
         </div>
@@ -30,5 +28,20 @@ export default function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
 
 async function Form({ searchParams }: { searchParams: PageProps<'/sign-in'>['searchParams'] }) {
   const { next } = await searchParams;
-  return <SignInForm next={typeof next === 'string' ? next : '/gym'} />;
+  return (
+    <>
+      <Heading applying={next === '/apply'} />
+      <SignInForm next={typeof next === 'string' ? next : ''} />
+    </>
+  );
+}
+
+/** Gym owners who tapped "List your gym" have no account yet: the same email code creates one. */
+function Heading({ applying }: { applying: boolean }) {
+  return (
+    <>
+      <h1 className="font-display text-5xl">{applying ? 'List your gym' : 'Sign in'}</h1>
+      <p className="mt-2 text-mute">{applying ? 'Start with your email. New to BGYM? We’ll set up your account as you go.' : 'For gyms, trainers, store partners and the BGYM team.'}</p>
+    </>
+  );
 }

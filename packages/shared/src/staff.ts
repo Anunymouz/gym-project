@@ -16,8 +16,8 @@ export interface GymOverview {
   activeMembers: number;
   newThisMonth: number;
   expiringIn7Days: number;
-  /** The gym's share after BGYM's fee, this calendar month (Accra time = UTC). */
-  revenueThisMonthPesewas: number;
+  /** The gym's share after BGYM's fee, this calendar month (Accra time = UTC). Owners and managers only: null for front desk. */
+  revenueThisMonthPesewas: number | null;
   checkInsByDay: Array<{ date: string; count: number }>;
   expiringSoon: Array<{ membershipId: string; memberName: string | null; plan: string; endsAt: string; lastRemindedAt: string | null }>;
   recentPayments: Array<{ id: string; memberName: string | null; plan: string; channel: string | null; amountPesewas: number; paidAt: string }>;

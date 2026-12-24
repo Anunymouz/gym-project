@@ -2,6 +2,7 @@
 
 import {
   Suspense,
+  use,
   useEffect,
   useId,
   useState,
@@ -78,7 +79,8 @@ const isTyping = (el: EventTarget | null) =>
   el instanceof HTMLElement &&
   (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 
-export function DashboardShell({ dashboard, account, children }: { dashboard: DashboardId; account: ReactNode; children: ReactNode }) {
+/** `hidden`: sections this person's role can't use (known only once the session is read). */
+export function DashboardShell({ dashboard, account, hidden, children }: { dashboard: DashboardId; account: ReactNode; hidden?: Promise<string[]> | undefined; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const collapsed = useSyncExternalStore(subscribe, isSidebarCollapsed, () => false);
   const navId = useId();
@@ -116,7 +118,10 @@ export function DashboardShell({ dashboard, account, children }: { dashboard: Da
     <div className="min-h-dvh lg:flex">
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-block px-4 py-3 lg:hidden">
-        <Image src="/brand/bgym-lockup-on-dark.svg" alt="BGYM" width={106} height={30} priority />
+        <span className="flex min-w-0 items-center gap-3">
+          <Image src="/brand/bgym-lockup-on-dark.svg" alt="BGYM" width={106} height={30} priority />
+          <span className="truncate border-l border-white/25 pl-3 text-sm font-semibold text-white">{config.name}</span>
+        </span>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -178,13 +183,15 @@ export function DashboardShell({ dashboard, account, children }: { dashboard: Da
           </button>
         </div>
 
+        <p className="-mt-3 mb-5 text-sm font-semibold text-white lg:collapsed:hidden" aria-hidden>{config.name}</p>
+
         <nav
           aria-label={config.name}
           className="-mx-5 flex flex-1 flex-col overflow-x-hidden overflow-y-auto px-5 lg:collapsed:mx-0 lg:collapsed:overflow-visible lg:collapsed:px-0"
         >
           {/* The highlighted section comes from the URL, which dynamic pages only know at request time. */}
           <Suspense fallback={<NavLinks dashboard={dashboard} section={undefined} onNavigate={() => setOpen(false)} />}>
-            <ActiveNavLinks dashboard={dashboard} onNavigate={() => setOpen(false)} />
+            <ActiveNavLinks dashboard={dashboard} hidden={hidden} onNavigate={() => setOpen(false)} />
           </Suspense>
         </nav>
 
@@ -197,12 +204,12 @@ export function DashboardShell({ dashboard, account, children }: { dashboard: Da
 }
 
 /** Sidebar links; `section` is the open section (undefined while the URL isn't known yet). */
-function NavLinks({ dashboard, section, onNavigate }: { dashboard: DashboardId; section: string | null | undefined; onNavigate: () => void }) {
+function NavLinks({ dashboard, section, hidden = [], onNavigate }: { dashboard: DashboardId; section: string | null | undefined; hidden?: string[] | undefined; onNavigate: () => void }) {
   const config = dashboards[dashboard];
   const base = `/${dashboard}`;
   return (
     <>
-      {config.nav.map((item) => {
+      {config.nav.filter((item) => !hidden.includes(item.slug)).map((item) => {
             const href = item.slug ? `${base}/${item.slug}` : base;
             const active = item.slug ? section === item.slug : section === null;
             const Icon = icons[item.icon] ?? ChartBar;
@@ -237,6 +244,6 @@ function NavLinks({ dashboard, section, onNavigate }: { dashboard: DashboardId; 
   );
 }
 
-function ActiveNavLinks({ dashboard, onNavigate }: { dashboard: DashboardId; onNavigate: () => void }) {
-  return <NavLinks dashboard={dashboard} section={useSelectedLayoutSegment()} onNavigate={onNavigate} />;
+function ActiveNavLinks({ dashboard, hidden, onNavigate }: { dashboard: DashboardId; hidden: Promise<string[]> | undefined; onNavigate: () => void }) {
+  return <NavLinks dashboard={dashboard} section={useSelectedLayoutSegment()} hidden={hidden && use(hidden)} onNavigate={onNavigate} />;
 }

@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { unstable_rethrow } from 'next/navigation';
 import type { AuthUser, StaffGym } from '@bgym/shared';
-import { SignOut } from '@phosphor-icons/react/ssr';
+import { ArrowsLeftRight, SignOut } from '@phosphor-icons/react/ssr';
 import { signOut, switchGym } from '@/app/(dashboards)/actions';
 import { getCurrentGym, getMe, getStaffGyms } from '@/lib/session.server';
-import type { DashboardId } from '@/lib/dashboards';
+import { consolesFor } from '@/lib/consoles';
+import { dashboards, type DashboardId } from '@/lib/dashboards';
 import { initials } from '@/lib/format';
 import { GymSwitcher } from './gym-switcher';
 
@@ -30,6 +31,8 @@ export async function AccountPanel({ dashboard }: { dashboard: DashboardId }) {
       </form>
     );
   }
+
+  const others = consolesFor(me.roles).filter((id) => id !== dashboard);
 
   return (
     <>
@@ -66,10 +69,18 @@ export async function AccountPanel({ dashboard }: { dashboard: DashboardId }) {
               <p className="font-display text-2xl text-white">{gym.name}</p>
             )}
             <p>{roleLabel[gym.role]}</p>
-            <Link href="/apply" className="mt-1.5 inline-block text-xs font-semibold text-white/70 hover:text-white">
-              List another gym
-            </Link>
           </div>
+        )}
+        {others.length > 0 && (
+          <ul aria-label="Your other dashboards" className="mb-4 flex flex-col gap-1.5">
+            {others.map((id) => (
+              <li key={id}>
+                <Link href={`/${id}`} className="inline-flex items-center gap-1.5 font-semibold text-white/80 hover:text-white">
+                  <ArrowsLeftRight size={18} aria-hidden /> {dashboards[id].name}
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
         <p className="truncate font-bold text-white">{me.name ?? 'Your account'}</p>
         <p className="truncate">{me.email}</p>
