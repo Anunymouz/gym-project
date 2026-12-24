@@ -44,7 +44,7 @@ async function Reports() {
             </div>
             {r.target ? (
               <div className="mt-4 rounded-control bg-soft p-4">
-                <p className="text-sm"><span className="font-bold">{LABEL[r.targetType]}</span> by {r.target.author}, {r.target.gymName}{r.target.rating && `, ${r.target.rating} of 5 stars`}</p>
+                <p className="text-sm"><span className="font-bold">{LABEL[r.targetType]}</span> by {r.target.author}{r.target.gymName && r.target.gymName !== r.target.author && `, ${r.target.gymName}`}{r.target.rating && `, ${r.target.rating} of 5 stars`}</p>
                 {r.target.body && <p className="mt-1 text-sm whitespace-pre-wrap">{r.target.body}</p>}
                 {r.target.reply && <p className="mt-2 border-t border-line pt-2 text-sm whitespace-pre-wrap"><span className="font-bold">Reply:</span> {r.target.reply}</p>}
                 {r.target.thumbs.length > 0 && (

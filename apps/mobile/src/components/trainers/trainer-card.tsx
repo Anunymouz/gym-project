@@ -11,7 +11,7 @@ const price = (t: Card) => formatGhs(pesewas(t.fromPesewas));
 const labelFor = (t: Card) => `${t.name}, trainer at ${t.gym.name}, from ${price(t)} a session${t.rating ? `. ${ratingLabel(t.rating)}` : ''}`;
 const open = (t: Card) => router.push({ pathname: '/trainer/[id]', params: { id: t.id } });
 
-/** A big photo with the trainer's name on it, for the Trainers tab. */
+/** A big photo with the trainer's name on it, for the gym's page. */
 export function TrainerPortrait({ trainer: t }: { trainer: Card }) {
   const colors = useColors();
   const styles = useStyles();
@@ -21,7 +21,6 @@ export function TrainerPortrait({ trainer: t }: { trainer: Card }) {
       <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']} locations={[0.45, 1]} style={StyleSheet.absoluteFill} />
       <Text variant="title" style={{ color: colors.white }} numberOfLines={2}>{t.name}</Text>
       <Text variant="small" style={{ color: colors.white }} numberOfLines={1}>{t.specialties.slice(0, 3).join(', ')}</Text>
-      <Text variant="small" style={{ color: colors.onDarkMuted }} numberOfLines={1}>{t.gym.name}</Text>
       <View style={styles.portraitFoot}>
         <Text variant="small" style={{ color: colors.white, flex: 1 }}>from <Text variant="heading" style={{ color: colors.white }}>{price(t)}</Text></Text>
         <RatingBadge rating={t.rating} onDark />
@@ -30,28 +29,7 @@ export function TrainerPortrait({ trainer: t }: { trainer: Card }) {
   );
 }
 
-/** A trainer on their gym's page: photo, name, what they coach and the lowest price per session. */
-export function TrainerRow({ trainer: t }: { trainer: Card }) {
-  const styles = useStyles();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={labelFor(t)} onPress={() => open(t)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
-      <Image source={t.photoUrl ? { uri: t.photoUrl } : undefined} style={styles.photo} contentFit="cover" transition={200} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="heading" numberOfLines={2}>{t.name}</Text>
-        <Text variant="small" numberOfLines={2}>{t.specialties.slice(0, 3).join(', ')}</Text>
-        <View style={styles.rowFoot}>
-          <Text variant="small" muted>from <Text variant="bodyBold">{price(t)}</Text></Text>
-          <RatingBadge rating={t.rating} />
-        </View>
-      </View>
-    </Pressable>
-  );
-}
-
 const useStyles = themed((colors) => ({
   portrait: { aspectRatio: 0.9, borderRadius: radii.lg, overflow: 'hidden', backgroundColor: colors.block, justifyContent: 'flex-end', padding: space.lg },
   portraitFoot: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  photo: { width: 104, height: 128, borderRadius: radii.md, backgroundColor: colors.soft },
-  rowFoot: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: 4 },
 }));

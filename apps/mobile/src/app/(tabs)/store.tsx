@@ -7,6 +7,7 @@ import { StorefrontIcon, WifiSlashIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { CartButton } from '@/components/store/cart-button';
 import { onSale, ProductDeal, ProductTile } from '@/components/store/product-tile';
+import { useTabBarSpace } from '@/components/tab-bar';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { SearchBox } from '@/components/ui/search-box';
@@ -17,6 +18,7 @@ import { radii, space, useColors } from '@/theme';
 export default function Store() {
   const colors = useColors();
   const { width } = useWindowDimensions();
+  const tabSpace = useTabBarSpace();
   const tile = (Math.min(width, 640) - space.lg * 2 - space.md) / 2;
   const [categories, setCategories] = useState<StoreCategory[]>([]);
   const [category, setCategory] = useState<string | undefined>();
@@ -82,10 +84,10 @@ export default function Store() {
         keyExtractor={(p) => p.id}
         numColumns={2}
         columnWrapperStyle={{ gap: space.md }}
-        contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: space.xxl, gap: space.xl }}
+        contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: tabSpace + space.md, gap: space.xl }}
         ListHeaderComponent={
           <View style={{ gap: space.md, paddingTop: space.sm }}>
-            <Header back title="BGYM Store" right={<CartButton />} />
+            <Header title="Store" right={<CartButton />} />
             <SearchBox label="Search the store" placeholder="Search protein, dumbbells…" value={query} onChangeText={onSearch} />
             <FilterTabs options={[{ value: null, label: 'All' }, ...categories.map((c) => ({ value: c.slug, label: c.name }))]} value={category ?? null} onChange={(slug) => pick(slug ?? undefined)} />
             {deal && <View style={{ marginHorizontal: -space.lg }}><ProductDeal product={deal} /></View>}

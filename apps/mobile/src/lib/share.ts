@@ -12,6 +12,6 @@ export const postLink = (id: string) => `${WEB_URL}/p/${id}`;
  */
 export async function sharePost(post: FeedPost): Promise<void> {
   const url = postLink(post.id);
-  const who = post.author.kind === 'gym' ? post.gym.name : `${post.author.name} at ${post.gym.name}`;
+  const who = post.author.kind === 'member' ? post.author.name : (post.gym?.name ?? 'A gym');
   await Share.share({ message: `${who} on BGYM: ${url}`, url, title: `${who} on BGYM` });
 }

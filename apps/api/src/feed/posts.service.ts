@@ -7,7 +7,7 @@ import { processPhoto, type ProcessedPhoto } from '../media/image-processor.js';
 import { StorageService } from '../media/storage.service.js';
 import { VideoService } from '../media/video.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { type Audience, CommunityAccessService, type Viewer } from './community-access.service.js';
+import { type Audience, CommunityAccessService, liveGym, type Viewer } from './community-access.service.js';
 import { decodeCursor, encodeCursor } from './cursor.js';
 import { PostAlertsService } from './post-alerts.service.js';
 
@@ -22,7 +22,8 @@ export const postSelect = {
 type PostRow = Prisma.PostGetPayload<{ select: typeof postSelect }>;
 
 export interface NewPost {
-  gymId: string;
+  /** Null: a member's post that names no gym. */
+  gymId: string | null;
   authorId: string;
   authorKind: 'gym' | 'member';
   body: string;
@@ -33,9 +34,9 @@ export interface NewPost {
 /**
  * Posts in the BGYM community.
  * - Gyms (owners and managers) post as the gym; those posts are also on the gym's public page.
- * - Members with an active membership post from their gym; everyone signed in sees them, with the gym's name.
+ * - Anyone signed in can post, naming one of their gyms or none; everyone signed in sees it.
  * - A post has text and up to 4 photos, or one video (up to 3 minutes).
- * The Home feed shows every gym's posts. People who belong to a gym can like and comment; anyone can share and report.
+ * Anyone signed in can like, comment, share and report.
  */
 @Injectable()
 export class PostsService {
@@ -54,7 +55,7 @@ export class PostsService {
     if (photos.length > MAX_POST_PHOTOS) throw new BadRequestException(`Up to ${MAX_POST_PHOTOS} photos per post.`);
     if (photos.length && videoId) throw new BadRequestException('Add photos or a video, not both.');
     // Process every photo before saving anything, so a bad photo doesn't leave half a post.
-    const media = await this.storePhotos('posts', gymId, photos);
+    const media = await this.storePhotos('posts', gymId ?? input.authorId, photos);
 
     const post = await this.prisma.$transaction(async (tx) => {
       const video = videoId ? await this.videos.claim(tx, input.authorId, videoId, 'post') : null;
@@ -83,7 +84,7 @@ export class PostsService {
     return post.id;
   }
 
-  async createAsMember(viewer: Viewer, gymId: string, body: string, photos: Buffer[], videoId?: string): Promise<FeedPost> {
+  async createAsMember(viewer: Viewer, gymId: string | null, body: string, photos: Buffer[], videoId?: string): Promise<FeedPost> {
     const a = await this.access.audience(viewer);
     await this.access.requireCanPost(a, gymId);
     const id = await this.create({ gymId, authorId: viewer.userId, authorKind: 'member', body, photos, videoId });
@@ -121,22 +122,20 @@ export class PostsService {
 
   async feed(viewer: Viewer, show: FeedChoice, cursor?: string): Promise<FeedPage> {
     const a = await this.access.audience(viewer);
-    const page = await this.page(viewer.userId, [this.access.postsFor(a), ...(show === 'following' ? [this.access.followingPosts(a)] : [])], cursor);
-    return { ...page, gyms: this.access.communityGyms(a).length };
+    return this.page(a, [this.access.postsFor(a), ...(show === 'following' ? [this.access.followingPosts(a)] : [])], cursor);
   }
 
   /** Someone's own posts, for their profile (the caller checks the viewer may see them). */
-  byPerson(viewerId: string, personId: string, cursor?: string): Promise<PersonPosts> {
-    return this.page(viewerId, [{ authorKind: 'member', authorUserId: personId }], cursor);
+  async byPerson(viewer: Viewer, personId: string, cursor?: string): Promise<PersonPosts> {
+    return this.page(await this.access.audience(viewer), [{ authorKind: 'member', authorUserId: personId }], cursor);
   }
 
-  private async page(viewerId: string, where: Prisma.PostWhereInput[], cursor?: string): Promise<PersonPosts> {
+  private async page(viewer: Audience, where: Prisma.PostWhereInput[], cursor?: string): Promise<PersonPosts> {
     const after = decodeCursor(cursor);
     const rows = await this.prisma.post.findMany({
       where: {
-        AND: where, // apart, so their ORs and the cursor's don't replace each other
+        AND: [liveGym, ...where], // apart, so their ORs and the cursor's don't replace each other
         status: 'published',
-        gym: { status: 'active' },
         ...(after && { OR: [{ createdAt: { lt: after.createdAt } }, { createdAt: after.createdAt, id: { lt: after.id } }] }),
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -144,18 +143,18 @@ export class PostsService {
       select: postSelect,
     });
     const page = rows.slice(0, FEED_PAGE_SIZE);
-    const [liked, followed] = await Promise.all([this.likedBy(viewerId, page.map((p) => p.id)), this.followedBy(viewerId, page)]);
+    const [liked, followed] = await Promise.all([this.likedBy(viewer.userId, page.map((p) => p.id)), this.followedBy(viewer, page)]);
     return {
-      posts: await Promise.all(page.map((p) => this.toFeedPost(p, viewerId, liked.has(p.id), followed.has(p.authorUserId)))),
+      posts: await Promise.all(page.map((p) => this.toFeedPost(p, viewer.userId, liked.has(p.id), followed.has(p.id)))),
       nextCursor: rows.length > FEED_PAGE_SIZE ? encodeCursor(page.at(-1)!) : null,
     };
   }
 
   /** One post (opened from a shared link or a notification), if the viewer may see it. */
   async get(viewer: Viewer, postId: string): Promise<FeedPost> {
-    const { post } = await this.visible(viewer, postId);
-    const [liked, followed] = await Promise.all([this.likedBy(viewer.userId, [post.id]), this.followedBy(viewer.userId, [post])]);
-    return this.toFeedPost(post, viewer.userId, liked.has(post.id), followed.has(post.authorUserId));
+    const { post, audience } = await this.visible(viewer, postId);
+    const [liked, followed] = await Promise.all([this.likedBy(viewer.userId, [post.id]), this.followedBy(audience, [post])]);
+    return this.toFeedPost(post, viewer.userId, liked.has(post.id), followed.has(post.id));
   }
 
   /** A live gym's latest posts as the gym, for its public page. Members' posts are for people signed in. */
@@ -169,18 +168,17 @@ export class PostsService {
     return Promise.all(rows.map((r) => this.toFeedPost(r, null, false)));
   }
 
-  /** What a shared link shows without signing in: a gym's own post in full; a member's post, only where it's from. */
-  async publicPreview(postId: string): Promise<{ gym: { name: string; slug: string; coverUrl: string | null }; post: FeedPost | null }> {
-    const post = await this.prisma.post.findFirst({ where: { id: postId, status: 'published', gym: { status: 'active' } }, select: postSelect });
+  /** What a shared link shows without signing in: a gym's own post in full; a member's post, only the gym it names, if any. */
+  async publicPreview(postId: string): Promise<{ gym: { name: string; slug: string; coverUrl: string | null } | null; post: FeedPost | null }> {
+    const post = await this.prisma.post.findFirst({ where: { id: postId, status: 'published', ...liveGym }, select: postSelect });
     if (!post) throw new NotFoundException('Post not found');
-    const gym = { name: post.gym.name, slug: post.gym.slug, coverUrl: post.gym.coverUrl };
+    const gym = post.gym && { name: post.gym.name, slug: post.gym.slug, coverUrl: post.gym.coverUrl };
     return { gym, post: post.authorKind === 'gym' ? await this.toFeedPost(post, null, false) : null };
   }
 
-  /** Anyone who belongs to a gym can like. Counts stay exact under double taps. */
+  /** Counts stay exact under double taps. */
   async like(viewer: Viewer, postId: string, on: boolean): Promise<{ likeCount: number; likedByMe: boolean }> {
-    const { post, audience } = await this.visible(viewer, postId);
-    this.access.requireCanInteract(audience);
+    const { post } = await this.visible(viewer, postId);
     const liked = await this.prisma.$transaction(async (tx) => {
       if (on) {
         const { count } = await tx.postLike.createMany({ data: [{ postId, userId: viewer.userId }], skipDuplicates: true });
@@ -202,10 +200,10 @@ export class PostsService {
     await fileReport(this.prisma, viewer.userId, 'post', postId, input);
   }
 
-  /** The post, if published, its gym is live, and the viewer may see it (404 otherwise: no probing). */
+  /** The post, if published, any gym it names is live, and the viewer may see it (404 otherwise: no probing). */
   async visible(viewer: Viewer, postId: string): Promise<{ post: PostRow; audience: Audience }> {
     const audience = await this.access.audience(viewer);
-    const post = await this.prisma.post.findFirst({ where: { id: postId, status: 'published', gym: { status: 'active' }, ...this.access.postsFor(audience) }, select: postSelect });
+    const post = await this.prisma.post.findFirst({ where: { id: postId, status: 'published', AND: [liveGym, this.access.postsFor(audience)] }, select: postSelect });
     if (!post) throw new NotFoundException('Post not found');
     return { post, audience };
   }
@@ -236,18 +234,19 @@ export class PostsService {
       likedByMe,
       commentCount: p.commentCount,
       mine: viewerId !== null && p.authorKind === 'member' && p.authorUserId === viewerId,
-      followingAuthor: p.authorKind === 'member' && followed,
+      followingAuthor: followed,
       createdAt: p.createdAt.toISOString(),
     };
   }
 
-  /** Photos processed and stored under random keys, ready to attach. */
-  async storePhotos(folder: 'posts' | 'stories', gymId: string, files: Buffer[]): Promise<Array<{ id: string; key: string; thumbKey: string; photo: ProcessedPhoto }>> {
+  /** Photos processed and stored under the gym (or, without one, the author) and random keys, ready to attach. */
+  async storePhotos(folder: 'posts' | 'stories', ownerId: string, files: Buffer[]): Promise<Array<{ id: string; key: string; thumbKey: string; photo: ProcessedPhoto }>> {
     const processed: ProcessedPhoto[] = [];
     for (const f of files) processed.push(await processPhoto(f));
     const media = processed.map((photo) => {
       const id = randomUUID();
-      return { id, key: `${folder}/${gymId}/${id}.webp`, thumbKey: `${folder}/${gymId}/${id}_t.webp`, photo };
+      const path = `${folder}/${ownerId}/${id}`;
+      return { id, key: `${path}.webp`, thumbKey: `${path}_t.webp`, photo };
     });
     await Promise.all(media.flatMap((m) => [this.storage.put(m.key, m.photo.large.data, 'image/webp'), this.storage.put(m.thumbKey, m.photo.thumb.data, 'image/webp')]));
     return media;
@@ -264,9 +263,11 @@ export class PostsService {
     }
   }
 
-  private async followedBy(userId: string, posts: { authorUserId: string }[]): Promise<Set<string>> {
-    const rows = await this.prisma.follow.findMany({ where: { followerId: userId, followedId: { in: posts.map((p) => p.authorUserId) } }, select: { followedId: true } });
-    return new Set(rows.map((r) => r.followedId));
+  /** Which of these posts are by someone, or a gym, the viewer follows (for a gym, belonging to it counts). */
+  private async followedBy(viewer: Audience, posts: PostRow[]): Promise<Set<string>> {
+    const people = await this.prisma.follow.findMany({ where: { followerId: viewer.userId, followedId: { in: posts.map((p) => p.authorUserId) } }, select: { followedId: true } });
+    const followed = new Set([...people.map((r) => r.followedId), ...this.access.communityGyms(viewer)]);
+    return new Set(posts.filter((p) => followed.has(p.authorKind === 'gym' ? p.gymId! : p.authorUserId)).map((p) => p.id));
   }
 
   private async likedBy(userId: string, postIds: string[]): Promise<Set<string>> {

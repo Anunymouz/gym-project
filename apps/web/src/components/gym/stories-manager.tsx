@@ -11,7 +11,7 @@ import { checkVideo, uploadVideo, type VideoProgress } from '@/lib/upload-video'
 const hoursLeft = (iso: string, now: number) => Math.max(0, Math.ceil((Date.parse(iso) - now) / 3_600_000));
 
 /**
- * Stories from the gym and its members (gone after 24 hours). Owners and managers add the
+ * Stories from the gym and people who name it (gone after 24 hours). Owners and managers add the
  * gym's own, see views and likes, and can delete any story that breaks the rules.
  */
 export function StoriesManager({ initial, canPost }: { initial: StaffStory[]; canPost: boolean }) {
@@ -64,7 +64,7 @@ export function StoriesManager({ initial, canPost }: { initial: StaffStory[]; ca
     <section aria-labelledby="stories-title" className="border-t border-line pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="stories-title" className="text-2xl font-display">Stories</h2>
-        <p className="text-sm text-mute">Photos and short videos for your members. Gone after 24 hours.</p>
+        <p className="text-sm text-mute">Photos and short videos for your followers and members. Gone after 24 hours.</p>
       </div>
       <div className="mt-4 flex gap-3 overflow-x-auto pb-1">
         {canPost && (

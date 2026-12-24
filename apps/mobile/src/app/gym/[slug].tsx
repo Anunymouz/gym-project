@@ -4,8 +4,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatGhs, openingStatus, pesewas, planPeriodLabel, type FeedPost, type GymDetail, type TrainerCard as TrainerCardData, type MembershipPlanSummary, type Rating } from '@bgym/shared';
+import { formatGhs, openingStatus, pesewas, planPeriodLabel, type FeedPost, type GymDetail, type GymFollowState, type TrainerCard as TrainerCardData, type MembershipPlanSummary, type Rating } from '@bgym/shared';
 import { GlassButton } from '@/components/glass-button';
+import { FollowButton } from '@/components/feed/follow-button';
 import { PostCard } from '@/components/feed/post-card';
 import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
 import { GymGallery } from '@/components/gym-gallery';
@@ -16,13 +17,14 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { Text } from '@/components/ui/text';
 import { feedApi, fetchGym, trainersApi } from '@/lib/api';
+import { followStore } from '@/lib/follows';
 import { ReviewsSection } from '@/components/reviews/reviews-section';
 import { RatingBadge, ratingLabel } from '@/components/reviews/stars';
-import { TrainerRow } from '@/components/trainers/trainer-card';
+import { TrainerPortrait } from '@/components/trainers/trainer-card';
 import { radii, space, themed, useColors } from '@/theme';
 
 type Tab = 'Plans' | 'Info' | 'Feed' | 'Trainers' | 'Reviews';
-const TABS = (['Plans', 'Info', 'Feed', 'Trainers', 'Reviews'] as const).map((t) => ({ value: t, label: t }));
+const TABS = (['Plans', 'Trainers', 'Feed', 'Info', 'Reviews'] as const).map((t) => ({ value: t, label: t }));
 const HERO = 420;
 const DAYS: [string, string][] = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
 
@@ -101,6 +103,8 @@ export default function GymPage() {
                 )}
               </View>
 
+              <GymFollowers gym={gym} />
+
               <FilterTabs tabs options={TABS} value={tab} onChange={setTab} />
 
               {tab === 'Plans' && (
@@ -168,7 +172,7 @@ export default function GymPage() {
         <GlassButton label="Back" onPress={() => router.back()}>
           <ArrowLeftIcon size={20} color={colors.text} />
         </GlassButton>
-        <GlassButton label="Open the BGYM Store" wide onPress={() => router.push('/store')}>
+        <GlassButton label="Open the BGYM Store" wide onPress={() => router.dismissTo('/store')}>
           <ShoppingBagIcon size={18} color={colors.flare} weight="fill" />
           <Text variant="smallBold">Store</Text>
         </GlassButton>
@@ -230,7 +234,7 @@ const useStyles = themed((colors) => ({
   },
 }));
 
-/** The gym's recent posts. Anyone can read them; liking is for members. */
+/** The gym's recent posts. */
 function GymPosts({ slug }: { slug: string }) {
   const colors = useColors();
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
@@ -254,7 +258,28 @@ function GymPosts({ slug }: { slug: string }) {
   );
 }
 
-/** Personal trainers at this gym. */
+/** How many people follow the gym, and Follow (members and staff get its posts anyway). */
+function GymFollowers({ gym }: { gym: GymDetail }) {
+  const [state, setState] = useState<GymFollowState | null>(null);
+  useEffect(() => {
+    let live = true;
+    feedApi.gymFollow(gym.slug).then((s) => {
+      if (!live) return;
+      followStore.refresh(gym.id, s.following ? 'following' : 'none');
+      setState(s);
+    }, () => undefined);
+    return () => { live = false; };
+  }, [gym.id, gym.slug]);
+  if (!state) return <View style={{ height: 36 }} />;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 36 }}>
+      <Text style={{ flex: 1 }}><Text variant="bodyBold">{state.followers}</Text> {state.followers === 1 ? 'follower' : 'followers'}</Text>
+      {!state.belongs && <FollowButton person={{ id: gym.id, name: gym.name, gymSlug: gym.slug }} initial={state.following ? 'following' : 'none'} onChange={(followers) => setState((s) => s && { ...s, followers })} />}
+    </View>
+  );
+}
+
+/** Personal trainers at this gym, the best rated first. */
 function GymTrainers({ slug }: { slug: string }) {
   const colors = useColors();
   const [trainers, setTrainers] = useState<TrainerCardData[] | null>(null);
@@ -263,7 +288,7 @@ function GymTrainers({ slug }: { slug: string }) {
     trainersApi.list(slug).then((t) => live && setTrainers(t), () => live && setTrainers([]));
     return () => { live = false; };
   }, [slug]);
-  if (!trainers) return <View style={{ gap: space.md }}>{[0, 1].map((i) => <Skeleton key={i} height={130} radius={radii.lg} />)}</View>;
+  if (!trainers) return <View style={{ gap: space.md }}>{[0, 1].map((i) => <Skeleton key={i} height={380} radius={radii.lg} />)}</View>;
   if (trainers.length === 0) return <EmptyState icon={<UsersThreeIcon size={28} color={colors.flare} weight="duotone" />} title="No trainers yet" body="This gym hasn’t added personal trainers to BGYM yet." />;
-  return <View style={{ gap: space.lg }}>{trainers.map((t) => <TrainerRow key={t.id} trainer={t} />)}</View>;
+  return <View style={{ gap: space.lg }}>{trainers.map((t) => <TrainerPortrait key={t.id} trainer={t} />)}</View>;
 }

@@ -48,7 +48,7 @@ export default function Orders() {
       )}
       {!orders && !failed && [0, 1].map((i) => <Skeleton key={i} height={96} radius={radii.md} />)}
       {failed && <Text variant="smallBold" style={{ color: colors.danger }}>Couldn’t load your orders. Pull down to try again.</Text>}
-      {orders?.length === 0 && <EmptyState icon={<ReceiptIcon size={28} color={colors.flare} weight="duotone" />} title="No orders yet" body="Supplements, equipment and apparel, delivered to you." action={<Button title="Browse the store" onPress={() => router.push('/store')} />} />}
+      {orders?.length === 0 && <EmptyState icon={<ReceiptIcon size={28} color={colors.flare} weight="duotone" />} title="No orders yet" body="Supplements, equipment and apparel, delivered to you." action={<Button title="Browse the store" onPress={() => router.dismissTo('/store')} />} />}
       {current.length > 0 && <View>{current.map((o) => <OrderRow key={o.id} order={o} />)}</View>}
       {past.length > 0 && (
         <View>

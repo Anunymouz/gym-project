@@ -86,12 +86,13 @@ export class ActivityService {
   /** New followers, likes (one line per post, by its latest like) and comments on their own posts, and replies to them and likes on their comments on any post they can open; not what they did themselves. */
   private happened(userId: string, since?: Date | null): Prisma.Sql {
     const recent = (createdAt: Prisma.Sql) => (since ? Prisma.sql`AND ${createdAt} > ${since}` : Prisma.empty);
-    const theirPosts = Prisma.sql`p."authorUserId" = ${userId}::uuid AND p."authorKind" = 'member' AND p.status = 'published' AND g.status = 'active'`;
+    const liveGym = Prisma.sql`(g.id IS NULL OR g.status = 'active')`; // names no gym, or a live one
+    const theirPosts = Prisma.sql`p."authorUserId" = ${userId}::uuid AND p."authorKind" = 'member' AND p.status = 'published' AND ${liveGym}`;
     const notBlocked = (id: Prisma.Sql) => Prisma.sql`NOT EXISTS (
       SELECT 1 FROM user_blocks b WHERE (b."blockerId" = ${userId}::uuid AND b."blockedId" = ${id}) OR (b."blockerId" = ${id} AND b."blockedId" = ${userId}::uuid))`;
     const byOthers = Prisma.sql`u.status = 'active' AND u.id <> ${userId}::uuid AND ${notBlocked(Prisma.sql`u.id`)}`;
     // Posts (p, by a) they commented on and can still open.
-    const canOpen = Prisma.sql`p.status = 'published' AND g.status = 'active' AND (p."authorKind" = 'gym' OR a.id = ${userId}::uuid OR (${notBlocked(Prisma.sql`a.id`)}
+    const canOpen = Prisma.sql`p.status = 'published' AND ${liveGym} AND (p."authorKind" = 'gym' OR a.id = ${userId}::uuid OR (${notBlocked(Prisma.sql`a.id`)}
           AND (NOT a."isPrivate" OR EXISTS (SELECT 1 FROM follows f WHERE f."followerId" = ${userId}::uuid AND f."followedId" = a.id))))`;
     return Prisma.sql`
       SELECT 'follow' AS kind, f."followerId" AS id, f."createdAt" AS at, f."followerId" AS "personId", NULL::uuid AS "postId", 0 AS others, NULL AS text
@@ -99,20 +100,20 @@ export class ActivityService {
       WHERE f."followedId" = ${userId}::uuid AND ${byOthers} ${recent(Prisma.sql`f."createdAt"`)}
       UNION ALL
       SELECT 'like', p.id, max(l."createdAt"), (array_agg(l."userId" ORDER BY l."createdAt" DESC, l."userId"))[1], p.id, count(*)::int - 1, NULL
-      FROM posts p JOIN gyms g ON g.id = p."gymId" JOIN post_likes l ON l."postId" = p.id JOIN users u ON u.id = l."userId"
+      FROM posts p LEFT JOIN gyms g ON g.id = p."gymId" JOIN post_likes l ON l."postId" = p.id JOIN users u ON u.id = l."userId"
       WHERE ${theirPosts} AND ${byOthers} ${recent(Prisma.sql`l."createdAt"`)}
       GROUP BY p.id
       UNION ALL
       SELECT 'comment', c.id, c."createdAt", c."userId", p.id, 0, c.body
-      FROM posts p JOIN gyms g ON g.id = p."gymId" JOIN post_comments c ON c."postId" = p.id JOIN users u ON u.id = c."userId"
+      FROM posts p LEFT JOIN gyms g ON g.id = p."gymId" JOIN post_comments c ON c."postId" = p.id JOIN users u ON u.id = c."userId"
       WHERE ${theirPosts} AND c.status = 'published' AND c."replyToUserId" IS DISTINCT FROM ${userId}::uuid AND ${byOthers} ${recent(Prisma.sql`c."createdAt"`)}
       UNION ALL
       SELECT 'reply', c.id, c."createdAt", c."userId", p.id, 0, c.body
-      FROM post_comments c JOIN posts p ON p.id = c."postId" JOIN gyms g ON g.id = p."gymId" JOIN users u ON u.id = c."userId" JOIN users a ON a.id = p."authorUserId"
+      FROM post_comments c JOIN posts p ON p.id = c."postId" LEFT JOIN gyms g ON g.id = p."gymId" JOIN users u ON u.id = c."userId" JOIN users a ON a.id = p."authorUserId"
       WHERE c."replyToUserId" = ${userId}::uuid AND c.status = 'published' AND ${canOpen} AND ${byOthers} ${recent(Prisma.sql`c."createdAt"`)}
       UNION ALL
       SELECT 'comment_like', c.id, max(l."createdAt"), (array_agg(l."userId" ORDER BY l."createdAt" DESC, l."userId"))[1], p.id, count(*)::int - 1, c.body
-      FROM post_comments c JOIN comment_likes l ON l."commentId" = c.id JOIN posts p ON p.id = c."postId" JOIN gyms g ON g.id = p."gymId" JOIN users u ON u.id = l."userId" JOIN users a ON a.id = p."authorUserId"
+      FROM post_comments c JOIN comment_likes l ON l."commentId" = c.id JOIN posts p ON p.id = c."postId" LEFT JOIN gyms g ON g.id = p."gymId" JOIN users u ON u.id = l."userId" JOIN users a ON a.id = p."authorUserId"
       WHERE c."userId" = ${userId}::uuid AND c.status = 'published' AND ${canOpen} AND ${byOthers} ${recent(Prisma.sql`l."createdAt"`)}
       GROUP BY c.id, p.id`;
   }

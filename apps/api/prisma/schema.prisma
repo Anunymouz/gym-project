@@ -264,6 +264,7 @@ model User {
   blockedBy            UserBlock[]           @relation("Blocked")
   following            Follow[]              @relation("Follower")
   followers            Follow[]              @relation("Followed")
+  gymsFollowed         GymFollow[]
   repliesToMe          PostComment[]         @relation("RepliesTo")
   followRequestsSent   FollowRequest[]       @relation("FollowRequestFrom")
   followRequests       FollowRequest[]       @relation("FollowRequestTo")
@@ -391,6 +392,7 @@ model Gym {
   checkIns    CheckIn[]
   posts       Post[]
   stories     Story[]
+  followers   GymFollow[]
   trainers    Trainer[]
   reviews            Review[]
 
@@ -532,9 +534,10 @@ model CheckIn {
 
 model Post {
   id           String        @id @default(uuid(7)) @db.Uuid
-  gymId        String        @db.Uuid
+  /// The gym it names; null when a member names none. Always set on a gym's own post.
+  gymId        String?       @db.Uuid
   authorUserId String        @db.Uuid
-  /// gym = posted by staff as the gym; member = a member's own post, from their gym. Both are seen by everyone signed in.
+  /// gym = posted by staff as the gym; member = a member's own post. Both are seen by everyone signed in.
   authorKind   PostAuthorKind @default(gym)
   body         String?
   status       ContentStatus @default(published)
@@ -544,7 +547,7 @@ model Post {
   likesAlertedAt DateTime?   @db.Timestamptz(3)
   createdAt    DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
-  gym          Gym           @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  gym          Gym?          @relation(fields: [gymId], references: [id], onDelete: Cascade)
   author       User          @relation(fields: [authorUserId], references: [id])
   media        PostMedia[]
   likes        PostLike[]
@@ -657,7 +660,8 @@ model VideoUpload {
 /// A photo or short video that disappears after 24 hours.
 model Story {
   id            String         @id @default(uuid(7)) @db.Uuid
-  gymId         String         @db.Uuid
+  /// As on Post.
+  gymId         String?        @db.Uuid
   authorUserId  String         @db.Uuid
   authorKind    PostAuthorKind
   type          MediaType
@@ -672,7 +676,7 @@ model Story {
   viewCount     Int            @default(0)
   createdAt     DateTime       @default(now()) @db.Timestamptz(3)
   expiresAt     DateTime       @db.Timestamptz(3)
-  gym           Gym            @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  gym           Gym?           @relation(fields: [gymId], references: [id], onDelete: Cascade)
   author        User           @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
   video         VideoUpload?   @relation(fields: [videoUploadId], references: [id])
   views         StoryView[]
@@ -731,6 +735,19 @@ model Follow {
   @@index([followerId, createdAt(sort: Desc)])
   @@index([followedId, createdAt(sort: Desc)])
   @@map("follows")
+}
+
+/// Someone following a gym: its posts are in their Following feed and its stories in their tray.
+model GymFollow {
+  gymId     String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([gymId, userId])
+  @@index([userId])
+  @@map("gym_follows")
 }
 
 /// Someone asking to follow a private account. Becomes a Follow when confirmed.

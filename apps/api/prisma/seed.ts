@@ -221,6 +221,9 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
   ];
   await prisma.follow.createMany({ data: follows.map(([by, who], i) => ({ followerId: users.get(by)!, followedId: users.get(who)!, createdAt: new Date(Date.now() - (follows.length - i) * 5 * HOUR) })) });
 
+  // Some follow the demo gym, with or without a membership there.
+  await prisma.gymFollow.createMany({ data: ['Kwesi Appiah', 'Mawuli Adjei', 'Naa Lamptey', 'Kojo Darko', 'Yaw Boateng'].map((n) => ({ gymId, userId: users.get(n)! })), skipDuplicates: true });
+
   // Efua's account is private: Ama is approved, Mawuli is waiting for an answer.
   await prisma.user.update({ where: { id: users.get('Efua Mensah')! }, data: { isPrivate: true } });
   await prisma.followRequest.create({ data: { followerId: users.get('Mawuli Adjei')!, followedId: users.get('Efua Mensah')! } });

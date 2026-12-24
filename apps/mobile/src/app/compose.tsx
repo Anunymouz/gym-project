@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { type PickedFile, postsApi, storiesApi, videoApi } from '@/lib/api';
 import { feedEvents } from '@/lib/feed-events';
-import { findGym } from '@/lib/join-gym';
 import { storyStore } from '@/lib/story-store';
 import { fonts, radii, space, themed, useColors } from '@/theme';
 
@@ -22,7 +21,7 @@ const minutes = (s: number) => (s >= 60 ? `${s / 60} minute${s === 60 ? '' : 's'
 
 /**
  * Create a post (text, up to 4 photos or a video up to 3 minutes) or a story (a photo or a
- * video up to 60 seconds) for a gym where you're a member.
+ * video up to 60 seconds), naming one of your gyms or none.
  */
 export default function Compose() {
   const colors = useColors();
@@ -31,7 +30,7 @@ export default function Compose() {
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>(params.mode === 'story' ? 'story' : 'post');
   const [tray, setTray] = useState<StoryTray | null>(() => storyStore.get());
-  const [gymId, setGymId] = useState<string | null>(() => storyStore.get()?.postableGyms[0]?.id ?? null);
+  const [gymId, setGymId] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [media, setMedia] = useState<Picked[]>([]);
   const [progress, setProgress] = useState<{ label: string; fraction?: number } | null>(null);
@@ -41,7 +40,6 @@ export default function Compose() {
     void storiesApi.tray().then((t) => {
       storyStore.set(t);
       setTray(t);
-      setGymId((g) => g ?? t.postableGyms[0]?.id ?? null);
     }, () => undefined);
   }, []);
 
@@ -96,10 +94,10 @@ export default function Compose() {
     else setMedia((list) => [...list.filter((m) => m.kind === 'image'), ...picked].slice(0, MAX_POST_PHOTOS));
   };
 
-  const canShare = !!gymId && !progress && (mode === 'story' ? media.length === 1 : !!text.trim() || media.length > 0);
+  const canShare = !progress && (mode === 'story' ? media.length === 1 : !!text.trim() || media.length > 0);
 
   const share = async () => {
-    if (!gymId || !canShare) return;
+    if (!canShare) return;
     setError(null);
     try {
       let videoId: string | undefined;
@@ -139,38 +137,19 @@ export default function Compose() {
           ))}
         </View>
         <View style={{ width: 92 }}>
-          {tray?.communityAccepted && gyms.length > 0 && <Button title={mode === 'story' ? 'Share' : 'Post'} disabled={!canShare} onPress={() => void share()} />}
+          {tray?.communityAccepted && <Button title={mode === 'story' ? 'Share' : 'Post'} disabled={!canShare} onPress={() => void share()} />}
         </View>
       </View>
 
       {!tray ? (
         <ActivityIndicator color={colors.flare} style={{ marginTop: 60 }} />
-      ) : gyms.length === 0 ? (
-        <View style={styles.empty}>
-          <Text variant="title">Join a gym to post</Text>
-          <Text muted style={{ textAlign: 'center' }}>Everyone on BGYM can see the feed. To post, like and comment, you need a gym membership.</Text>
-          <Button title="Find a gym" onPress={findGym} />
-        </View>
       ) : !tray.communityAccepted ? (
         <ScrollView contentContainerStyle={{ padding: space.lg }}>
           <CommunityRules onAccepted={() => { const next = { ...tray, communityAccepted: true }; storyStore.set(next); setTray(next); }} />
         </ScrollView>
       ) : (
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {gyms.length > 1 ? (
-            <View style={{ gap: space.sm }}>
-              <Text variant="small" muted>Post from</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-                {gyms.map((g) => (
-                  <Pressable key={g.id} accessibilityRole="radio" accessibilityState={{ checked: gymId === g.id }} onPress={() => setGymId(g.id)} style={[styles.chip, gymId === g.id && styles.chipOn]}>
-                    <Text variant="smallBold" style={gymId === g.id ? { color: colors.onInk } : undefined}>{g.name}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            </View>
-          ) : (
-            <Text variant="small" muted>{mode === 'story' ? 'Your followers can see this for 24 hours.' : 'Everyone on BGYM can see this.'} Posting from <Text variant="smallBold">{gyms[0]!.name}</Text></Text>
-          )}
+          <Text variant="small" muted>{mode === 'story' ? 'Your followers can see this for 24 hours.' : 'Everyone on BGYM can see this.'}</Text>
 
           <TextInput
             value={text}
@@ -217,6 +196,18 @@ export default function Compose() {
           <Text variant="small" muted>
             {mode === 'post' ? `Up to ${MAX_POST_PHOTOS} photos, or one video up to ${minutes(maxVideo)}.` : `One photo, or a video up to ${minutes(maxVideo)}. Stories disappear after 24 hours.`}
           </Text>
+          {gyms.length > 0 && (
+            <View style={{ gap: space.sm }}>
+              <Text variant="bodyBold">Name your gym <Text muted>(optional)</Text></Text>
+              <View style={styles.gyms} accessibilityRole="radiogroup">
+                {gyms.map((g) => (
+                  <Pressable key={g.id} accessibilityRole="radio" accessibilityState={{ checked: gymId === g.id }} onPress={() => setGymId((on) => (on === g.id ? null : g.id))} style={[styles.chip, gymId === g.id && styles.chipOn]}>
+                    <Text variant="smallBold" style={gymId === g.id ? { color: colors.onInk } : undefined}>{g.name}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          )}
           {error && <Text variant="smallBold" style={{ color: colors.danger }} accessibilityRole="alert">{error}</Text>}
         </ScrollView>
       )}
@@ -254,7 +245,7 @@ const useStyles = themed((colors) => ({
   segmentItem: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
   segmentOn: { borderBottomColor: colors.text },
   content: { padding: space.lg, gap: space.lg },
-  empty: { alignItems: 'center', gap: space.md, padding: space.xl, marginTop: space.xxl },
+  gyms: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: { minHeight: 44, justifyContent: 'center', borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.outline, paddingHorizontal: 14 },
   chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   input: { minHeight: 120, fontFamily: fonts.regular, fontSize: 19, lineHeight: 27, color: colors.text, textAlignVertical: 'top' },

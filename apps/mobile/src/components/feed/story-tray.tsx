@@ -16,38 +16,34 @@ export function StoryTray({ tray, onCreate }: { tray: Tray; onCreate: () => void
   const { user } = useSession();
   const mine = tray.groups.find((g) => g.mine);
   const others = tray.groups.filter((g) => !g.mine);
-  const canPost = tray.postableGyms.length > 0;
-  if (!canPost && others.length === 0) return null;
   const me = { kind: 'member' as const, id: user?.id ?? 'me', name: user?.name ?? 'You', avatarUrl: user?.avatarUrl ?? null };
 
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.scroll}>
-      {(canPost || mine) && (
-        <View style={styles.item}>
+      <View style={styles.item}>
+        <View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={mine ? 'Your story' : 'Add to your story'}
             onPress={() => (mine ? router.push({ pathname: '/stories/[key]', params: { key: mine.key } }) : onCreate())}
           >
-            <Avatar author={me} gym={{ name: me.name, coverUrl: null }} size={SIZE} ring={mine ? 'seen' : undefined} />
-            {canPost && (
-              <Pressable accessibilityRole="button" accessibilityLabel="Add to your story" onPress={onCreate} hitSlop={8} style={[styles.plus, mine && { right: 0, bottom: 0 }]}>
-                <PlusIcon size={14} color={colors.onInk} weight="bold" />
-              </Pressable>
-            )}
+            <Avatar author={me} size={SIZE} ring={mine ? 'seen' : undefined} />
           </Pressable>
-          <Text variant="small" numberOfLines={1} style={styles.name}>Your story</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Add to your story" onPress={onCreate} hitSlop={8} style={[styles.plus, mine && { right: 0, bottom: 0 }]}>
+            <PlusIcon size={14} color={colors.onInk} weight="bold" />
+          </Pressable>
         </View>
-      )}
+        <Text variant="small" numberOfLines={1} style={styles.name}>Your story</Text>
+      </View>
       {others.map((g) => (
-        <Pressable key={g.key} accessibilityRole="button" accessibilityLabel={`${g.author.kind === 'gym' ? g.gym.name : g.author.name}'s story${g.allSeen ? '' : ', new'}`} onPress={() => router.push({ pathname: '/stories/[key]', params: { key: g.key } })} style={styles.item}>
+        <Pressable key={g.key} accessibilityRole="button" accessibilityLabel={`${g.author.kind === 'gym' ? g.gym?.name : g.author.name}'s story${g.allSeen ? '' : ', new'}`} onPress={() => router.push({ pathname: '/stories/[key]', params: { key: g.key } })} style={styles.item}>
           <Avatar author={g.author} gym={g.gym} size={SIZE} ring={g.allSeen ? 'seen' : 'new'} />
-          <Text variant="small" numberOfLines={1} style={[styles.name, !g.allSeen && { fontFamily: fonts.bold }]}>{g.author.kind === 'gym' ? g.gym.name : g.author.name.split(' ')[0]}</Text>
+          <Text variant="small" numberOfLines={1} style={[styles.name, !g.allSeen && { fontFamily: fonts.bold }]}>{g.author.kind === 'gym' ? g.gym?.name : g.author.name.split(' ')[0]}</Text>
         </Pressable>
       ))}
       {others.length === 0 && (
         <View style={styles.hint}>
-          <Text variant="small" muted>Follow people to see their stories here.</Text>
+          <Text variant="small" muted>Follow people and gyms to see their stories here.</Text>
         </View>
       )}
     </ScrollView>

@@ -8,8 +8,8 @@ export type FollowState = 'none' | 'requested' | 'following';
 export const followState = (p: { followedByMe: boolean; requestedByMe: boolean }): FollowState => (p.followedByMe ? 'following' : p.requestedByMe ? 'requested' : 'none');
 
 /**
- * Who you've followed or unfollowed since opening the app, so every post, list and profile
- * showing that person changes together (the server's answer is used until then).
+ * People and gyms (by id) you've followed or unfollowed since opening the app, so every post, list and profile
+ * showing them changes together (the server's answer is used until then).
  */
 const changed = new Map<string, FollowState>();
 const listeners = new Set<() => void>();

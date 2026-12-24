@@ -126,6 +126,70 @@ describe('Gym communities: member posts, video, comments, stories, blocks (e2e)'
     expect(await feedIds(kofi.auth)).not.toContain(created.id);
   });
 
+  it('lets anyone post without a gym, and hides nothing else because of it', async () => {
+    const [ana, ben] = [await user('nogym'), await user('nogymfriend')];
+    const admin = await user('nogymadmin', ['member', 'admin']);
+    const manager = await user('nogymmanager', ['gym_staff']);
+    await prisma.gymStaff.create({ data: { gymId, userId: manager.id, role: 'manager' } });
+    const created = (await http().post('/v1/posts').set(ana.auth).field('body', 'Home workout, no gym').attach('photos', photo, 'p.jpg').expect(201)).body;
+    expect(created).toMatchObject({ gym: null, author: { kind: 'member', id: ana.id }, mine: true });
+    await http().get(created.media[0].url).expect(200);
+
+    // It's in the feed, on their profile and in Activity, like any other post.
+    expect(await feedIds(ben.auth)).toContain(created.id);
+    expect((await http().get(`/v1/people/${ana.id}`).set(ben.auth).expect(200)).body).toMatchObject({ posts: 1, gyms: [] });
+    await http().put(`/v1/posts/${created.id}/like`).set(ben.auth).expect(200);
+    const comment = (await http().post(`/v1/posts/${created.id}/comments`).set(ben.auth).send({ body: 'Nice' }).expect(201)).body;
+    const items = (await http().get('/v1/me/activity').set(ana.auth).expect(200)).body.items as { type: string }[];
+    expect(items.map((i) => i.type).sort()).toEqual(['comment', 'like']);
+    expect((await http().get(`/v1/public/posts/${created.id}`).expect(200)).body).toEqual({ gym: null, post: null });
+
+    // No gym's staff can touch it; the BGYM team can.
+    await http().delete(`/v1/comments/${comment.id}`).set(manager.auth).expect(404);
+    await http().delete(`/v1/staff/gyms/${gymId}/posts/${created.id}`).set(manager.auth).expect(404);
+    await http().post(`/v1/posts/${created.id}/report`).set(ben.auth).send({ reason: 'spam' }).expect(204);
+    const reports = (await http().get('/v1/admin/reports').set(admin.auth).expect(200)).body as { target: { id: string; gymName: string | null } | null }[];
+    expect(reports.find((r) => r.target?.id === created.id)?.target?.gymName).toBeNull();
+    await http().delete(`/v1/comments/${comment.id}`).set(admin.auth).expect(200);
+
+    // Stories too, for their followers.
+    await http().post('/v1/stories').set(ana.auth).attach('photos', photo, 's.jpg').expect(201);
+    const groups = async () => (await http().get('/v1/stories').set(ben.auth).expect(200)).body.groups as { key: string; gym: unknown }[];
+    expect((await groups()).some((g) => g.key === `member:${ana.id}`)).toBe(false);
+    await http().put(`/v1/me/following/${ana.id}`).set(ben.auth).expect(200);
+    expect((await groups()).find((g) => g.key === `member:${ana.id}`)).toMatchObject({ gym: null });
+  });
+
+  it('lets people follow a gym: its posts and stories reach them, and they can name it', async () => {
+    const fan = await user('gymfan');
+    const owner = await user('fanowner', ['gym_staff']);
+    await prisma.gymStaff.create({ data: { gymId, userId: owner.id, role: 'owner' } });
+    const page = '/v1/gyms/legon-strength-club/follow';
+    const news = (await http().post(`/v1/staff/gyms/${gymId}/posts`).set(owner.auth).field('body', 'New racks are in').expect(201)).body;
+    await http().post(`/v1/staff/gyms/${gymId}/stories`).set(owner.auth).attach('photos', photo, 'g.jpg').expect(201);
+    const following = async () => ((await http().get('/v1/feed?show=following').set(fan.auth).expect(200)).body.posts as { id: string }[]).map((p) => p.id);
+    const tray = async () => (await http().get('/v1/stories').set(fan.auth).expect(200)).body as { groups: { key: string }[]; postableGyms: { id: string }[] };
+
+    const { followers } = (await http().get(page).set(fan.auth).expect(200)).body as { followers: number };
+    expect(await following()).not.toContain(news.id);
+    expect((await tray()).postableGyms).toEqual([]);
+    expect((await http().put(page).set(fan.auth).expect(200)).body).toEqual({ following: true, belongs: false, followers: followers + 1 });
+    expect((await http().put(page).set(fan.auth).expect(200)).body.followers).toBe(followers + 1);
+    expect(await following()).toContain(news.id);
+    expect((await http().get(`/v1/posts/${news.id}`).set(fan.auth).expect(200)).body.followingAuthor).toBe(true);
+    expect((await tray()).groups.some((g) => g.key === `gym:${gymId}`)).toBe(true);
+    expect((await tray()).postableGyms).toMatchObject([{ id: gymId }]);
+    await memberPost(fan.auth, gymId, 'Trained here today').expect(201);
+    // Following gives no say over the gym's posts.
+    await http().delete(`/v1/staff/gyms/${gymId}/posts/${news.id}`).set(fan.auth).expect(403);
+
+    expect((await http().delete(page).set(fan.auth).expect(200)).body).toEqual({ following: false, belongs: false, followers });
+    expect(await following()).not.toContain(news.id);
+    expect((await http().get(page).set(owner.auth).expect(200)).body).toMatchObject({ following: false, belongs: true });
+    await http().put('/v1/gyms/no-such-gym/follow').set(fan.auth).expect(404);
+    await http().put(page).expect(401);
+  });
+
   it('needs the community rules accepted before posting', async () => {
     const newbie = await memberOf(gymId, 'newbie');
     await prisma.user.update({ where: { id: newbie.id }, data: { communityAcceptedAt: null } });
@@ -177,11 +241,11 @@ describe('Gym communities: member posts, video, comments, stories, blocks (e2e)'
     await prisma.gymStaff.create({ data: { gymId, userId: manager.id, role: 'manager' } });
     const post = (await memberPost(ama.auth, gymId, 'Who’s training tomorrow at 6?').expect(201)).body;
 
-    // Members of other gyms join in; people without a gym only read.
+    // Members of other gyms join in, and so do people without one.
     const theirs = (await http().post(`/v1/posts/${post.id}/comments`).set(other.auth).send({ body: 'Me!' }).expect(201)).body;
-    expect((await http().post(`/v1/posts/${post.id}/comments`).set(gymless.auth).send({ body: 'Me too!' }).expect(403)).body.code).toBe('gym_required');
-    expect((await http().get(`/v1/posts/${post.id}/comments`).set(gymless.auth).expect(200)).body).toMatchObject({ canComment: false, comments: [{ id: theirs.id, canDelete: false }] });
-    expect((await http().get(`/v1/posts/${post.id}/comments`).set(other.auth).expect(200)).body.canComment).toBe(true);
+    const guest = (await http().post(`/v1/posts/${post.id}/comments`).set(gymless.auth).send({ body: 'Me too!' }).expect(201)).body;
+    expect((await http().get(`/v1/posts/${post.id}/comments`).set(gymless.auth).expect(200)).body).toMatchObject({ comments: [{ id: theirs.id, canDelete: false }, { id: guest.id, canDelete: true }] });
+    await http().delete(`/v1/comments/${guest.id}`).set(gymless.auth).expect(200);
     await http().delete(`/v1/comments/${theirs.id}`).set(other.auth).expect(200);
     await http().post(`/v1/posts/${post.id}/comments`).set(kofi.auth).send({ body: '   ' }).expect(400);
     const c1 = (await http().post(`/v1/posts/${post.id}/comments`).set(kofi.auth).send({ body: 'I’m in 🙌' }).expect(201)).body;

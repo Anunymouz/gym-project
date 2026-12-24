@@ -11,7 +11,7 @@ import { checkVideo, uploadVideo, type VideoProgress } from '@/lib/upload-video'
 
 type Picked = { file: File; preview: string };
 
-/** Write posts for members' Home feed, and see past posts with their likes and reports. */
+/** Write posts for the Home feed, and see past posts with their likes and reports. */
 export function FeedManager({ initial, canPost, gymName }: { initial: StaffPost[]; canPost: boolean; gymName: string }) {
   const [posts, setPosts] = useState(initial);
   const [body, setBody] = useState('');
@@ -118,18 +118,18 @@ export function FeedManager({ initial, canPost, gymName }: { initial: StaffPost[
           </div>
         </form>
       ) : (
-        <p className="self-start border-t border-line pt-5 text-mute">Owners and managers can post to your members’ feed.</p>
+        <p className="self-start border-t border-line pt-5 text-mute">Owners and managers can post as your gym.</p>
       )}
 
       <section aria-labelledby="posts-title" className="flex flex-col gap-3">
         <h2 id="posts-title" className="font-display text-2xl">Posts in your community</h2>
-        <p className="-mt-2 text-sm text-mute">Your posts and your members’ posts. Owners and managers can delete any post that breaks the rules.</p>
-        {posts.length === 0 && <p className="border-t border-line py-10 text-mute">No posts yet. Your first post appears in members’ Home feed straight away.</p>}
+        <p className="-mt-2 text-sm text-mute">Your posts, and people’s posts that name your gym. Owners and managers can delete any post that breaks the rules.</p>
+        {posts.length === 0 && <p className="border-t border-line py-10 text-mute">No posts yet. Everyone on BGYM sees your first post straight away.</p>}
         {posts.map((p) => (
           <article key={p.id} className={`border-t pt-5 ${p.status === 'removed' ? 'border-danger' : 'border-line'}`}>
             <div className="flex items-start justify-between gap-3">
               <p className="text-sm text-mute">
-                {p.author.kind === 'member' && <span className="mr-1.5 rounded-full bg-link-soft px-2 py-0.5 text-xs font-bold text-link">Member</span>}
+                {p.author.kind === 'member' && <span className="mr-1.5 rounded-full bg-link-soft px-2 py-0.5 text-xs font-bold text-link">Community</span>}
                 {p.authorName ?? 'Staff'}, {formatDateTime(p.createdAt)}
               </p>
               {canPost && (

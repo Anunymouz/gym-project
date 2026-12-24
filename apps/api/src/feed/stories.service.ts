@@ -19,7 +19,8 @@ const storySelect = {
 type StoryRow = Prisma.StoryGetPayload<{ select: typeof storySelect }>;
 
 export interface NewStory {
-  gymId: string;
+  /** Null: a member's story that names no gym. */
+  gymId: string | null;
   authorId: string;
   authorKind: 'gym' | 'member';
   caption?: string;
@@ -28,8 +29,8 @@ export interface NewStory {
 }
 
 /**
- * Stories: one photo or a video up to 60 seconds, gone after 24 hours. Gyms and their members
- * post them; a member's followers, and a gym's own members, see them in the tray at the
+ * Stories: one photo or a video up to 60 seconds, gone after 24 hours. Gyms and anyone signed in
+ * post them; the author's followers (and a gym's own members) see them in the tray at the
  * top of Home. Authors see how many people viewed and liked each one.
  */
 @Injectable()
@@ -54,7 +55,7 @@ export class StoriesService {
         select: storySelect,
       }).then((found) => found.reverse()),
       this.prisma.user.findUnique({ where: { id: viewer.userId }, select: { communityAcceptedAt: true } }),
-      this.prisma.gym.findMany({ where: { id: { in: [...a.memberOf] } }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+      this.prisma.gym.findMany({ where: { id: { in: this.access.communityGyms(a) }, status: 'active' }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     ]);
     const ids = rows.map((r) => r.id);
     const [views, likes] = await Promise.all([
@@ -80,13 +81,13 @@ export class StoriesService {
     // Yours first, then anything new (most recent first), then what you've seen.
     const latest = (g: StoryGroup) => g.stories.at(-1)!.createdAt;
     const sorted = [...groups.values()].sort((x, y) => Number(y.mine) - Number(x.mine) || Number(x.allSeen) - Number(y.allSeen) || latest(y).localeCompare(latest(x)));
-    return { groups: sorted, postableGyms: gyms, communityAccepted: !!user?.communityAcceptedAt };
+    return { groups: sorted, postableGyms: gyms.sort((x, y) => Number(a.memberOf.has(y.id)) - Number(a.memberOf.has(x.id))), communityAccepted: !!user?.communityAcceptedAt };
   }
 
   async create(input: NewStory): Promise<string> {
     if (!input.photo && !input.videoId) throw new BadRequestException('Add a photo or a video.');
     if (input.photo && input.videoId) throw new BadRequestException('A story is one photo or one video.');
-    const [photo] = input.photo ? await this.posts.storePhotos('stories', input.gymId, [input.photo]) : [];
+    const [photo] = input.photo ? await this.posts.storePhotos('stories', input.gymId ?? input.authorId, [input.photo]) : [];
     const expiresAt = new Date(Date.now() + STORY_HOURS * 60 * 60_000);
     const story = await this.prisma.$transaction(async (tx) => {
       const video = input.videoId ? await this.videos.claim(tx, input.authorId, input.videoId, 'story') : null;
@@ -129,8 +130,6 @@ export class StoriesService {
 
   async like(viewer: Viewer, storyId: string, on: boolean): Promise<{ likedByMe: boolean }> {
     await this.visible(viewer, storyId);
-    const a = await this.access.audience(viewer);
-    this.access.requireCanInteract(a);
     await this.prisma.$transaction(async (tx) => {
       if (on) {
         const { count } = await tx.storyLike.createMany({ data: [{ storyId, userId: viewer.userId }], skipDuplicates: true });
@@ -157,7 +156,7 @@ export class StoriesService {
   // ── Gym staff ──
   async staffList(gymId: string): Promise<StaffStory[]> {
     const rows = await this.prisma.story.findMany({ where: { gymId, status: 'published', expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' }, take: 100, select: storySelect });
-    return Promise.all(rows.map(async (r) => ({ ...(await this.toItem(r, true, true, false)), author: r.authorKind === 'gym' ? r.gym.name : (r.author.name ?? 'BGYM member'), authorKind: r.authorKind })));
+    return Promise.all(rows.map(async (r) => ({ ...(await this.toItem(r, true, true, false)), author: r.authorKind === 'gym' ? r.gym!.name : (r.author.name ?? 'BGYM member'), authorKind: r.authorKind })));
   }
 
   async staffRemove(gymId: string, storyId: string, actorId: string): Promise<void> {

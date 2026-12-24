@@ -27,7 +27,7 @@ export default function CartScreen() {
       <Header back title="Your cart" />
       {!cart && [0, 1].map((i) => <Skeleton key={i} height={96} radius={radii.lg} />)}
       {cart && cart.lines.length === 0 && (
-        <EmptyState icon={<ShoppingBagIcon size={28} color={colors.flare} weight="duotone" />} title="Your cart is empty" body="Protein, equipment, apparel and more, delivered to you." action={<Button title="Browse the store" onPress={() => router.replace('/store')} />} />
+        <EmptyState icon={<ShoppingBagIcon size={28} color={colors.flare} weight="duotone" />} title="Your cart is empty" body="Protein, equipment, apparel and more, delivered to you." action={<Button title="Browse the store" onPress={() => router.dismissTo('/store')} />} />
       )}
       {sellers.map(([id, name]) => (
         <View key={id}>

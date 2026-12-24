@@ -7,9 +7,8 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } 
 import type { FeedPost } from '@bgym/shared';
 import { ChatCircleIcon, DotsThreeIcon, FlagIcon, HeartIcon, ProhibitIcon, ShareFatIcon, TrashIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
-import { ApiError, feedApi, postsApi } from '@/lib/api';
+import { feedApi, postsApi } from '@/lib/api';
 import { blockPerson, openPerson } from '@/lib/follows';
-import { askToJoinGym } from '@/lib/join-gym';
 import { sharePost } from '@/lib/share';
 import { timeAgo } from '@/lib/time-ago';
 import { space, themed, useColors } from '@/theme';
@@ -25,7 +24,7 @@ export interface PostCardEvents {
   onGone?: (post: FeedPost, reason: 'deleted' | 'blocked') => void;
 }
 
-/** A post: who, their gym and when, text, photos or a video, then like, comment and share. */
+/** A post: who, the gym they named and when, text, photos or a video, then like, comment and share. */
 export function PostCard({ post, now, onReport, onGone, showGym = true, openable = true, onProfile = false }: { post: FeedPost; now: number; showGym?: boolean; openable?: boolean; /** Already on the author's profile: no link to it, no Follow button. */ onProfile?: boolean } & PostCardEvents) {
   const colors = useColors();
   const styles = useStyles();
@@ -52,14 +51,15 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
       const res = await feedApi.like(post.id, next);
       setLiked(res.likedByMe);
       setCount(res.likeCount);
-    } catch (e) {
+    } catch {
       setLiked(!next);
       setCount((c) => c + (next ? -1 : 1));
-      if (e instanceof ApiError && e.status === 403) askToJoinGym();
     }
   };
 
-  const openGym = () => router.push({ pathname: '/gym/[slug]', params: { slug: post.gym.slug } });
+  const { gym } = post;
+  const openGym = () => gym && router.push({ pathname: '/gym/[slug]', params: { slug: gym.slug } });
+  const author = member ?? (gym && { id: gym.id, name: gym.name, gymSlug: gym.slug });
   const openPost = () => {
     if (openable) router.push({ pathname: '/post/[id]', params: { id: post.id } });
   };
@@ -104,17 +104,17 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
       <View style={styles.head}>
         {showGym || member ? (
           <View style={styles.who}>
-            <Pressable accessibilityRole="link" accessibilityLabel={member ? `Open ${member.name}'s profile` : `Open ${post.gym.name}`} onPress={openAuthor}>
-              <Avatar author={post.author} gym={post.gym} size={40} />
+            <Pressable accessibilityRole="link" accessibilityLabel={member ? `Open ${member.name}'s profile` : `Open ${author?.name}`} onPress={openAuthor}>
+              <Avatar author={post.author} gym={gym} size={40} />
             </Pressable>
             <View style={{ flex: 1 }}>
               <View style={styles.sub}>
-                <Text variant="bodyBold" numberOfLines={1} onPress={openAuthor} style={styles.shrink}>{member ? member.name : post.gym.name}</Text>
-                {member && showGym && <Text variant="small" muted numberOfLines={1}>· {timeAgo(post.createdAt, now)}</Text>}
+                <Text variant="bodyBold" numberOfLines={1} onPress={openAuthor} style={styles.shrink}>{author?.name}</Text>
+                {member && gym && showGym && <Text variant="small" muted numberOfLines={1}>· {timeAgo(post.createdAt, now)}</Text>}
               </View>
-              {member && showGym ? (
-                <Pressable accessibilityRole="link" accessibilityLabel={`Open ${post.gym.name}`} onPress={openGym} hitSlop={6} style={styles.gym}>
-                  <Text variant="small" muted numberOfLines={1} style={styles.shrink}>{post.gym.name}</Text>
+              {member && gym && showGym ? (
+                <Pressable accessibilityRole="link" accessibilityLabel={`Open ${gym.name}`} onPress={openGym} hitSlop={6} style={styles.gym}>
+                  <Text variant="small" muted numberOfLines={1} style={styles.shrink}>{gym.name}</Text>
                 </Pressable>
               ) : (
                 <Text variant="small" muted>{timeAgo(post.createdAt, now)}</Text>
@@ -124,8 +124,8 @@ export function PostCard({ post, now, onReport, onGone, showGym = true, openable
         ) : (
           <Text variant="small" muted style={{ flex: 1 }}>{timeAgo(post.createdAt, now)}</Text>
         )}
-        {/* Stays as "Following" after a tap; people already followed don't need the button. */}
-        {member && !post.mine && !post.followingAuthor && !onProfile && <FollowButton person={member} initial="none" />}
+        {/* Stays as "Following" after a tap; people and gyms already followed don't need the button. */}
+        {author && (member || showGym) && !post.mine && !post.followingAuthor && !onProfile && <FollowButton person={author} initial="none" />}
         <Pressable accessibilityRole="button" accessibilityLabel="More options" hitSlop={10} onPress={() => setMenu(true)} style={styles.more}>
           <DotsThreeIcon size={22} color={colors.textMuted} weight="bold" />
         </Pressable>

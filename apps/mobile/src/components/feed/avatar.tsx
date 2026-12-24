@@ -20,16 +20,17 @@ export function Avatar({
   ring,
 }: {
   author: ContentAuthor;
-  gym: { name: string; coverUrl: string | null };
+  /** Needed for a gym's own posts and stories. */
+  gym?: { name: string; coverUrl: string | null } | null;
   size?: number;
   /** "new" = unseen story (orange ring), "seen" = thin grey ring. */
   ring?: 'new' | 'seen';
 }) {
   const colors = useColors();
   const styles = useStyles();
-  const uri = author.kind === 'gym' ? gym.coverUrl : author.avatarUrl;
-  const name = author.kind === 'gym' ? gym.name : author.name;
-  const plate = plateFor(author.kind === 'gym' ? gym.name : author.id);
+  const uri = author.kind === 'gym' ? gym?.coverUrl : author.avatarUrl;
+  const name = author.kind === 'gym' ? (gym?.name ?? 'Gym') : author.name;
+  const plate = plateFor(author.kind === 'gym' ? name : author.id);
   const inner = (
     <View style={[styles.inner, { width: size, height: size, borderRadius: size / 2 }, !uri && { backgroundColor: plate.bg }]}>
       {uri ? (
