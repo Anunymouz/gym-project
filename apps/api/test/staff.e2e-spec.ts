@@ -81,7 +81,11 @@ describe('Gym dashboard API (e2e)', () => {
     const res = await http().get(`/v1/staff/gyms/${gymId}/overview`).set(as(frontDesk)).expect(200);
     expect(res.body.activeMembers).toBeGreaterThanOrEqual(1);
     expect(res.body.checkInsByDay).toHaveLength(7);
-    expect(res.body.revenueThisMonthPesewas).toBeGreaterThan(0);
+    // Money is for owners and managers.
+    expect(res.body).toMatchObject({ revenueThisMonthPesewas: null, recentPayments: [] });
+    const asOwner = await http().get(`/v1/staff/gyms/${gymId}/overview`).set(as(owner)).expect(200);
+    expect(asOwner.body.revenueThisMonthPesewas).toBeGreaterThan(0);
+    expect(asOwner.body.recentPayments.length).toBeGreaterThan(0);
     await http().get(`/v1/staff/gyms/${gymId}/overview`).set(as(outsider)).expect(403);
     await http().get(`/v1/staff/gyms/${gymId}/overview`).expect(401);
   });

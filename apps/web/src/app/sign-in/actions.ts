@@ -5,15 +5,22 @@ import { redirect } from 'next/navigation';
 import { emailSchema, otpCodeSchema, type AuthSession, type RequestEmailCodeResponse } from '@bgym/shared';
 import { ApiError, publicApi } from '@/lib/api.server';
 import { writeSession } from '@/lib/auth/cookies';
+import { canOpen, homeFor } from '@/lib/consoles';
+import type { DashboardId } from '@/lib/dashboards';
 
 export type SignInState =
   | { step: 'email'; error?: string; email?: string }
   | { step: 'code'; email: string; error?: string; resent?: boolean };
 
-/** Only allow redirects back into this site's dashboards (prevents open redirects). */
-function safeNext(value: FormDataEntryValue | null): string {
+/**
+ * The page they were trying to open, if it's one of this site's dashboards (prevents open
+ * redirects) and one they can use; otherwise their own dashboard.
+ */
+function landing(value: FormDataEntryValue | null, roles: readonly string[]): string {
   const next = typeof value === 'string' ? value : '';
-  return /^\/(gym|trainer|partner|admin)(\/[a-z0-9-]*)*$/.test(next) ? next : '/gym';
+  if (next === '/apply') return next;
+  const id = /^\/(gym|trainer|partner|admin)(\/[a-z0-9-]*)*$/.exec(next)?.[1] as DashboardId | undefined;
+  return id && canOpen(roles, id) ? next : homeFor(roles);
 }
 
 export async function requestCode(_prev: SignInState, form: FormData): Promise<SignInState> {
@@ -40,5 +47,5 @@ export async function verifyCode(_prev: SignInState, form: FormData): Promise<Si
     return { step: 'code', email: email.data, error: err instanceof ApiError ? err.message : 'Something went wrong.' };
   }
   writeSession(await cookies(), session);
-  redirect(safeNext(form.get('next')));
+  redirect(landing(form.get('next'), session.user.roles));
 }

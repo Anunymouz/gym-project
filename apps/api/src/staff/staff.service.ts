@@ -25,7 +25,8 @@ export class StaffService {
     return rows.map((r) => ({ ...r.gym, role: r.role }));
   }
 
-  async overview(gymId: string): Promise<GymOverview> {
+  /** `showMoney`: owners and managers; front desk gets no revenue and no payments. */
+  async overview(gymId: string, showMoney: boolean): Promise<GymOverview> {
     const now = new Date();
     const monthStart = startOfMonthUtc(now);
     const weekAgo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 6));
@@ -71,10 +72,10 @@ export class StaffService {
       activeMembers: active.length,
       newThisMonth: Number(newMembers[0]?.count ?? 0),
       expiringIn7Days: expiring.length,
-      revenueThisMonthPesewas: Number(revenue[0]?.total ?? 0),
+      revenueThisMonthPesewas: showMoney ? Number(revenue[0]?.total ?? 0) : null,
       checkInsByDay,
       expiringSoon: expiring.slice(0, 5).map((m) => ({ membershipId: m.id, memberName: m.user.name, plan: m.plan.name, endsAt: m.endsAt.toISOString(), lastRemindedAt: reminded.get(m.id)?.toISOString() ?? null })),
-      recentPayments: payments.map((p) => ({
+      recentPayments: !showMoney ? [] : payments.map((p) => ({
         id: p.id,
         memberName: p.user.name,
         plan: p.membership?.plan.name ?? 'Membership',

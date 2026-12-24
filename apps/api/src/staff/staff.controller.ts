@@ -45,8 +45,8 @@ export class StaffController {
 
   @Get('gyms/:gymId/overview')
   async overview(@CurrentUser() user: AccessClaims, @Param('gymId', { schema: id }) gymId: string): Promise<GymOverview> {
-    await this.access.require(user, gymId);
-    return this.staff.overview(gymId);
+    const role = await this.access.require(user, gymId);
+    return this.staff.overview(gymId, role !== 'front_desk');
   }
 
   @Get('gyms/:gymId/members')

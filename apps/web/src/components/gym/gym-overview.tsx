@@ -32,7 +32,11 @@ export async function GymOverview({ gym }: { gym: StaffGym }) {
         <StatCard label="Active members" value={String(data.activeMembers)} note="Paid and current" />
         <StatCard label="New this month" value={String(data.newThisMonth)} note="First membership here" />
         <StatCard label="Expiring in 7 days" value={String(data.expiringIn7Days)} note={data.expiringIn7Days ? 'Remind them to renew' : 'All good'} />
-        <StatCard label="Revenue this month" value={formatGhs(pesewas(data.revenueThisMonthPesewas))} note={`After BGYM’s ${formatPercent(fee.bps)} fee`} />
+        {data.revenueThisMonthPesewas === null ? (
+          <StatCard label="Check-ins today" value={String(data.checkInsByDay.at(-1)?.count ?? 0)} note="Members let in so far" />
+        ) : (
+          <StatCard label="Revenue this month" value={formatGhs(pesewas(data.revenueThisMonthPesewas))} note={`After BGYM’s ${formatPercent(fee.bps)} fee`} />
+        )}
       </section>
 
       <div className="grid gap-x-12 gap-y-6 *:min-w-0 xl:grid-cols-[1.6fr_1fr]">
@@ -82,7 +86,7 @@ export async function GymOverview({ gym }: { gym: StaffGym }) {
         </section>
       </div>
 
-      <section aria-labelledby="payments-title" className="border-t border-line">
+      {data.revenueThisMonthPesewas !== null && <section aria-labelledby="payments-title" className="border-t border-line">
         <h2 id="payments-title" className="pt-5 font-display text-2xl">Recent payments</h2>
         {data.recentPayments.length === 0 ? (
           <p className="px-5 pt-4 pb-6 text-mute">Payments appear here as soon as members pay in the BGYM app.</p>
@@ -108,7 +112,7 @@ export async function GymOverview({ gym }: { gym: StaffGym }) {
             </table>
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

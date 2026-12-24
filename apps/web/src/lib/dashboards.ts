@@ -6,7 +6,7 @@ export interface NavItem {
   slug: string;
   label: string;
   icon: string;
-  /** Roadmap phase in which the section is built (shown on placeholder pages). */
+  /** Roadmap phase in which the section is built. */
   phase: number;
 }
 
@@ -61,7 +61,7 @@ export const dashboards: Record<DashboardId, DashboardConfig> = {
   },
   admin: {
     id: 'admin',
-    name: 'Admin dashboard',
+    name: 'BGYM admin',
     nav: [
       { slug: '', label: 'Overview', icon: 'overview', phase: 1 },
       { slug: 'approvals', label: 'Gym approvals', icon: 'shield', phase: 1 },

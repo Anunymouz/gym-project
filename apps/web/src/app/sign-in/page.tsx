@@ -30,5 +30,5 @@ export default function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
 
 async function Form({ searchParams }: { searchParams: PageProps<'/sign-in'>['searchParams'] }) {
   const { next } = await searchParams;
-  return <SignInForm next={typeof next === 'string' ? next : '/gym'} />;
+  return <SignInForm next={typeof next === 'string' ? next : ''} />;
 }

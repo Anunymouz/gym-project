@@ -2,11 +2,10 @@ import { NextResponse, type NextRequest } from 'next/server';
 import type { AuthTokens } from '@bgym/shared';
 import { API_URL, visitorHeaders } from './lib/api-config';
 import { COOKIE, clearSession, writeSession } from './lib/auth/cookies';
+import { canOpen, homeFor } from './lib/consoles';
+import { isDashboardId } from './lib/dashboards';
 
 const REFRESH_EARLY_MS = 2 * 60 * 1000;
-
-/** Role needed for each dashboard other than the gym one (admins can open them all). */
-const DASHBOARD_ROLE: Record<string, string> = { trainer: 'trainer', partner: 'partner', admin: 'admin' };
 
 /**
  * Roles from the access token, used only to route people to a dashboard they have. The
@@ -22,13 +21,12 @@ function rolesIn(accessToken: string | undefined): string[] {
   }
 }
 
-/** Sends people who don't have this dashboard's role to the gym dashboard. */
+/** Sends people who don't have this dashboard's role to their own. */
 function withRoleCheck(request: NextRequest, accessToken: string | undefined, response: NextResponse): NextResponse {
-  const needed = DASHBOARD_ROLE[request.nextUrl.pathname.split('/')[1] ?? ''];
-  if (!needed) return response;
+  const id = request.nextUrl.pathname.split('/')[1] ?? '';
   const roles = rolesIn(accessToken);
-  if (roles.includes(needed) || roles.includes('admin')) return response;
-  const redirect = NextResponse.redirect(new URL('/gym', request.url));
+  if (!isDashboardId(id) || canOpen(roles, id)) return response;
+  const redirect = NextResponse.redirect(new URL(homeFor(roles), request.url));
   for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie); // keep a just-refreshed session
   return redirect;
 }

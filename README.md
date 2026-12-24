@@ -41,15 +41,15 @@ Run the API (http://localhost:4000, API docs at `/docs`) and the dashboards (htt
 pnpm dev
 ```
 
-Open http://localhost:3000/gym and sign in with a demo account (loaded by `pnpm db:seed`):
+Open http://localhost:3000/sign-in and sign in with a demo account (loaded by `pnpm db:seed`). Each one opens its own dashboard:
 
-| Email | Role at Iron Haven Fitness |
+| Email | Who they are and what opens |
 |---|---|
-| `owner@bgym-demo.test` | Owner: everything, including changing plans |
-| `frontdesk@bgym-demo.test` | Front desk: check-ins, members, plans (read-only) |
-| `admin@bgym-demo.test` | BGYM team: open http://localhost:3000/admin/approvals to review gyms |
-| `trainer@bgym-demo.test`, `trainer2@bgym-demo.test` | Trainers (Kwame Asante, Akua Boateng): open http://localhost:3000/trainer |
-| `partner@bgym-demo.test` | Store partner (Accra Nutrition Hub): open http://localhost:3000/partner |
+| `owner@bgym-demo.test` | Iron Haven Fitness, owner: everything, including revenue and changing plans |
+| `frontdesk@bgym-demo.test` | Iron Haven Fitness, front desk: check-ins, members, plans (read-only), no revenue |
+| `admin@bgym-demo.test` | BGYM team: the admin dashboard, with every gym, trainer, member, order and payment |
+| `trainer@bgym-demo.test`, `trainer2@bgym-demo.test` | Trainers (Kwame Asante, Akua Boateng): the trainer dashboard |
+| `partner@bgym-demo.test` | Store partner (Accra Nutrition Hub): the store partner dashboard |
 | `ama.owusu@bgym-demo.test`, `nana.yeboah@bgym-demo.test`, … | Members, for the app (feed, stories, booking trainers, the store) |
 | `kwesi.appiah@bgym-demo.test` | The member to see the feed with: own posts and story, following three people with stories |
 
