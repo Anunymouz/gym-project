@@ -71,7 +71,7 @@ async function Payments({ searchParams }: Pick<PageProps<'/admin/payments'>, 'se
             <tbody>
               {data.byGym.map((g) => (
                 <tr key={g.gymId} className="border-b border-line last:border-0">
-                  <td className="px-5 py-3 font-semibold">{g.gym}</td>
+                  <td className="px-5 py-3 font-semibold"><Link href={`/admin/gyms/${g.gymId}?tab=revenue&month=${data.month}`} className="hover:underline">{g.gym}</Link></td>
                   <td className="px-5 py-3 whitespace-nowrap">{formatPercent(g.feeBps ?? fees.membershipBps)}{g.feeBps !== null && <span className="text-mute">, special</span>}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{g.payments}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{ghs(g.grossPesewas)}</td>

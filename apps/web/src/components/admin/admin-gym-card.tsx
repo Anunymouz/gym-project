@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ArrowSquareOut, CheckCircle, MapPin, Phone, UserCircle, WarningCircle } from '@phosphor-icons/react/ssr';
 import { formatGhs, pesewas, planPeriodLabel, type AdminGym } from '@bgym/shared';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
@@ -15,21 +16,32 @@ export const gymStatus: Record<AdminGym['status'], { label: string; tone: BadgeT
 
 /** Everything the BGYM team needs to decide on a gym, with the decision buttons. */
 export function AdminGymCard({ gym, defaultFeeBps }: { gym: AdminGym; defaultFeeBps: number }) {
-  const mapUrl = `https://www.google.com/maps?q=${gym.location.lat},${gym.location.lng}`;
   return (
     <article className="border-t border-line pt-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-2xl font-display">{gym.name}</h2>
+            <h2 className="text-2xl font-display"><Link href={`/admin/gyms/${gym.id}`} className="hover:underline">{gym.name}</Link></h2>
             <Badge tone={gymStatus[gym.status].tone}>{gymStatus[gym.status].label}</Badge>
           </div>
           <p className="text-sm text-mute">
             {gym.addressText}, {gym.submittedAt ? `sent ${formatDate(gym.submittedAt)}` : `created ${formatDate(gym.createdAt)}`}
           </p>
         </div>
-        <GymDecision gymId={gym.id} gymName={gym.name} status={gym.status} canApprove={gym.payoutReady && gym.plans.some((p) => p.isActive) && gym.photos.length > 0} />
+        <AdminGymDecision gym={gym} />
       </div>
+      <AdminGymDetails gym={gym} defaultFeeBps={defaultFeeBps} />
+    </article>
+  );
+}
+
+export const AdminGymDecision = ({ gym }: { gym: AdminGym }) => <GymDecision gymId={gym.id} gymName={gym.name} status={gym.status} canApprove={gym.payoutReady && gym.plans.some((p) => p.isActive) && gym.photos.length > 0} />;
+
+/** Photos, contact, location, payout state, BGYM's fee and plans. */
+export function AdminGymDetails({ gym, defaultFeeBps }: { gym: AdminGym; defaultFeeBps: number }) {
+  const mapUrl = `https://www.google.com/maps?q=${gym.location.lat},${gym.location.lng}`;
+  return (
+    <div>
 
       {gym.photos.length > 0 ? (
         <ul className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label={`${gym.name} photos`}>
@@ -71,6 +83,6 @@ export function AdminGymCard({ gym, defaultFeeBps }: { gym: AdminGym; defaultFee
         </ul>
       </div>
       {gym.reviewNote && <p className="mt-4 rounded-control bg-soft p-3 text-sm"><span className="font-bold">Last note to the owner:</span> {gym.reviewNote}</p>}
-    </article>
+    </div>
   );
 }

@@ -59,7 +59,7 @@ export function TrainersManager({ initial, canManage }: { initial: GymTrainers; 
       )}
 
       <section aria-labelledby="list" className="flex flex-col gap-3">
-        <h2 id="list" className="font-display text-2xl">Your trainers</h2>
+        <h2 id="list" className="font-display text-2xl">Trainers, {data.trainers.length}</h2>
         {data.trainers.length === 0 && <p className="border-t border-line py-10 text-mute">No trainers yet. Members love gyms with coaches they can book.</p>}
         {data.trainers.map((t) => (
           <article key={t.id} className={`flex flex-wrap items-center gap-4 border-t border-line pt-4 ${t.status === 'suspended' ? 'opacity-60' : ''}`}>

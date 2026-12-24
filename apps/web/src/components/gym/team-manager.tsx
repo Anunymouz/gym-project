@@ -9,14 +9,15 @@ import { formatDate } from '@/lib/format';
 
 const ROLES: GymStaffRole[] = ['owner', 'manager', 'front_desk'];
 
-/** The gym's team: who's on it, pending invitations, and (for owners and managers) changes. */
-export function TeamManager({ initial, myRole }: { initial: GymTeam; myRole: GymStaffRole }) {
+/** The gym's team: who's on it, pending invitations, and (for owners and managers) changes. `myRole` null: just looking. */
+export function TeamManager({ initial, myRole }: { initial: GymTeam; myRole: GymStaffRole | null }) {
   const [team, setTeam] = useState(initial);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<GymStaffRole>('front_desk');
   const [message, setMessage] = useState<{ ok?: string; error?: string }>({});
   const [pending, start] = useTransition();
-  const invitable = ROLES.filter((r) => canManageRole(myRole, r));
+  const can = (r: GymStaffRole) => myRole !== null && canManageRole(myRole, r);
+  const invitable = ROLES.filter((r) => can(r));
 
   const run = (fn: () => Promise<TeamResult>, ok?: string, after?: () => void) =>
     start(async () => {
@@ -63,10 +64,11 @@ export function TeamManager({ initial, myRole }: { initial: GymTeam; myRole: Gym
 
       <section aria-labelledby="team-title" className="border-t border-line">
         <h2 id="team-title" className="pt-5 font-display text-2xl">Team, {team.members.length}</h2>
+        {team.members.length === 0 && <p className="mt-1 text-mute">Nobody runs this gym on BGYM yet.</p>}
         <ul className="mt-2 divide-y divide-line">
           {team.members.map((m) => {
             const manage = myRole === 'owner' && !m.isYou;
-            const removable = m.isYou ? true : canManageRole(myRole, m.role);
+            const removable = m.isYou ? myRole !== null : can(m.role);
             return (
               <li key={m.userId} className="flex flex-wrap items-center gap-3 py-3">
                 <Avatar name={m.name} fallback={m.email} className="size-10" />
@@ -110,7 +112,7 @@ export function TeamManager({ initial, myRole }: { initial: GymTeam; myRole: Gym
                   <span className="block truncate font-bold">{i.email}</span>
                   <span className="block text-sm text-mute">{GYM_ROLE_LABELS[i.role]}, invited by {i.invitedBy ?? 'someone'}, expires {formatDate(i.expiresAt)}</span>
                 </span>
-                {canManageRole(myRole, i.role) && (
+                {can(i.role) && (
                   <span className="flex gap-1">
                     <button type="button" disabled={pending} onClick={() => run(() => inviteStaff(i.email, i.role), `Invitation sent again to ${i.email}.`)} className="h-9 rounded-control px-3 text-sm font-bold text-mute hover:bg-soft hover:text-ink">Resend</button>
                     <button type="button" disabled={pending} onClick={() => run(() => cancelInvitation(i.id))} aria-label={`Cancel invitation for ${i.email}`} className="grid size-9 place-items-center rounded-control text-mute hover:bg-danger-soft hover:text-danger"><X size={18} aria-hidden /></button>

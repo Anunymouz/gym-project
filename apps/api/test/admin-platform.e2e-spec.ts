@@ -81,7 +81,7 @@ describe('BGYM team overview and members (e2e)', () => {
     expect(await names('work')).toEqual(['admin', 'owner']);
 
     const found = (await http().get('/v1/admin/members').query({ q: joined.email.toUpperCase() }).set(admin.auth).expect(200)).body as AdminPeople;
-    expect(found.people).toEqual([expect.objectContaining({ email: joined.email, memberships: [expect.objectContaining({ gym: gym.name })] })]);
+    expect(found.people).toEqual([expect.objectContaining({ email: joined.email, memberships: [expect.objectContaining({ gymId: gym.id, gym: gym.name })] })]);
     await http().get('/v1/admin/members').query({ page: 0 }).set(admin.auth).expect(400);
     const far = (await http().get('/v1/admin/members').query({ q: run, page: 2 }).set(admin.auth).expect(200)).body as AdminPeople;
     expect(far).toMatchObject({ total: 4, people: [] });

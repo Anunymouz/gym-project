@@ -94,7 +94,7 @@ export class AdminPlatformService {
         take: ADMIN_PEOPLE_PAGE,
         select: {
           id: true, name: true, email: true, roles: true, status: true, createdAt: true, lastLoginAt: true,
-          memberships: { where: running(now), orderBy: { endsAt: 'desc' }, select: { endsAt: true, gym: { select: { name: true } }, plan: { select: { name: true } } } },
+          memberships: { where: running(now), orderBy: { endsAt: 'desc' }, select: { endsAt: true, gymId: true, gym: { select: { name: true } }, plan: { select: { name: true } } } },
         },
       }),
     ]);
@@ -109,7 +109,7 @@ export class AdminPlatformService {
         status: u.status === 'suspended' ? 'suspended' : 'active',
         createdAt: u.createdAt.toISOString(),
         lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
-        memberships: u.memberships.map((m) => ({ gym: m.gym.name, plan: m.plan.name, endsAt: m.endsAt.toISOString() })),
+        memberships: u.memberships.map((m) => ({ gymId: m.gymId, gym: m.gym.name, plan: m.plan.name, endsAt: m.endsAt.toISOString() })),
       })),
     };
   }

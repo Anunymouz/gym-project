@@ -35,7 +35,7 @@ export interface AdminPerson {
   status: 'active' | 'suspended';
   createdAt: string;
   lastLoginAt: string | null;
-  memberships: Array<{ gym: string; plan: string; endsAt: string }>;
+  memberships: Array<{ gymId: string; gym: string; plan: string; endsAt: string }>;
 }
 
 export interface AdminPeople {
