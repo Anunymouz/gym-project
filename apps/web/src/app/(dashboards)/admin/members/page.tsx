@@ -84,7 +84,7 @@ async function Members({ searchParams }: Pick<PageProps<'/admin/members'>, 'sear
                     </td>
                     <td className="px-5 py-3">
                       {p.memberships.length === 0 ? <span className="text-mute">None</span> : p.memberships.map((m) => (
-                        <span key={`${m.gym}${m.endsAt}`} className="block">{m.gym}<span className="block text-mute">{m.plan}, ends {formatDate(m.endsAt)}</span></span>
+                        <span key={`${m.gymId}${m.endsAt}`} className="block"><Link href={`/admin/gyms/${m.gymId}`} className="font-semibold hover:underline">{m.gym}</Link><span className="block text-mute">{m.plan}, ends {formatDate(m.endsAt)}</span></span>
                       ))}
                     </td>
                     <td className="px-5 py-3">{jobs.length ? jobs.join(', ') : 'Member'}</td>

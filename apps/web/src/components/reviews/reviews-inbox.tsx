@@ -18,7 +18,7 @@ export function Stars({ value, size = 16 }: { value: number; size?: number }) {
 }
 
 /** The reviews someone has received: the average, then each review with a public reply. */
-export function ReviewsInbox({ source, initial, canReply }: { source: ReviewSource; initial: ReceivedReviews; canReply: boolean }) {
+export function ReviewsInbox({ source, initial, canReply, replyLabel = 'Your reply' }: { source: ReviewSource; initial: ReceivedReviews; canReply: boolean; replyLabel?: string }) {
   // Page 1 comes fresh from the server after each change; older pages are added here.
   const [older, setOlder] = useState<{ reviews: ReceivedReview[]; nextCursor: string | null } | null>(null);
   const [pending, start] = useTransition();
@@ -64,14 +64,14 @@ export function ReviewsInbox({ source, initial, canReply }: { source: ReviewSour
         </ul>
       </section>
 
-      {reviews.map((r) => <ReviewRow key={r.id} review={r} canReply={canReply} onReplied={(reply) => patch(r.id, reply)} />)}
+      {reviews.map((r) => <ReviewRow key={r.id} review={r} canReply={canReply} replyLabel={replyLabel} onReplied={(reply) => patch(r.id, reply)} />)}
       {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
       {nextCursor && <Button variant="secondary" disabled={pending} onClick={more} className="self-center">{pending && <CircleNotch size={16} className="animate-spin" aria-hidden />} Show older reviews</Button>}
     </div>
   );
 }
 
-function ReviewRow({ review: r, canReply, onReplied }: { review: ReceivedReview; canReply: boolean; onReplied: (reply: ReceivedReview['reply']) => void }) {
+function ReviewRow({ review: r, canReply, replyLabel, onReplied }: { review: ReceivedReview; canReply: boolean; replyLabel: string; onReplied: (reply: ReceivedReview['reply']) => void }) {
   const [mode, setMode] = useState<'view' | 'reply' | 'report'>('view');
   const [draft, setDraft] = useState('');
   const [reported, setReported] = useState(false);
@@ -111,7 +111,7 @@ function ReviewRow({ review: r, canReply, onReplied }: { review: ReceivedReview;
 
       {r.reply && mode !== 'reply' && (
         <div className="mt-4 max-w-prose rounded-control bg-soft p-4">
-          <p className="text-sm"><span className="font-bold">Your reply</span> <span className="text-mute">{formatDate(r.reply.at)}</span></p>
+          <p className="text-sm"><span className="font-bold">{replyLabel}</span> <span className="text-mute">{formatDate(r.reply.at)}</span></p>
           <p className="mt-1 whitespace-pre-wrap">{r.reply.body}</p>
         </div>
       )}

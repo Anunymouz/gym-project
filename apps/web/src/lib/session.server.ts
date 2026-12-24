@@ -21,7 +21,7 @@ export const getCurrentGym = cache(async (): Promise<StaffGym | null> => {
   return gyms.find((g) => g.id === picked) ?? gyms[0] ?? null;
 });
 
-export const canManagePlans = (gym: StaffGym) => gym.role === 'owner' || gym.role === 'manager';
+export const canManagePlans = (gym: { role: StaffGym['role'] | null }) => gym.role === 'owner' || gym.role === 'manager';
 
 /** BGYM's fee on this gym's membership sales. */
 export const getGymFee = cache((gymId: string) => api<GymFee>(`/v1/staff/gyms/${gymId}/fee`));

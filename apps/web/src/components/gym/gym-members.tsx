@@ -20,22 +20,25 @@ const status: Record<GymMember['status'], { label: string; tone: BadgeTone }> = 
   expired: { label: 'Expired', tone: 'danger' },
 };
 
-export async function GymMembers({ gym, searchParams }: { gym: StaffGym; searchParams: Record<string, string | string[] | undefined> }) {
+/** `admin`: the BGYM team looking at a gym; no reminders go out from there. */
+export async function GymMembers({ gym, searchParams, admin = false }: { gym: Pick<StaffGym, 'id' | 'name'>; searchParams: Record<string, string | string[] | undefined>; admin?: boolean }) {
   const parsed = membersQuerySchema.safeParse({ filter: searchParams.filter, q: typeof searchParams.q === 'string' && searchParams.q.trim() ? searchParams.q : undefined });
   const query: MembersQuery = parsed.success ? parsed.data : { filter: 'all' };
   const params = new URLSearchParams({ filter: query.filter, ...(query.q && { q: query.q }) });
   const members = await api<GymMember[]>(`/v1/staff/gyms/${gym.id}/members?${params}`);
   const now = requestTime();
 
-  const hrefFor = (filter: string) => `/gym/members?${new URLSearchParams({ filter, ...(query.q && { q: query.q }) })}`;
+  const path = admin ? `/admin/gyms/${gym.id}` : '/gym/members';
+  const hrefFor = (filter: string) => `${path}?${new URLSearchParams({ ...(admin && { tab: 'members' }), filter, ...(query.q && { q: query.q }) })}`;
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Members" subtitle={`${gym.name}, ${members.length} ${members.length === 1 ? 'person' : 'people'}`} />
+      {!admin && <PageHeader title="Members" subtitle={`${gym.name}, ${members.length} ${members.length === 1 ? 'person' : 'people'}`} />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs label="Filter members" items={filters.map((f) => ({ href: hrefFor(f.id), label: f.label }))} current={hrefFor(query.filter)} />
-        <form role="search" action="/gym/members" className="relative w-full sm:w-72">
+        <form role="search" action={path} className="relative w-full sm:w-72">
+          {admin && <input type="hidden" name="tab" value="members" />}
           <input type="hidden" name="filter" value={query.filter} />
           <label htmlFor="member-search" className="sr-only">Search members</label>
           <MagnifyingGlass size={18} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mute" aria-hidden />
@@ -76,6 +79,8 @@ export async function GymMembers({ gym, searchParams }: { gym: StaffGym; searchP
                   <td className="px-5 py-3">
                     {m.status === 'active' ? (
                       <span className="text-xs text-mute">—</span>
+                    ) : admin ? (
+                      <span className="text-xs text-mute">{remindedLabel(m.lastRemindedAt, now) ?? 'Not reminded today'}</span>
                     ) : (
                       <RemindButton membershipId={m.membershipId} memberName={m.name ?? m.email} remindedLabel={remindedLabel(m.lastRemindedAt, now)} />
                     )}

@@ -4,11 +4,12 @@ import { Suspense } from 'react';
 import { CaretRight } from '@phosphor-icons/react/ssr';
 import { formatGhs, pesewas, type AdminOverview, type AdminPaymentType } from '@bgym/shared';
 import { PageSkeleton } from '@/components/dashboard-gate';
+import { CheckInsChart } from '@/components/ui/check-ins-chart';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat-card';
 import { api } from '@/lib/api.server';
 import { sectionTitle } from '@/lib/dashboards';
-import { formatDateTime, greeting, requestTime, weekday } from '@/lib/format';
+import { formatDateTime, greeting, requestTime } from '@/lib/format';
 import { getMe } from '@/lib/session.server';
 
 export const metadata: Metadata = { title: sectionTitle('admin', '') };
@@ -42,8 +43,6 @@ async function Overview() {
   const paid = areas.reduce((t, a) => t + a.paidPesewas, 0);
   const share = areas.reduce((t, a) => t + a.bgymPesewas, 0);
   const payments = areas.reduce((t, a) => t + a.payments, 0);
-  const peak = Math.max(1, ...data.checkInsByDay.map((c) => c.count));
-  const weekTotal = data.checkInsByDay.reduce((t, c) => t + c.count, 0);
 
   return (
     <div className="flex flex-col gap-8">
@@ -76,23 +75,7 @@ async function Overview() {
       </section>
 
       <div className="grid gap-x-12 gap-y-8 *:min-w-0 xl:grid-cols-[1.6fr_1fr]">
-        <section aria-labelledby="checkins-title" className="border-t border-line pt-5">
-          <div className="flex items-baseline justify-between">
-            <h2 id="checkins-title" className="font-display text-2xl">Check-ins, last 7 days</h2>
-            <span className="text-sm text-mute tabular-nums">{weekTotal} total</span>
-          </div>
-          <div className="mt-5 flex h-56 items-end gap-3 border-b border-line sm:gap-5" role="img" aria-label={`Daily check-ins: ${data.checkInsByDay.map((c) => `${weekday(c.date)} ${c.count}`).join(', ')}`}>
-            {data.checkInsByDay.map((c) => (
-              <div key={c.date} className="flex flex-1 flex-col items-center justify-end gap-1.5">
-                <span className="font-display text-xl">{c.count}</span>
-                <span className={c.count === peak && c.count > 0 ? 'w-full rounded-t-[4px] bg-flare' : 'w-full rounded-t-[4px] bg-ink/15'} style={{ height: `${Math.max(4, (c.count / peak) * 180)}px` }} />
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 flex gap-3 text-xs text-mute sm:gap-5" aria-hidden>
-            {data.checkInsByDay.map((c) => <span key={c.date} className="flex-1 text-center">{weekday(c.date)}</span>)}
-          </div>
-        </section>
+        <CheckInsChart days={data.checkInsByDay} />
 
         <section aria-labelledby="money-title" className="border-t border-line pt-5">
           <h2 id="money-title" className="font-display text-2xl">Where the money came from</h2>

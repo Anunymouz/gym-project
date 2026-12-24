@@ -2,18 +2,17 @@ import Link from 'next/link';
 import { Avatar } from '@/components/ui/avatar';
 import { formatGhs, formatPercent, pesewas, type GymOverview as Overview, type StaffGym } from '@bgym/shared';
 import { Scan } from '@phosphor-icons/react/ssr';
+import { CheckInsChart } from '@/components/ui/check-ins-chart';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat-card';
 import { api } from '@/lib/api.server';
-import { channelLabel, daysUntil, formatDateTime, greeting, remindedLabel, requestTime, weekday } from '@/lib/format';
+import { channelLabel, daysUntil, formatDateTime, greeting, remindedLabel, requestTime } from '@/lib/format';
 import { RemindButton } from './remind-button';
 import { getGymFee, getMe } from '@/lib/session.server';
 
 export async function GymOverview({ gym }: { gym: StaffGym }) {
   const [me, data, fee] = await Promise.all([getMe(), api<Overview>(`/v1/staff/gyms/${gym.id}/overview`), getGymFee(gym.id)]);
   const now = requestTime();
-  const peak = Math.max(1, ...data.checkInsByDay.map((c) => c.count));
-  const weekTotal = data.checkInsByDay.reduce((sum, c) => sum + c.count, 0);
   const firstName = me.name?.split(' ')[0];
 
   return (
@@ -40,23 +39,7 @@ export async function GymOverview({ gym }: { gym: StaffGym }) {
       </section>
 
       <div className="grid gap-x-12 gap-y-6 *:min-w-0 xl:grid-cols-[1.6fr_1fr]">
-        <section aria-labelledby="checkins-title" className="border-t border-line pt-5">
-          <div className="flex items-baseline justify-between">
-            <h2 id="checkins-title" className="font-display text-2xl">Check-ins, last 7 days</h2>
-            <span className="text-sm text-mute tabular-nums">{weekTotal} total</span>
-          </div>
-          <div className="mt-5 flex h-56 items-end gap-3 border-b border-line sm:gap-5" role="img" aria-label={`Daily check-ins: ${data.checkInsByDay.map((c) => `${weekday(c.date)} ${c.count}`).join(', ')}`}>
-            {data.checkInsByDay.map((c) => (
-              <div key={c.date} className="flex flex-1 flex-col items-center justify-end gap-1.5">
-                <span className="font-display text-xl">{c.count}</span>
-                <span className={c.count === peak && c.count > 0 ? 'w-full rounded-t-[4px] bg-flare' : 'w-full rounded-t-[4px] bg-ink/15'} style={{ height: `${Math.max(4, (c.count / peak) * 180)}px` }} />
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 flex gap-3 text-xs text-mute sm:gap-5" aria-hidden>
-            {data.checkInsByDay.map((c) => <span key={c.date} className="flex-1 text-center">{weekday(c.date)}</span>)}
-          </div>
-        </section>
+        <CheckInsChart days={data.checkInsByDay} />
 
         <section aria-labelledby="expiring-title" className="border-t border-line pt-5">
           <div className="flex items-center justify-between">
