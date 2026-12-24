@@ -17,9 +17,14 @@ export default function Home() {
         <div className="absolute inset-0 -z-10 bg-linear-to-t from-[#121212] via-[#121212]/45 to-[#121212]/60" aria-hidden />
         <header className="flex items-center justify-between">
           <Image src="/brand/bgym-lockup-on-dark.svg" alt="BGYM" width={141} height={40} priority />
-          <Link href="/sign-in" className="rounded-control bg-flare px-5 py-3 text-sm font-bold text-on-flare hover:bg-flare-hover">
-            Sign in
-          </Link>
+          <div className="flex items-center gap-1 sm:gap-3">
+            <Link href="/apply" className="rounded-control px-3 py-3 text-sm font-bold whitespace-nowrap hover:bg-white/10 sm:px-5">
+              List your gym
+            </Link>
+            <Link href="/sign-in" className="rounded-control bg-flare px-4 py-3 text-sm font-bold whitespace-nowrap text-on-flare hover:bg-flare-hover sm:px-5">
+              Sign in
+            </Link>
+          </div>
         </header>
         <div className="mt-24">
           <h1 className="max-w-4xl font-display text-6xl leading-[0.95] text-balance sm:text-8xl">Run your gym, coaching or store on BGYM.</h1>

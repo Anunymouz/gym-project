@@ -55,7 +55,7 @@ Open http://localhost:3000/sign-in and sign in with a demo account (loaded by `p
 
 Maps in the app: Expo Go works as is. For your own Android build, add a Google Maps API key (`android.config.googleMaps.apiKey` in `apps/mobile/app.json`); iOS uses Apple Maps.
 
-To try listing a new gym, sign in with any new email: you'll see **List your gym**. In development, payout accounts are simulated (`PAYMENTS_DRIVER=dev`) and the confirmation code appears in the API terminal.
+To try listing a new gym, tap **List your gym** on http://localhost:3000 and use any new email. In development, payout accounts are simulated (`PAYMENTS_DRIVER=dev`) and the confirmation code appears in the API terminal.
 
 **Photos:** in development, gym photos are saved in `apps/api/storage/` and served by the API (`STORAGE_DRIVER=local`). Production uses an S3-compatible bucket such as Cloudflare R2 (`STORAGE_DRIVER=s3` and the `S3_*` / `MEDIA_PUBLIC_URL` settings in `apps/api/.env.example`).
 

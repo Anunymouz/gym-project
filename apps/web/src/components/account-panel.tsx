@@ -69,11 +69,6 @@ export async function AccountPanel({ dashboard }: { dashboard: DashboardId }) {
               <p className="font-display text-2xl text-white">{gym.name}</p>
             )}
             <p>{roleLabel[gym.role]}</p>
-            {gym.role === 'owner' && (
-              <Link href="/apply" className="mt-1.5 inline-block text-xs font-semibold text-white/70 hover:text-white">
-                List another gym
-              </Link>
-            )}
           </div>
         )}
         {others.length > 0 && (
