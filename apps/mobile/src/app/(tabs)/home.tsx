@@ -10,7 +10,7 @@ import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
 import { SuggestionsStrip } from '@/components/feed/suggestions-strip';
 import { StoryTray } from '@/components/feed/story-tray';
 import { IconButton } from '@/components/header';
-import { BellIcon, MagnifyingGlassIcon, NewspaperIcon, PlusIcon, ShoppingBagIcon, UsersThreeIcon, WifiSlashIcon } from '@/components/icons';
+import { BellIcon, MagnifyingGlassIcon, NewspaperIcon, PlusIcon, UsersThreeIcon, WifiSlashIcon } from '@/components/icons';
 import { Skeleton } from '@/components/motion/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,6 @@ export default function Home() {
   const tabSpace = useTabBarSpace();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [show, setShow] = useState<FeedChoice>('everyone');
-  const [gyms, setGyms] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
@@ -53,7 +52,6 @@ export default function Home() {
       const page = await feedApi.page(show);
       if (request !== latest.current) return;
       setNow(Date.now());
-      setGyms(page.gyms);
       setState({ status: 'ready', posts: page.posts, cursor: page.nextCursor });
     } catch (e) {
       if (request !== latest.current) return;
@@ -86,13 +84,6 @@ export default function Home() {
         setSuggested((l) => l.filter((p) => p.id !== id));
       }),
     [],
-  );
-  const member = !!gyms || !!tray?.postableGyms.length;
-  // Back on Home after joining a gym: posting opens up without pulling to refresh.
-  useFocusEffect(
-    useCallback(() => {
-      if (!member) void storiesApi.tray().then((t) => storyStore.set(t), () => undefined);
-    }, [member]),
   );
   // New followers show as a dot on the bell; gone after opening Activity.
   useFocusEffect(useCallback(() => void peopleApi.unread().then(setUnread, () => undefined), []));
@@ -137,7 +128,7 @@ export default function Home() {
   };
 
   const ready = state.status === 'ready' ? state : null;
-  const people = show === 'everyone' && member && suggested.length > 0 ? <SuggestionsStrip people={suggested} /> : null;
+  const people = show === 'everyone' && suggested.length > 0 ? <SuggestionsStrip people={suggested} /> : null;
 
   const header = (
     <View style={{ gap: space.md }}>
@@ -145,13 +136,12 @@ export default function Home() {
         <View style={styles.brand}>
           <Wordmark height={24} />
         </View>
-        {member && <IconButton label="Create a post or story" onPress={() => compose('post')}><PlusIcon size={25} color={colors.text} /></IconButton>}
+        <IconButton label="Create a post or story" onPress={() => compose('post')}><PlusIcon size={25} color={colors.text} /></IconButton>
         <IconButton label="Find people" onPress={() => router.push('/find-people')}><MagnifyingGlassIcon size={25} color={colors.text} /></IconButton>
         <IconButton label={unread ? `Activity, ${unread} new` : 'Activity'} onPress={() => router.push('/activity')}>
           <BellIcon size={25} color={colors.text} />
           {unread > 0 && <View style={styles.dot} />}
         </IconButton>
-        <IconButton label="BGYM Store" onPress={() => router.push('/store')}><ShoppingBagIcon size={25} color={colors.text} /></IconButton>
       </View>
 
       {tray && <StoryTray tray={tray} onCreate={() => compose('story')} />}
@@ -175,16 +165,16 @@ export default function Home() {
         />
       )}
 
-      {ready && show === 'everyone' && !member && (
+      {ready && show === 'everyone' && ready.posts.length > 0 && tray && !tray.communityAccepted && (
         <View style={styles.join}>
           <View style={styles.joinText}>
             <Image source={require('@/assets/images/photos/feed.jpg')} style={styles.joinPhoto} contentFit="cover" />
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="heading">Be part of the community</Text>
-              <Text variant="small" muted>Join a gym to like, comment, follow people and share your own training.</Text>
+              <Text variant="small" muted>Share your training, cheer people on and follow the gyms you like.</Text>
             </View>
           </View>
-          <Button title="Find a gym near you" onPress={() => router.navigate('/gyms')} />
+          <Button title="Create your first post" onPress={() => compose('post')} />
         </View>
       )}
 
@@ -192,7 +182,7 @@ export default function Home() {
         <EmptyState
           icon={<UsersThreeIcon size={28} color={colors.flare} weight="duotone" />}
           title="Nothing here yet"
-          body="Follow people to see their posts here, along with posts from your gyms."
+          body="Follow people and gyms to see their posts here."
           action={<Button title="Find people to follow" onPress={() => router.push('/find-people')} />}
         />
       )}
@@ -201,8 +191,8 @@ export default function Home() {
         <EmptyState
           icon={<NewspaperIcon size={28} color={colors.flare} weight="duotone" />}
           title="No posts yet"
-          body={member ? 'Be the first: share a workout, a PR or a progress photo.' : 'Posts from gyms and members across BGYM show here.'}
-          action={member ? <Button title="Create a post" onPress={() => compose('post')} /> : undefined}
+          body="Be the first: share a workout, a PR or a progress photo."
+          action={<Button title="Create a post" onPress={() => compose('post')} />}
         />
       )}
     </View>
@@ -245,7 +235,7 @@ function StoreBanner() {
   const colors = useColors();
   const styles = useStyles();
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.push('/store')} style={styles.banner}>
+    <Pressable accessibilityRole="button" onPress={() => router.navigate('/store')} style={styles.banner}>
       <View style={{ flex: 1 }}>
         <Text variant="heading" style={{ color: colors.white }}>BGYM Store</Text>
         <Text variant="small" style={{ color: colors.onDarkMuted }}>Protein, creatine, apparel and gear, delivered in Accra.</Text>

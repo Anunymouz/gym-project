@@ -4,7 +4,7 @@ import type { ComponentType } from 'react';
 import type { ColorValue } from 'react-native';
 import type { IconProps } from 'phosphor-react-native';
 import { FloatingTabBar } from '@/components/tab-bar';
-import { BarbellIcon, HouseIcon, MapPinIcon, UserCircleIcon, UsersThreeIcon } from '@/components/icons';
+import { BarbellIcon, HouseIcon, MapPinIcon, ShoppingBagIcon, UserCircleIcon } from '@/components/icons';
 import { homeFor } from '@/lib/routes';
 import { useSession } from '@/lib/session';
 
@@ -22,7 +22,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="home" options={{ title: 'Home', tabBarIcon: tab(HouseIcon) }} />
       <Tabs.Screen name="workouts" options={{ title: 'Workouts', tabBarIcon: tab(BarbellIcon) }} />
       <Tabs.Screen name="gyms" options={{ title: 'Gyms', tabBarIcon: tab(MapPinIcon) }} />
-      <Tabs.Screen name="trainers" options={{ title: 'Trainers', tabBarIcon: tab(UsersThreeIcon) }} />
+      <Tabs.Screen name="store" options={{ title: 'Store', tabBarIcon: tab(ShoppingBagIcon) }} />
       <Tabs.Screen name="me" options={{ title: 'Me', tabBarIcon: tab(UserCircleIcon) }} />
     </Tabs>
   );

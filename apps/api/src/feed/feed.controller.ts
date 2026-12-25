@@ -16,6 +16,7 @@ import {
   FEEDS,
   type FeedPage,
   type FeedPost,
+  type GymFollowState,
   type LikeResult,
   type PostComment,
   type ReplyPage,
@@ -27,6 +28,7 @@ import { CurrentUser, Public } from '../auth/decorators.js';
 import type { AccessClaims } from '../auth/token.service.js';
 import { StaffAccessService } from '../staff/staff-access.service.js';
 import { CommentsService } from './comments.service.js';
+import { GymFollowsService } from './gym-follows.service.js';
 import { PostsService } from './posts.service.js';
 import { StoriesService } from './stories.service.js';
 
@@ -53,6 +55,7 @@ export class FeedController {
     private readonly posts: PostsService,
     private readonly comments: CommentsService,
     private readonly stories: StoriesService,
+    private readonly gymFollows: GymFollowsService,
     private readonly access: StaffAccessService,
   ) {}
 
@@ -95,7 +98,7 @@ export class FeedController {
   async staffStory(@CurrentUser() user: AccessClaims, @Param('gymId', { schema: id }) gymId: string, @Body() form: Record<string, unknown>, @UploadedFiles() files?: Express.Multer.File[]) {
     await this.access.require(user, gymId, ['owner', 'manager']);
     const input = parse(storyBodySchema, { gymId, caption: str(form?.caption) || undefined, videoId: str(form?.videoId) || undefined });
-    await this.stories.create({ ...input, authorId: user.userId, authorKind: 'gym', photo: buffers(files)[0] });
+    await this.stories.create({ ...input, gymId, authorId: user.userId, authorKind: 'gym', photo: buffers(files)[0] });
     return this.stories.staffList(gymId);
   }
 
@@ -112,13 +115,13 @@ export class FeedController {
     return this.posts.feed(user, query.show, query.cursor);
   }
 
-  /** A member posts from their gym, for everyone on BGYM. Multipart: "gymId", "body", up to 4 "photos" or a "videoId". */
+  /** A member posts, for everyone on BGYM. Multipart: "body", optional "gymId" (one of their gyms), up to 4 "photos" or a "videoId". */
   @Post('posts')
   @Throttle({ default: { limit: 20, ttl: 60 * 60_000 } })
   @UseInterceptors(photos(MAX_POST_PHOTOS))
   createMemberPost(@CurrentUser() user: AccessClaims, @Body() form: Record<string, unknown>, @UploadedFiles() files?: Express.Multer.File[]): Promise<FeedPost> {
-    const input = parse(memberPostSchema, { gymId: str(form?.gymId), body: str(form?.body) ?? '', videoId: str(form?.videoId) || undefined });
-    return this.posts.createAsMember(user, input.gymId, input.body, buffers(files), input.videoId);
+    const input = parse(memberPostSchema, { gymId: str(form?.gymId) || undefined, body: str(form?.body) ?? '', videoId: str(form?.videoId) || undefined });
+    return this.posts.createAsMember(user, input.gymId ?? null, input.body, buffers(files), input.videoId);
   }
 
   @Get('posts/:postId')
@@ -198,14 +201,14 @@ export class FeedController {
     return this.stories.tray(user);
   }
 
-  /** Multipart: "gymId", one "photos" file or a "videoId", optional "caption". */
+  /** Multipart: one "photos" file or a "videoId", optional "caption" and "gymId" (one of their gyms). */
   @Post('stories')
   @HttpCode(HttpStatus.CREATED)
   @Throttle({ default: { limit: 30, ttl: 60 * 60_000 } })
   @UseInterceptors(photos(1))
   async createStory(@CurrentUser() user: AccessClaims, @Body() form: Record<string, unknown>, @UploadedFiles() files?: Express.Multer.File[]): Promise<StoryTray> {
-    const input = parse(storyBodySchema, { gymId: str(form?.gymId), caption: str(form?.caption) || undefined, videoId: str(form?.videoId) || undefined });
-    await this.stories.createAsMember(user, { ...input, photo: buffers(files)[0] });
+    const input = parse(storyBodySchema, { gymId: str(form?.gymId) || undefined, caption: str(form?.caption) || undefined, videoId: str(form?.videoId) || undefined });
+    await this.stories.createAsMember(user, { ...input, gymId: input.gymId ?? null, photo: buffers(files)[0] });
     return this.stories.tray(user);
   }
 
@@ -241,6 +244,24 @@ export class FeedController {
     await this.stories.report(user, storyId, body);
   }
 
+  // ── Following gyms ──
+  @Get('gyms/:slug/follow')
+  gymFollow(@CurrentUser() user: AccessClaims, @Param('slug', { schema: slug }) gymSlug: string): Promise<GymFollowState> {
+    return this.gymFollows.state(user, gymSlug);
+  }
+
+  @Put('gyms/:slug/follow')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  followGym(@CurrentUser() user: AccessClaims, @Param('slug', { schema: slug }) gymSlug: string): Promise<GymFollowState> {
+    return this.gymFollows.set(user, gymSlug, true);
+  }
+
+  @Delete('gyms/:slug/follow')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  unfollowGym(@CurrentUser() user: AccessClaims, @Param('slug', { schema: slug }) gymSlug: string): Promise<GymFollowState> {
+    return this.gymFollows.set(user, gymSlug, false);
+  }
+
   // ── Public ──
   /** A live gym's recent posts (as the gym), shown on its page. */
   @Public()
@@ -249,7 +270,7 @@ export class FeedController {
     return this.posts.forGym(gymSlug);
   }
 
-  /** What a shared link shows without signing in. Members' posts only reveal which gym they're from. */
+  /** What a shared link shows without signing in. Members' posts only reveal the gym they name, if any. */
   @Public()
   @Get('public/posts/:postId')
   @Throttle({ default: { limit: 120, ttl: 60_000 } })

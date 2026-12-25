@@ -13,7 +13,7 @@ import Animated, {
 import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
 import { SEARCH_RADII_KM } from '@bgym/shared';
 import { Header } from '@/components/header';
-import { CaretRightIcon, CrosshairIcon, ShoppingBagIcon } from '@/components/icons';
+import { CaretRightIcon, CrosshairIcon, UsersThreeIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
@@ -83,11 +83,10 @@ export default function LocationStep() {
     router.back();
   }
 
-  async function finish(next: '/gyms' | '/store') {
+  async function finish(next: '/gyms' | '/home') {
     setFinishing(true);
     await completeOnboarding(area);
-    router.replace('/gyms');
-    if (next === '/store') router.push('/store');
+    router.replace(next);
   }
 
   return (
@@ -132,11 +131,11 @@ export default function LocationStep() {
       ) : (
         <View style={{ gap: space.sm }}>
           <Button title={`Show gyms within ${radiusKm} km`} disabled={loc.kind === 'locating'} onPress={() => void finish('/gyms')} />
-          <Pressable accessibilityRole="button" onPress={() => void finish('/store')} style={({ pressed }) => [styles.store, pressed && { opacity: 0.7 }]}>
-            <ShoppingBagIcon size={24} color={colors.flare} weight="fill" />
+          <Pressable accessibilityRole="button" onPress={() => void finish('/home')} style={({ pressed }) => [styles.store, pressed && { opacity: 0.7 }]}>
+            <UsersThreeIcon size={24} color={colors.flare} weight="fill" />
             <View style={{ flex: 1 }}>
-              <Text variant="bodyBold">Just shopping? Go to the Store</Text>
-              <Text variant="small" muted>Supplements, clothes and gear. No gym needed.</Text>
+              <Text variant="bodyBold">Already have a gym? Go to the feed</Text>
+              <Text variant="small" muted>See what people and gyms are sharing.</Text>
             </View>
             <CaretRightIcon size={18} color={colors.textMuted} />
           </Pressable>

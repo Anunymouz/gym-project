@@ -4,9 +4,8 @@ import * as Haptics from 'expo-haptics';
 import type { CommentThread as Thread, PostComment } from '@bgym/shared';
 import { HeartIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
-import { ApiError, postsApi } from '@/lib/api';
+import { postsApi } from '@/lib/api';
 import { openPerson } from '@/lib/follows';
-import { askToJoinGym } from '@/lib/join-gym';
 import { timeAgo } from '@/lib/time-ago';
 import { space, themed, useColors } from '@/theme';
 import { Avatar } from './avatar';
@@ -59,9 +58,8 @@ function Comment({ comment: c, size, now, onReply, onMenu }: { comment: PostComm
     try {
       const r = await postsApi.likeComment(c.id, on);
       setLike({ on: r.likedByMe, count: r.likeCount });
-    } catch (e) {
+    } catch {
       setLike(before);
-      if (e instanceof ApiError && e.status === 403) askToJoinGym();
     }
   };
   return (

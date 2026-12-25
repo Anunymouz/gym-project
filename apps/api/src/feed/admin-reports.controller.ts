@@ -49,9 +49,9 @@ export class AdminReportsController {
     const count = new Map(counts.map((c) => [c.targetId, c._count]));
     const thumb = async (m: { thumbKey: string | null; video: Parameters<VideoService['playback']>[0] | null }) => (m.video ? (await this.videos.playback(m.video)).thumbUrl : this.storage.publicUrl(m.thumbKey!));
     const targets = new Map<string, NonNullable<AdminReport['target']>>();
-    for (const p of posts) targets.set(p.id, { id: p.id, body: p.body, status: p.status, gymName: p.gym.name, author: p.authorKind === 'gym' ? p.gym.name : name(p.author), thumbs: await Promise.all(p.media.map(thumb)), reportCount: count.get(p.id) ?? 0 });
-    for (const c of comments) targets.set(c.id, { id: c.id, body: c.body, status: c.status, gymName: c.post.gym.name, author: name(c.user), thumbs: [], reportCount: count.get(c.id) ?? 0 });
-    for (const s of stories) targets.set(s.id, { id: s.id, body: s.caption, status: s.status, gymName: s.gym.name, author: s.authorKind === 'gym' ? s.gym.name : name(s.author), thumbs: [await thumb(s)], reportCount: count.get(s.id) ?? 0 });
+    for (const p of posts) targets.set(p.id, { id: p.id, body: p.body, status: p.status, gymName: p.gym?.name ?? null, author: p.authorKind === 'gym' ? p.gym!.name : name(p.author), thumbs: await Promise.all(p.media.map(thumb)), reportCount: count.get(p.id) ?? 0 });
+    for (const c of comments) targets.set(c.id, { id: c.id, body: c.body, status: c.status, gymName: c.post.gym?.name ?? null, author: name(c.user), thumbs: [], reportCount: count.get(c.id) ?? 0 });
+    for (const s of stories) targets.set(s.id, { id: s.id, body: s.caption, status: s.status, gymName: s.gym?.name ?? null, author: s.authorKind === 'gym' ? s.gym!.name : name(s.author), thumbs: [await thumb(s)], reportCount: count.get(s.id) ?? 0 });
     for (const r of reviews) targets.set(r.id, { id: r.id, body: r.body, status: r.status, gymName: r.gym?.name ?? r.product?.title ?? r.trainer?.user.name ?? 'Trainer', author: name(r.user), thumbs: [], reportCount: count.get(r.id) ?? 0, rating: r.rating, reply: r.reply });
     return reports.map((r) => ({
       id: r.id,

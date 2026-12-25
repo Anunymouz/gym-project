@@ -14,7 +14,6 @@ import { Skeleton } from '@/components/motion/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { ApiError, postsApi } from '@/lib/api';
-import { findGym } from '@/lib/join-gym';
 import { fonts, radii, space, themed, useColors } from '@/theme';
 
 /** One post with its comments (opened from the feed, a shared link or a notification). */
@@ -27,7 +26,6 @@ export default function PostScreen() {
   const [missing, setMissing] = useState<string | null>(null);
   const [comments, setComments] = useState<Thread[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [canComment, setCanComment] = useState(true);
   const [draft, setDraft] = useState('');
   const [replyingTo, setReplyingTo] = useState<PostComment | null>(null);
   const [sending, setSending] = useState(false);
@@ -45,7 +43,6 @@ export default function PostScreen() {
         if (!live) return;
         setPost(p);
         setComments(page.comments);
-        setCanComment(page.canComment);
         setCursor(page.nextCursor);
       },
       (e: unknown) =>
@@ -131,7 +128,7 @@ export default function PostScreen() {
   return (
     <KeyboardAvoidingView style={[styles.screen, { paddingTop: insets.top + 4 }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={{ paddingHorizontal: space.lg, paddingBottom: space.sm }}>
-        <Header title={post?.author.kind === 'member' ? 'Post' : (post?.gym.name ?? 'Post')} back />
+        <Header title={post?.author.kind === 'member' ? 'Post' : (post?.gym?.name ?? 'Post')} back />
       </View>
 
       {missing ? (
@@ -157,12 +154,12 @@ export default function PostScreen() {
               {comments.length === 0 && (
                 <View style={styles.noComments}>
                   <ChatCircleIcon size={26} color={colors.textMuted} weight="duotone" />
-                  <Text muted>No comments yet.{canComment ? ' Say something encouraging!' : ''}</Text>
+                  <Text muted>No comments yet. Say something encouraging!</Text>
                 </View>
               )}
             </View>
           }
-          renderItem={({ item }) => <CommentThread thread={item} now={now} onReply={canComment ? reply : undefined} onMenu={setMenuFor} onMore={moreReplies} />}
+          renderItem={({ item }) => <CommentThread thread={item} now={now} onReply={reply} onMenu={setMenuFor} onMore={moreReplies} />}
           onEndReached={() => void more()}
           onEndReachedThreshold={0.4}
         />
@@ -174,14 +171,7 @@ export default function PostScreen() {
         </View>
       )}
 
-      {post && !canComment && (
-        <View style={[styles.join, { paddingBottom: insets.bottom + space.md }]}>
-          <Text variant="small" muted style={{ flex: 1 }}>Join a gym to like and comment.</Text>
-          <Pressable accessibilityRole="button" onPress={findGym} style={styles.joinButton}><Text variant="smallBold" style={{ color: colors.onFlare }}>Find a gym</Text></Pressable>
-        </View>
-      )}
-
-      {post && canComment && !needsRules && (
+      {post && !needsRules && (
         <View style={[styles.bottom, { paddingBottom: insets.bottom + space.sm }]}>
           {replyingTo && (
             <View style={styles.replying}>
@@ -221,8 +211,6 @@ const useStyles = themed((colors) => ({
   bottom: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
   replying: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
-  join: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
-  joinButton: { minHeight: 44, justifyContent: 'center', backgroundColor: colors.flare, borderRadius: radii.pill, paddingHorizontal: space.lg },
   input: { flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: colors.soft, borderRadius: 22, paddingHorizontal: space.lg, paddingTop: 12, paddingBottom: 12, fontFamily: fonts.regular, fontSize: 15, color: colors.text },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.flare, alignItems: 'center', justifyContent: 'center' },
 }));

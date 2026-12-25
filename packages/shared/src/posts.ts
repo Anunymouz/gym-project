@@ -29,14 +29,21 @@ export interface PostMediaItem {
   durationSec?: number;
 }
 
-/** Who a post or story is from: the gym itself, or one of its members. */
+export interface PostGym {
+  id: string;
+  name: string;
+  slug: string;
+  coverUrl: string | null;
+}
+/** Who a post or story is from: the gym itself, or a member. */
 export type ContentAuthor =
   | { kind: 'gym' }
   | { kind: 'member'; id: string; name: string; avatarUrl: string | null };
 
 export interface FeedPost {
   id: string;
-  gym: { id: string; name: string; slug: string; coverUrl: string | null };
+  /** The gym it's from (a gym's own post), or that the member named; null when they named none. */
+  gym: PostGym | null;
   author: ContentAuthor;
   body: string | null;
   media: PostMediaItem[];
@@ -45,14 +52,15 @@ export interface FeedPost {
   commentCount: number;
   /** The viewer wrote it, so they can delete it. */
   mine: boolean;
-  /** The viewer follows the member who wrote it. */
+  /** The viewer follows the member or gym it's from (or belongs to the gym). */
   followingAuthor: boolean;
   createdAt: string;
 }
 
 /** A member's post: text plus up to 4 photos or one video (by its upload id). */
 export const memberPostSchema = z.object({
-  gymId: z.uuid(),
+  /** One of their gyms, to name it on the post. */
+  gymId: z.uuid().optional(),
   body: postBodySchema,
   videoId: z.uuid().optional(),
 });
@@ -90,8 +98,6 @@ export interface ReplyPage {
 export interface CommentPage {
   comments: CommentThread[];
   nextCursor: string | null;
-  /** The viewer belongs to a gym, so they can comment (everyone else only reads). */
-  canComment: boolean;
 }
 export const commentSchema = z.object({
   body: z.string().trim().min(1, 'Write a comment').max(MAX_COMMENT_LENGTH, `Keep it under ${MAX_COMMENT_LENGTH} characters`),
@@ -141,7 +147,7 @@ export interface StoryItem {
 /** One ring in the story tray: everything one gym or member posted in the last 24 hours. */
 export interface StoryGroup {
   key: string;
-  gym: { id: string; name: string; slug: string; coverUrl: string | null };
+  gym: PostGym | null;
   author: ContentAuthor;
   mine: boolean;
   allSeen: boolean;
@@ -149,7 +155,7 @@ export interface StoryGroup {
 }
 export interface StoryTray {
   groups: StoryGroup[];
-  /** Gyms the viewer can post stories and posts to (active memberships). */
+  /** Gyms the viewer can name on a post or story: theirs first, then ones they follow. */
   postableGyms: { id: string; name: string }[];
   communityAccepted: boolean;
 }
@@ -160,7 +166,7 @@ export interface StaffStory extends StoryItem {
 }
 
 export const storyBodySchema = z.object({
-  gymId: z.uuid(),
+  gymId: z.uuid().optional(),
   caption: z.string().trim().max(MAX_STORY_CAPTION).optional(),
   videoId: z.uuid().optional(),
 });
@@ -172,7 +178,7 @@ export interface PersonProfile {
   id: string;
   name: string;
   avatarUrl: string | null;
-  /** Gyms they're a member of and have posted from. */
+  /** Gyms they've named on a post and still belong to or follow. */
   gyms: { name: string; slug: string }[];
   posts: number;
   followers: number;
@@ -248,6 +254,13 @@ export interface FollowResult {
   followers: number;
 }
 
+export interface GymFollowState {
+  following: boolean;
+  /** A member or on the staff: they get its posts and stories without following. */
+  belongs: boolean;
+  followers: number;
+}
+
 export interface BlockedUser {
   id: string;
   name: string;
@@ -263,8 +276,6 @@ export interface FeedPage {
   posts: FeedPost[];
   /** Pass back as ?cursor= for the next (older) page; null at the end. */
   nextCursor: string | null;
-  /** How many gyms the viewer belongs to (0 = they can look, but not like, comment or post). */
-  gyms: number;
 }
 
 /** A post as the gym sees it in its dashboard. */
@@ -293,5 +304,5 @@ export interface AdminReport {
   createdAt: string;
   reporter: string;
   /** What was reported, in a common shape (null when it's already gone). */
-  target: { id: string; body: string | null; status: string; /** Where it was posted; for a review, what it's about. */ gymName: string; author: string; thumbs: string[]; reportCount: number; /** Reviews only. */ rating?: number; reply?: string | null } | null;
+  target: { id: string; body: string | null; status: string; /** Where it was posted; for a review, what it's about. Null when no gym was named. */ gymName: string | null; author: string; thumbs: string[]; reportCount: number; /** Reviews only. */ rating?: number; reply?: string | null } | null;
 }

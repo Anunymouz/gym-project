@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { Alert, Pressable, } from 'react-native';
+import { Alert, Pressable } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Text } from '@/components/ui/text';
-import { ApiError, peopleApi } from '@/lib/api';
+import { feedApi, peopleApi } from '@/lib/api';
 import { followStore, useFollowState, type FollowState } from '@/lib/follows';
-import { askToJoinGym } from '@/lib/join-gym';
 import { radii, themed, useColors } from '@/theme';
 
-/** Follow / Requested (private accounts) / Following. Needs a gym; people without one are asked to join. */
-export function FollowButton({ person, initial, large, back, onChange }: { person: { id: string; name: string; isPrivate?: boolean }; initial: FollowState; large?: boolean; /** They follow you: says "Follow back". */ back?: boolean; onChange?: (followers: number) => void }) {
+/** Follow / Requested (private accounts) / Following, for a person or (with its slug) a gym. */
+export function FollowButton({ person, initial, large, back, onChange }: { person: { id: string; name: string; isPrivate?: boolean; gymSlug?: string }; initial: FollowState; large?: boolean; /** They follow you: says "Follow back". */ back?: boolean; onChange?: (followers: number) => void }) {
   const colors = useColors();
   const styles = useStyles();
   const state = useFollowState(person.id, initial);
@@ -18,12 +17,11 @@ export function FollowButton({ person, initial, large, back, onChange }: { perso
     setBusy(true);
     void Haptics.selectionAsync();
     try {
-      const r = await peopleApi.follow(person.id, next);
+      const r = person.gymSlug ? { ...(await feedApi.followGym(person.gymSlug, next)), requested: false } : await peopleApi.follow(person.id, next);
       followStore.set(person.id, r.following ? 'following' : r.requested ? 'requested' : 'none');
       onChange?.(r.followers);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 403) askToJoinGym();
-      else Alert.alert(next ? 'Couldn’t follow' : 'Couldn’t unfollow', e instanceof Error ? e.message : 'Try again.');
+      Alert.alert(next ? 'Couldn’t follow' : 'Couldn’t unfollow', e instanceof Error ? e.message : 'Try again.');
     } finally {
       setBusy(false);
     }

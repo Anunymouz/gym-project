@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PEOPLE_PAGE_SIZE, type PersonListItem, type SuggestedPerson } from '@bgym/shared';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { CommunityAccessService, type Viewer } from './community-access.service.js';
+import { CommunityAccessService, liveGym, type Viewer } from './community-access.service.js';
 import { PeopleService, personSelect } from './people.service.js';
 
 const SUGGESTIONS = 20;
@@ -45,7 +45,7 @@ export class FindPeopleService {
     const audience = await this.access.audience(viewer);
     const me = viewer.userId;
     const byMine = { follower: { status: 'active', followers: { some: { followerId: me } } } } satisfies Prisma.FollowWhereInput;
-    const memberPosts = { authorKind: 'member', status: 'published', gym: { status: 'active' } } satisfies Prisma.PostWhereInput;
+    const memberPosts = { authorKind: 'member', status: 'published', ...liveGym } satisfies Prisma.PostWhereInput;
     const fromMyGyms = { ...memberPosts, gymId: { in: this.access.communityGyms(audience) } } satisfies Prisma.PostWhereInput;
     const notYet = { id: { notIn: [me, ...audience.hidden] }, status: 'active', name: { not: null }, followers: { none: { followerId: me } }, followRequests: { none: { followerId: me } } } satisfies Prisma.UserWhereInput;
     const most = { orderBy: [{ followers: { _count: 'desc' } }, { id: 'asc' }], take: SUGGESTIONS } satisfies Prisma.UserFindManyArgs;
@@ -73,7 +73,7 @@ export class FindPeopleService {
       const others = p._count.followers - 1;
       add(p, `Followed by ${p.followers[0]?.follower.name ?? 'BGYM member'}${others ? ` and ${others} ${others === 1 ? 'other' : 'others'}` : ''}`);
     }
-    for (const p of gymMates) add(p, `Posts from ${p.posts[0]?.gym.name}`);
+    for (const p of gymMates) add(p, `Posts from ${p.posts[0]?.gym?.name}`);
     for (const p of active) add(p, 'Active on BGYM');
     return (await this.people.toPeople(me, chosen)).map((p) => ({ ...p, reason: reasons.get(p.id)! }));
   }

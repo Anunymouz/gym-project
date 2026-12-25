@@ -4,7 +4,7 @@ import { StorageService } from '../media/storage.service.js';
 import { NotificationSettingsService } from '../notifications/notification-settings.service.js';
 import { PushService } from '../notifications/push.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { type Audience, CommunityAccessService, type Viewer } from './community-access.service.js';
+import { type Audience, CommunityAccessService, liveGym, type Viewer } from './community-access.service.js';
 import { decodeCursor, encodeCursor } from './cursor.js';
 import { PostsService } from './posts.service.js';
 
@@ -13,7 +13,7 @@ const ALERT_AGAIN_AFTER = 30 * 24 * 60 * 60_000;
 export const personSelect = { id: true, name: true, avatarThumbKey: true } as const;
 
 /**
- * People's profiles and following. Anyone signed in can open a profile; following needs a gym.
+ * People's profiles and following. Anyone signed in can open a profile; and follow people.
  * Followers see the person's stories (posts are open to everyone). A private account approves its
  * followers, and only they see what's in it. Following ends when either blocks the other.
  */
@@ -32,13 +32,13 @@ export class PeopleService {
     const { person, canSee, followedByMe } = await this.visible(viewer, personId);
     const theirPosts = { authorUserId: personId, authorKind: 'member', status: 'published' } as const;
     const [gyms, posts, followers, following, followsMe, requested] = await Promise.all([
-      // Only gyms they've posted from: where someone trains isn't shown until they share it.
+      // Only gyms they've named on a post and still belong to or follow: where someone trains isn't shown until they share it.
       !canSee ? [] : this.prisma.gym.findMany({
-        where: { status: 'active', posts: { some: theirPosts }, memberships: { some: { userId: personId, status: 'active', endsAt: { gt: new Date() } } } },
+        where: { status: 'active', posts: { some: theirPosts }, OR: [{ memberships: { some: { userId: personId, status: 'active', endsAt: { gt: new Date() } } } }, { followers: { some: { userId: personId } } }] },
         select: { name: true, slug: true },
         orderBy: { name: 'asc' },
       }),
-      this.prisma.post.count({ where: { ...theirPosts, gym: { status: 'active' } } }),
+      this.prisma.post.count({ where: { ...theirPosts, ...liveGym } }),
       this.followerCount(personId),
       this.prisma.follow.count({ where: { followerId: personId, followed: { status: 'active' } } }),
       this.prisma.follow.count({ where: { followerId: personId, followedId: viewer.userId } }),
@@ -49,13 +49,12 @@ export class PeopleService {
 
   async postsOf(viewer: Viewer, personId: string, cursor?: string): Promise<PersonPosts> {
     await this.open(viewer, personId);
-    return this.posts.byPerson(viewer.userId, personId, cursor);
+    return this.posts.byPerson(viewer, personId, cursor);
   }
 
   async follow(viewer: Viewer, personId: string): Promise<FollowResult> {
     if (personId === viewer.userId) throw new BadRequestException('You can’t follow yourself.');
-    const { audience, person, followedByMe } = await this.visible(viewer, personId);
-    this.access.requireCanInteract(audience);
+    const { person, followedByMe } = await this.visible(viewer, personId);
     const pair = { followerId: viewer.userId, followedId: personId };
     if (person.isPrivate && !followedByMe) {
       const { count } = await this.prisma.followRequest.createMany({ data: [pair], skipDuplicates: true });
@@ -67,7 +66,7 @@ export class PeopleService {
     return { following: true, requested: false, followers: await this.followerCount(personId) };
   }
 
-  /** Unfollows, or takes back a request. Always allowed, even without a gym. */
+  /** Unfollows, or takes back a request. */
   async unfollow(userId: string, personId: string): Promise<FollowResult> {
     const where = { followerId: userId, followedId: personId };
     await this.prisma.$transaction([this.prisma.followRequest.deleteMany({ where }), this.prisma.follow.deleteMany({ where })]);

@@ -82,21 +82,20 @@ describe('Gym posts and the Home feed (e2e)', () => {
     const elsewhere = await memberOf(otherGymId, 'elsewhere');
     const stranger = await user('stranger');
     const feed = (await http().get('/v1/feed').set(member.auth).expect(200)).body;
-    expect(feed.gyms).toBe(1);
     const inFeed = (page: { posts: { id: string }[] }) => page.posts.find((p) => p.id === created.id);
     expect(inFeed(feed)).toMatchObject({ gym: { name: 'Legon Strength Club' }, likedByMe: false });
     // Every gym's posts are in everyone's feed, with or without a gym; signing in is still needed.
     expect(inFeed((await http().get('/v1/feed').set(elsewhere.auth).expect(200)).body)).toMatchObject({ gym: { name: 'Legon Strength Club' } });
     const open = (await http().get('/v1/feed').set(stranger.auth).expect(200)).body;
-    expect(open.gyms).toBe(0);
     expect(inFeed(open)).toMatchObject({ gym: { name: 'Legon Strength Club' } });
     await http().get('/v1/feed').expect(401);
 
     // Public on the gym's page.
     expect((await http().get('/v1/gyms/legon-strength-club/posts').expect(200)).body[0].id).toBe(created.id);
 
-    // Likes: anyone who belongs to a gym (any gym), exact under repeats.
-    expect((await http().put(`/v1/posts/${created.id}/like`).set(stranger.auth).expect(403)).body.code).toBe('gym_required');
+    // Likes: anyone signed in, with or without a gym, exact under repeats.
+    await http().put(`/v1/posts/${created.id}/like`).set(stranger.auth).expect(200);
+    await http().delete(`/v1/posts/${created.id}/like`).set(stranger.auth).expect(200);
     await http().put(`/v1/posts/${created.id}/like`).set(elsewhere.auth).expect(200);
     await http().delete(`/v1/posts/${created.id}/like`).set(elsewhere.auth).expect(200);
     await http().put(`/v1/posts/${created.id}/like`).set(member.auth).expect(200);

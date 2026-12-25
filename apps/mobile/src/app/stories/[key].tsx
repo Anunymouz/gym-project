@@ -14,9 +14,8 @@ import { Avatar } from '@/components/feed/avatar';
 import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
 import { DotsThreeIcon, FlagIcon, HeartIcon, ProhibitIcon, TrashIcon, XIcon } from '@/components/icons';
 import { Text } from '@/components/ui/text';
-import { ApiError, storiesApi } from '@/lib/api';
+import { storiesApi } from '@/lib/api';
 import { blockPerson } from '@/lib/follows';
-import { askToJoinGym } from '@/lib/join-gym';
 import { storyStore } from '@/lib/story-store';
 import { timeAgo } from '@/lib/time-ago';
 import { AlwaysDark, dark as colors, fonts, radii, space } from '@/theme';
@@ -116,12 +115,8 @@ function StoryViewerContent() {
     try {
       await storiesApi.like(story.id, on);
       storyStore.update(story.id, { likedByMe: on });
-    } catch (e) {
+    } catch {
       setLiked((l) => ({ ...l, [story.id]: !on }));
-      if (e instanceof ApiError && e.status === 403) {
-        pause();
-        askToJoinGym(resume);
-      }
     }
   };
   const actions: SheetAction[] = group.mine
@@ -177,14 +172,14 @@ function StoryViewerContent() {
           <View style={styles.header} pointerEvents="box-none">
             <Pressable
               accessibilityRole="link"
-              accessibilityLabel={author.kind === 'gym' ? `Open ${group.gym.name}` : `Open ${author.name}'s profile`}
-              onPress={() => router.replace(author.kind === 'gym' ? { pathname: '/gym/[slug]', params: { slug: group.gym.slug } } : { pathname: '/person/[id]', params: { id: author.id } })}
+              accessibilityLabel={author.kind === 'gym' ? `Open ${group.gym?.name}` : `Open ${author.name}'s profile`}
+              onPress={() => router.replace(author.kind === 'gym' ? { pathname: '/gym/[slug]', params: { slug: group.gym!.slug } } : { pathname: '/person/[id]', params: { id: author.id } })}
               style={styles.author}
             >
               <Avatar author={author} gym={group.gym} size={42} />
               <View style={{ flex: 1 }}>
-                <Text variant="heading" style={{ color: colors.white }} numberOfLines={1}>{group.mine ? 'Your story' : author.kind === 'gym' ? group.gym.name : author.name}</Text>
-                <Text variant="small" style={{ color: colors.white }} numberOfLines={1}>{author.kind === 'member' ? `${group.gym.name}, ` : ''}{timeAgo(story.createdAt, now)}</Text>
+                <Text variant="heading" style={{ color: colors.white }} numberOfLines={1}>{group.mine ? 'Your story' : author.kind === 'gym' ? group.gym?.name : author.name}</Text>
+                <Text variant="small" style={{ color: colors.white }} numberOfLines={1}>{author.kind === 'member' && group.gym ? `${group.gym.name}, ` : ''}{timeAgo(story.createdAt, now)}</Text>
               </View>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="More options" hitSlop={10} onPress={() => { pause(); setMenu(true); }} style={styles.icon}>

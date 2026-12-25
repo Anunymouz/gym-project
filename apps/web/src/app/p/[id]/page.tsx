@@ -2,14 +2,15 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Suspense } from 'react';
 import { z } from 'zod';
-import type { FeedPost } from '@bgym/shared';
+import type { FeedPost, PostGym } from '@bgym/shared';
 import { ApiError, publicApi } from '@/lib/api.server';
 import { mediaSrc } from '@/lib/media';
 import { BrandMark } from '@/components/ui/brand-mark';
 
-type Preview = { gym: { name: string; slug: string; coverUrl: string | null }; post: FeedPost | null };
+type Preview = { gym: Omit<PostGym, 'id'> | null; post: FeedPost | null };
+const memberTitle = (gym: Preview['gym']) => (gym ? `A post from ${gym.name}` : 'A post on BGYM');
 
-/** What a shared post link shows: a gym's own post in full; a member's post only says where it's from. */
+/** What a shared post link shows: a gym's own post in full; a member's post only says the gym they named, if any. */
 async function load(id: string): Promise<Preview | null> {
   if (!z.uuid().safeParse(id).success) return null;
   try {
@@ -32,9 +33,9 @@ export async function generateMetadata({ params }: PageProps<'/p/[id]'>): Promis
   const preview = await load((await params).id);
   if (!preview) return { title: 'Post not found' };
   const { gym, post } = preview;
-  const title = post ? `${gym.name} on BGYM` : `A post from a member of ${gym.name}`;
-  const description = post?.body?.slice(0, 160) ?? `Members of ${gym.name} share their training on BGYM.`;
-  const image = post?.media[0]?.thumbUrl ?? gym.coverUrl;
+  const title = post && gym ? `${gym.name} on BGYM` : memberTitle(gym);
+  const description = post?.body?.slice(0, 160) ?? 'People and gyms across Accra share their training on BGYM.';
+  const image = post?.media[0]?.thumbUrl ?? gym?.coverUrl;
   return {
     title,
     description,
@@ -72,11 +73,11 @@ async function Content({ params }: { params: PageProps<'/p/[id]'>['params'] }) {
     );
   }
   const { gym, post } = preview;
-  if (!post) {
+  if (!post || !gym) {
     return (
       <div className={card}>
-        <h1 className="text-3xl font-display">A post from a member of {gym.name}</h1>
-        <p className="mt-2 text-mute">Sign in to BGYM to see it. You don’t need a gym membership to look around.</p>
+        <h1 className="text-3xl font-display">{memberTitle(gym)}</h1>
+        <p className="mt-2 text-mute">Sign in to BGYM to see it. It’s free, and you don’t need a gym membership.</p>
         <a href={openApp} className="mt-5 inline-flex h-12 items-center justify-center rounded-control bg-flare px-6 font-bold text-on-flare">Open in BGYM</a>
       </div>
     );
@@ -108,7 +109,7 @@ async function Content({ params }: { params: PageProps<'/p/[id]'>['params'] }) {
       )}
       <p className="mt-4 text-sm text-mute">{post.likeCount} likes, {post.commentCount} comments</p>
       <a href={openApp} className="mt-5 flex h-12 items-center justify-center rounded-control bg-flare font-bold text-on-flare">Open in BGYM</a>
-      <p className="mt-3 text-center text-sm text-mute">Find gyms near you, join and train with BGYM.</p>
+      <p className="mt-3 text-center text-sm text-mute">Follow gyms and people, share your training and shop for gear on BGYM.</p>
     </article>
   );
 }

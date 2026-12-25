@@ -4,8 +4,8 @@ import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { formatGhs, pesewas } from '@bgym/shared';
-import { Header, IconButton } from '@/components/header';
-import { MapPinIcon, ShoppingBagIcon, WifiSlashIcon } from '@/components/icons';
+import { Header } from '@/components/header';
+import { MapPinIcon, WifiSlashIcon } from '@/components/icons';
 import { GymCover } from '@/components/gym-cover';
 import { Skeleton } from '@/components/motion/skeleton';
 import { useTabBarSpace } from '@/components/tab-bar';
@@ -54,7 +54,7 @@ export default function Gyms() {
 
   const header = (
     <View style={{ gap: space.md, paddingBottom: space.md }}>
-      <Header title="Gyms" right={<IconButton label="BGYM Store" onPress={() => router.push('/store')}><ShoppingBagIcon size={25} color={colors.text} /></IconButton>} />
+      <Header title="Gyms" />
       <SearchBox label="Search gyms or areas" value={search} onChangeText={setSearch} />
       <Pressable accessibilityRole="button" accessibilityLabel={`Near ${area?.label}, within ${area?.radiusKm} kilometres. Change`} hitSlop={8} onPress={() => router.push({ pathname: '/onboarding/location', params: { edit: '1' } })} style={styles.areaRow}>
         <MapPinIcon size={19} color={colors.flare} weight="fill" />

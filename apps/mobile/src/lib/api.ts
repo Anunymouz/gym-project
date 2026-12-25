@@ -54,6 +54,7 @@ import {
   type VideoUploadTicket,
   type CheckoutResponse,
   type GymDetail,
+  type GymFollowState,
   type MembershipPass,
   type MembershipSummary,
   type PaymentStatusResponse,
@@ -324,7 +325,7 @@ const authorMedia = <A extends object>(a: A): A => ('avatarUrl' in a && typeof a
 const withMedia = (p: FeedPost): FeedPost => ({
   ...p,
   author: authorMedia(p.author),
-  gym: { ...p.gym, coverUrl: media(p.gym.coverUrl) },
+  gym: p.gym && { ...p.gym, coverUrl: media(p.gym.coverUrl) },
   media: p.media.map((m) => ({ ...m, url: media(m.url) ?? m.url, thumbUrl: media(m.thumbUrl) ?? m.thumbUrl })),
 });
 
@@ -333,6 +334,8 @@ export const feedApi = {
     const page = await authed<FeedPage>(`/v1/feed?show=${show}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
     return { ...page, posts: page.posts.map(withMedia) };
   },
+  gymFollow: (slug: string) => authed<GymFollowState>(`/v1/gyms/${encodeURIComponent(slug)}/follow`),
+  followGym: (slug: string, on: boolean) => authed<GymFollowState>(`/v1/gyms/${encodeURIComponent(slug)}/follow`, { method: on ? 'PUT' : 'DELETE' }),
   gymPosts: async (slug: string) => (await request<FeedPost[]>(`/v1/gyms/${encodeURIComponent(slug)}/posts`)).map(withMedia),
   like: (postId: string, on: boolean) => authed<{ likeCount: number; likedByMe: boolean }>(`/v1/posts/${postId}/like`, { method: on ? 'PUT' : 'DELETE' }),
   report: (postId: string, input: ReportInput) => authed<void>(`/v1/posts/${postId}/report`, { method: 'POST', body: JSON.stringify(input) }),
@@ -342,9 +345,9 @@ const commentMedia = <T extends PostComment>(c: T): T => ({ ...c, author: author
 export const postsApi = {
   get: async (id: string) => withMedia(await authed<FeedPost>(`/v1/posts/${id}`)),
   /** Text plus photos, or a ready video (by its upload id). */
-  create: async (input: { gymId: string; body: string; photos: PickedFile[]; videoId?: string }) => {
+  create: async (input: { gymId: string | null; body: string; photos: PickedFile[]; videoId?: string }) => {
     const form = new FormData();
-    form.append('gymId', input.gymId);
+    if (input.gymId) form.append('gymId', input.gymId);
     form.append('body', input.body);
     if (input.videoId) form.append('videoId', input.videoId);
     for (const p of input.photos) await appendFile(form, 'photos', p);
@@ -369,14 +372,14 @@ export const postsApi = {
 
 const storyMedia = (t: StoryTray): StoryTray => ({
   ...t,
-  groups: t.groups.map((g) => ({ ...g, author: authorMedia(g.author), gym: { ...g.gym, coverUrl: media(g.gym.coverUrl) }, stories: g.stories.map((s) => ({ ...s, url: media(s.url) ?? s.url, thumbUrl: media(s.thumbUrl) ?? s.thumbUrl })) })),
+  groups: t.groups.map((g) => ({ ...g, author: authorMedia(g.author), gym: g.gym && { ...g.gym, coverUrl: media(g.gym.coverUrl) }, stories: g.stories.map((s) => ({ ...s, url: media(s.url) ?? s.url, thumbUrl: media(s.thumbUrl) ?? s.thumbUrl })) })),
 });
 
 export const storiesApi = {
   tray: async () => storyMedia(await authed<StoryTray>('/v1/stories')),
-  create: async (input: { gymId: string; caption: string; photo?: PickedFile; videoId?: string }) => {
+  create: async (input: { gymId: string | null; caption: string; photo?: PickedFile; videoId?: string }) => {
     const form = new FormData();
-    form.append('gymId', input.gymId);
+    if (input.gymId) form.append('gymId', input.gymId);
     if (input.caption) form.append('caption', input.caption);
     if (input.videoId) form.append('videoId', input.videoId);
     if (input.photo) await appendFile(form, 'photos', input.photo);

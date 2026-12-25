@@ -52,9 +52,10 @@ describe('Following people and their profiles (e2e)', () => {
     await app.close();
   });
 
-  it('follows and unfollows once each; needs a gym to follow, not to unfollow', async () => {
+  it('follows and unfollows once each, with or without a gym', async () => {
     const [ama, kofi, gymless] = [await member('ama'), await member('kofi'), await user('gymless')];
-    expect((await follow(gymless, ama.id).expect(403)).body.code).toBe('gym_required');
+    expect((await follow(gymless, ama.id).expect(200)).body.following).toBe(true);
+    await http().delete(`/v1/me/following/${ama.id}`).set(gymless.auth).expect(200);
     await follow(ama, ama.id).expect(400);
     await follow(ama, crypto.randomUUID()).expect(404);
     await http().put(`/v1/me/following/${ama.id}`).expect(401);
@@ -334,7 +335,8 @@ describe('Following people and their profiles (e2e)', () => {
     const comment = await say(kofi, 'Good pull');
     expect(comment).toMatchObject({ likeCount: 0, likedByMe: false });
     const reply = await say(ama, 'Thanks', comment.id);
-    expect((await like(gymless, comment.id).expect(403)).body.code).toBe('gym_required');
+    await like(gymless, reply.id).expect(200);
+    await like(gymless, reply.id, false).expect(200);
     await like(kofi, crypto.randomUUID()).expect(404);
     await http().put(`/v1/comments/${comment.id}/like`).expect(401);
 

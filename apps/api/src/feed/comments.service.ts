@@ -16,9 +16,9 @@ const GONE = 'This comment is no longer there.';
 type CommentRow = Prisma.PostCommentGetPayload<{ select: ReturnType<typeof commentSelect> }>;
 
 /**
- * Comments on posts. Anyone who can see a post can read its comments; people who belong
- * to a gym can comment. A comment can be deleted by its writer, by the post's author, and by
- * the gym's owners and managers (and the BGYM team). Replies sit one level deep, under the comment
+ * Comments on posts. Anyone who can see a post can read its comments and, once they
+ * accept the community rules, comment. A comment can be deleted by its writer, by the post's author, and by
+ * the owners and managers of the gym it names (and the BGYM team). Replies sit one level deep, under the comment
  * that started the thread, and go when it's deleted.
  */
 @Injectable()
@@ -61,7 +61,6 @@ export class CommentsService {
         repliesCursor: c._count.replies > c.replies.length && c.replies.length ? encodeCursor(c.replies.at(-1)!) : null,
       })),
       nextCursor: rows.length > COMMENTS_PAGE_SIZE ? encodeCursor(page.at(-1)!) : null,
-      canComment: this.access.canInteract(audience),
     };
   }
 
@@ -89,7 +88,6 @@ export class CommentsService {
 
   async add(viewer: Viewer, postId: string, { body, replyTo }: CommentInput): Promise<PostComment> {
     const { post, audience } = await this.posts.visible(viewer, postId);
-    this.access.requireCanInteract(audience);
     await this.access.requireRules(viewer.userId);
     const answered = replyTo ? await this.prisma.postComment.findFirst({ where: { id: replyTo, postId, status: 'published', userId: { notIn: [...audience.hidden] } }, select: { id: true, userId: true, parentId: true } }) : null;
     if (replyTo && !answered) throw new NotFoundException(GONE);
@@ -130,7 +128,6 @@ export class CommentsService {
     if (!comment) throw new NotFoundException('Comment not found');
     const { audience } = await this.posts.visible(viewer, comment.postId);
     if (audience.hidden.has(comment.userId)) throw new NotFoundException('Comment not found');
-    this.access.requireCanInteract(audience);
     const pair = { commentId, userId: viewer.userId };
     const { changed, likeCount } = await this.prisma.$transaction(async (tx) => {
       const { count } = on ? await tx.commentLike.createMany({ data: [pair], skipDuplicates: true }) : await tx.commentLike.deleteMany({ where: pair });
@@ -149,14 +146,14 @@ export class CommentsService {
     await fileReport(this.prisma, viewer.userId, 'comment', commentId, input);
   }
 
-  private canDelete(a: Audience, commentUserId: string, post: { gymId: string; authorKind: string; authorUserId: string }): boolean {
+  private canDelete(a: Audience, commentUserId: string, post: { gymId: string | null; authorKind: string; authorUserId: string }): boolean {
     return commentUserId === a.userId || (post.authorKind === 'member' && post.authorUserId === a.userId) || this.access.moderates(a, post.gymId);
   }
 
   private toComment(
     c: CommentRow,
     a: Audience,
-    post: { gymId: string; authorKind: string; authorUserId: string },
+    post: { gymId: string | null; authorKind: string; authorUserId: string },
   ): PostComment {
     return {
       id: c.id,

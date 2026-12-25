@@ -87,7 +87,7 @@ export default function Bookings() {
       {failed && <Text variant="smallBold" style={{ color: colors.danger }}>Couldn’t load your bookings. Pull down to try again.</Text>}
 
       {bookings && bookings.length === 0 && packages.length === 0 && (
-        <EmptyState icon={<CalendarCheckIcon size={28} color={colors.flare} weight="duotone" />} title="No sessions yet" body="Book a personal trainer for a single session or a coaching package." action={<Button title="Find a trainer" onPress={() => router.navigate('/trainers')} />} />
+        <EmptyState icon={<CalendarCheckIcon size={28} color={colors.flare} weight="duotone" />} title="No sessions yet" body="Open a gym to see its trainers, then book one session or a package." action={<Button title="Find a gym" onPress={() => router.dismissTo('/gyms')} />} />
       )}
 
       {next && <NextSession booking={next} now={now} onCancel={() => cancel(next)} />}
