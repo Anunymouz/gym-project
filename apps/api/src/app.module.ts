@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ChallengesModule } from './challenges/challenges.module.js';
 import { FeedModule } from './feed/feed.module.js';
 import { TrainersModule } from './trainers/trainers.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
@@ -68,6 +69,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     FeesModule,
     MediaModule,
     FeedModule,
+    ChallengesModule,
     TrainersModule,
     StoreModule,
     WorkoutsModule,

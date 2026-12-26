@@ -20,3 +20,4 @@ export * from './store.js';
 export * from './workouts.js';
 export * from './reviews.js';
 export * from './admin.js';
+export * from './challenges.js';

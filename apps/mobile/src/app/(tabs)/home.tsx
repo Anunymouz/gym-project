@@ -3,8 +3,9 @@ import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { FeedChoice, FeedPost, StoryTray as Tray, SuggestedPerson } from '@bgym/shared';
+import type { ChallengeList, FeedChoice, FeedPost, StoryTray as Tray, SuggestedPerson } from '@bgym/shared';
 import { Wordmark } from '@/components/brand/wordmark';
+import { MyChallenges, OpenChallenges } from '@/components/challenges/challenge-panel';
 import { PostCard } from '@/components/feed/post-card';
 import { ReportSheet, type ReportTarget } from '@/components/feed/report-sheet';
 import { SuggestionsStrip } from '@/components/feed/suggestions-strip';
@@ -16,7 +17,7 @@ import { useTabBarSpace } from '@/components/tab-bar';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
-import { feedApi, peopleApi, storiesApi } from '@/lib/api';
+import { challengesApi, feedApi, peopleApi, storiesApi } from '@/lib/api';
 import { feedEvents } from '@/lib/feed-events';
 import { followStore } from '@/lib/follows';
 import { storyStore } from '@/lib/story-store';
@@ -26,6 +27,8 @@ type State = { status: 'loading' } | { status: 'error'; message: string } | { st
 const FEED_TABS = [{ value: 'everyone', label: 'For you' }, { value: 'following', label: 'Following' }] as const;
 /** "People to follow" goes after this many posts. */
 const POSTS_BEFORE_PEOPLE = 2;
+/** And challenges to join after this many. */
+const POSTS_BEFORE_CHALLENGES = 1;
 
 export default function Home() {
   const colors = useColors();
@@ -39,10 +42,12 @@ export default function Home() {
   const [tray, setTray] = useState<Tray | null>(() => storyStore.get());
   const [unread, setUnread] = useState(0);
   const [suggested, setSuggested] = useState<SuggestedPerson[]>([]);
+  const [challenges, setChallenges] = useState<ChallengeList | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const busy = useRef(false);
   const latest = useRef(0); // an answer for the feed you switched away from is dropped
 
+  const loadChallenges = useCallback(() => challengesApi.home().then(setChallenges, () => undefined), []);
   const load = useCallback(async () => {
     const request = ++latest.current;
     void storiesApi.tray().then((t) => storyStore.set(t), () => undefined);
@@ -85,8 +90,11 @@ export default function Home() {
       }),
     [],
   );
-  // New followers show as a dot on the bell; gone after opening Activity.
-  useFocusEffect(useCallback(() => void peopleApi.unread().then(setUnread, () => undefined), []));
+  // New followers show as a dot on the bell; gone after opening Activity. A workout or a check-in moves your challenges on.
+  useFocusEffect(useCallback(() => {
+    void peopleApi.unread().then(setUnread, () => undefined);
+    void loadChallenges();
+  }, [loadChallenges]));
   const drop = (post: FeedPost, reason: 'deleted' | 'blocked') =>
     setState((s) =>
       s.status === 'ready'
@@ -97,7 +105,7 @@ export default function Home() {
 
   const refresh = async () => {
     setRefreshing(true);
-    await load();
+    await Promise.all([load(), loadChallenges()]);
     setRefreshing(false);
   };
 
@@ -129,6 +137,8 @@ export default function Home() {
 
   const ready = state.status === 'ready' ? state : null;
   const people = show === 'everyone' && suggested.length > 0 ? <SuggestionsStrip people={suggested} /> : null;
+  const toJoin = challenges?.challenges.filter((c) => !c.joined) ?? [];
+  const joinable = show === 'everyone' && toJoin.length > 0 ? <OpenChallenges challenges={toJoin} /> : null;
 
   const header = (
     <View style={{ gap: space.md }}>
@@ -145,6 +155,8 @@ export default function Home() {
       </View>
 
       {tray && <StoryTray tray={tray} onCreate={() => compose('story')} />}
+
+      {challenges && <MyChallenges list={challenges} onChange={loadChallenges} />}
 
       <View style={styles.tabs}>
         {FEED_TABS.map((t) => (
@@ -206,6 +218,7 @@ export default function Home() {
         renderItem={({ item, index }) => (
           <View style={{ gap: space.md }}>
             <PostCard post={item} now={now} onReport={setReporting} onGone={drop} />
+            {index === POSTS_BEFORE_CHALLENGES - 1 && joinable}
             {index === POSTS_BEFORE_PEOPLE - 1 && people}
           </View>
         )}
@@ -213,6 +226,7 @@ export default function Home() {
         ListFooterComponent={
           ready ? (
             <View style={{ gap: space.md }}>
+              {ready.posts.length < POSTS_BEFORE_CHALLENGES && joinable}
               {ready.posts.length < POSTS_BEFORE_PEOPLE && people}
               {loadingMore && <Skeleton height={240} radius={0} style={styles.bleed} />}
               {!ready.cursor && ready.posts.length > 0 && <Text variant="small" muted style={{ textAlign: 'center' }}>You’re all caught up</Text>}

@@ -26,12 +26,12 @@ const minutes = (s: number) => (s >= 60 ? `${s / 60} minute${s === 60 ? '' : 's'
 export default function Compose() {
   const colors = useColors();
   const styles = useStyles();
-  const params = useLocalSearchParams<{ mode?: Mode }>();
+  const params = useLocalSearchParams<{ mode?: Mode; /** Already written, e.g. finishing a challenge. */ text?: string; /** A gym to name, if it's one of yours. */ gym?: string }>();
   const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<Mode>(params.mode === 'story' ? 'story' : 'post');
   const [tray, setTray] = useState<StoryTray | null>(() => storyStore.get());
-  const [gymId, setGymId] = useState<string | null>(null);
-  const [text, setText] = useState('');
+  const [gymId, setGymId] = useState<string | null>(() => storyStore.get()?.postableGyms.find((g) => g.id === params.gym)?.id ?? null);
+  const [text, setText] = useState(params.text ?? '');
   const [media, setMedia] = useState<Picked[]>([]);
   const [progress, setProgress] = useState<{ label: string; fraction?: number } | null>(null);
   const [error, setError] = useState<string | null>(null);

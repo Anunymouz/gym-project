@@ -27,6 +27,10 @@ import {
   type MyPackage,
   type TrainerCard,
   type TrainerDetail,
+  type ChallengeDetail,
+  type ChallengeLeader,
+  type ChallengeList,
+  type TrainedToday,
   type CommentInput,
   type CommentPage,
   type ActivityPage,
@@ -339,6 +343,17 @@ export const feedApi = {
   gymPosts: async (slug: string) => (await request<FeedPost[]>(`/v1/gyms/${encodeURIComponent(slug)}/posts`)).map(withMedia),
   like: (postId: string, on: boolean) => authed<{ likeCount: number; likedByMe: boolean }>(`/v1/posts/${postId}/like`, { method: on ? 'PUT' : 'DELETE' }),
   report: (postId: string, input: ReportInput) => authed<void>(`/v1/posts/${postId}/report`, { method: 'POST', body: JSON.stringify(input) }),
+};
+
+const withCovers = (l: ChallengeList): ChallengeList => ({ ...l, challenges: l.challenges.map((c) => ({ ...c, gym: { ...c.gym, coverUrl: media(c.gym.coverUrl) } })) });
+const leaderMedia = (l: ChallengeLeader): ChallengeLeader => ({ ...l, person: authorMedia(l.person) });
+const challengeMedia = (d: ChallengeDetail): ChallengeDetail => ({ ...d, leaders: d.leaders.map(leaderMedia), me: d.me && leaderMedia(d.me) });
+export const challengesApi = {
+  home: async () => withCovers(await authed<ChallengeList>('/v1/challenges')),
+  ofGym: async (slug: string) => withCovers(await authed<ChallengeList>(`/v1/gyms/${encodeURIComponent(slug)}/challenges`)),
+  one: async (id: string) => challengeMedia(await authed<ChallengeDetail>(`/v1/challenges/${id}`)),
+  join: async (id: string, on: boolean) => challengeMedia(await authed<ChallengeDetail>(`/v1/challenges/${id}/join`, { method: on ? 'PUT' : 'DELETE' })),
+  trainedToday: (on: boolean) => authed<TrainedToday>('/v1/me/trained-today', { method: on ? 'PUT' : 'DELETE' }),
 };
 
 const commentMedia = <T extends PostComment>(c: T): T => ({ ...c, author: authorMedia(c.author) });

@@ -36,6 +36,7 @@ import {
   Star,
   Storefront,
   Tag,
+  Trophy,
   UsersThree,
   Wallet,
   X,
@@ -68,6 +69,7 @@ const icons: Record<string, ComponentType<IconProps>> = {
   percent: Percent,
   star: Star,
   workouts: PersonSimpleRun,
+  trophy: Trophy,
 };
 
 function subscribe(onChange: () => void) {
