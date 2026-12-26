@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import {
+  challengeSchema,
   changeStaffRoleSchema,
   checkInByEmailSchema,
   createPlanSchema,
@@ -20,6 +21,8 @@ import {
   type GymTeam,
   type GymReadiness,
   type RemindResponse,
+  type StaffChallenge,
+  type StaffChallengePerson,
   type StaffPlan,
   type StaffPost,
   type StaffStory,
@@ -313,6 +316,66 @@ export async function deletePost(postId: string): Promise<{ error?: string }> {
     await api<void>(`/v1/staff/gyms/${gym.id}/posts/${id.data}`, { method: 'DELETE' });
     revalidatePath('/gym/feed');
     return {};
+  } catch (err) {
+    return { error: err instanceof ApiError ? err.message : 'Something went wrong.' };
+  }
+}
+
+// ── Challenges ──
+
+const CHALLENGE_FIELDS = ['title', 'goalDays', 'startsOn', 'endsOn', 'prize', 'details'] as const;
+type ChallengeField = (typeof CHALLENGE_FIELDS)[number];
+export type ChallengeFormState = { ok?: boolean; error?: string; fieldErrors?: Partial<Record<ChallengeField, string>>; values?: Record<ChallengeField, string> };
+
+export async function saveChallenge(_prev: ChallengeFormState, form: FormData): Promise<ChallengeFormState> {
+  const gym = await requireGym();
+  const values = Object.fromEntries(CHALLENGE_FIELDS.map((k) => [k, String(form.get(k) ?? '').slice(0, 500)])) as Record<ChallengeField, string>;
+  const parsed = challengeSchema.safeParse(values);
+  if (!parsed.success) {
+    const fieldErrors: NonNullable<ChallengeFormState['fieldErrors']> = {};
+    for (const issue of parsed.error.issues) fieldErrors[issue.path[0] as ChallengeField] ??= issue.message;
+    return { fieldErrors, values };
+  }
+  const id = z.uuid().optional().safeParse(form.get('challengeId') || undefined);
+  if (!id.success) return { error: 'Challenge not found.', values };
+  try {
+    await api<StaffChallenge>(`/v1/staff/gyms/${gym.id}/challenges${id.data ? `/${id.data}` : ''}`, { method: id.data ? 'PATCH' : 'POST', body: JSON.stringify(parsed.data) });
+  } catch (err) {
+    return { values, error: err instanceof ApiError ? (err.status === 403 ? 'Only owners and managers can change challenges.' : err.message) : 'Something went wrong.' };
+  }
+  revalidatePath('/gym/challenges');
+  return { ok: true };
+}
+
+/** Takes a challenge out of the app. */
+export async function cancelChallenge(challengeId: string): Promise<{ error?: string }> {
+  const gym = await requireGym();
+  const id = z.uuid().safeParse(challengeId);
+  if (!id.success) return { error: 'Challenge not found.' };
+  try {
+    await api<void>(`/v1/staff/gyms/${gym.id}/challenges/${id.data}`, { method: 'DELETE' });
+  } catch (err) {
+    return { error: err instanceof ApiError ? err.message : 'Something went wrong.' };
+  }
+  revalidatePath('/gym/challenges');
+  return {};
+}
+
+export type ChallengePeopleResult = { people?: StaffChallengePerson[]; error?: string };
+
+/** Who's in a challenge; with `removeId`, takes that person off first. */
+export async function challengePeople(challengeId: string, removeId?: string): Promise<ChallengePeopleResult> {
+  const gym = await requireGym();
+  const id = z.uuid().safeParse(challengeId);
+  const person = z.uuid().optional().safeParse(removeId);
+  if (!id.success || !person.success) return { error: 'Challenge not found.' };
+  const path = `/v1/staff/gyms/${gym.id}/challenges/${id.data}/people`;
+  try {
+    if (person.data) {
+      await api<void>(`${path}/${person.data}`, { method: 'DELETE' });
+      revalidatePath('/gym/challenges');
+    }
+    return { people: await api<StaffChallengePerson[]>(path) };
   } catch (err) {
     return { error: err instanceof ApiError ? err.message : 'Something went wrong.' };
   }

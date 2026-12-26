@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { formatGhs, openingStatus, pesewas, planPeriodLabel, type FeedPost, type GymDetail, type GymFollowState, type TrainerCard as TrainerCardData, type MembershipPlanSummary, type Rating } from '@bgym/shared';
+import { formatGhs, openingStatus, pesewas, planPeriodLabel, type ChallengeCard, type FeedPost, type GymDetail, type GymFollowState, type TrainerCard as TrainerCardData, type MembershipPlanSummary, type Rating } from '@bgym/shared';
+import { ChallengeRow } from '@/components/challenges/challenge-panel';
 import { GlassButton } from '@/components/glass-button';
 import { FollowButton } from '@/components/feed/follow-button';
 import { PostCard } from '@/components/feed/post-card';
@@ -16,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterTabs } from '@/components/ui/filter-tabs';
 import { Text } from '@/components/ui/text';
-import { feedApi, fetchGym, trainersApi } from '@/lib/api';
+import { challengesApi, feedApi, fetchGym, trainersApi } from '@/lib/api';
 import { followStore } from '@/lib/follows';
 import { ReviewsSection } from '@/components/reviews/reviews-section';
 import { RatingBadge, ratingLabel } from '@/components/reviews/stars';
@@ -104,6 +105,7 @@ export default function GymPage() {
               </View>
 
               <GymFollowers gym={gym} />
+              <GymChallenges slug={gym.slug} />
 
               <FilterTabs tabs options={TABS} value={tab} onChange={setTab} />
 
@@ -277,6 +279,14 @@ function GymFollowers({ gym }: { gym: GymDetail }) {
       {!state.belongs && <FollowButton person={{ id: gym.id, name: gym.name, gymSlug: gym.slug }} initial={state.following ? 'following' : 'none'} onChange={(followers) => setState((s) => s && { ...s, followers })} />}
     </View>
   );
+}
+
+/** The gym's challenges, if it has any; reloaded on coming back from one, so joining shows. */
+function GymChallenges({ slug }: { slug: string }) {
+  const [list, setList] = useState<ChallengeCard[]>([]);
+  useFocusEffect(useCallback(() => void challengesApi.ofGym(slug).then((l) => setList(l.challenges), () => undefined), [slug]));
+  if (list.length === 0) return null;
+  return <View style={{ gap: space.sm }}>{list.map((c) => <ChallengeRow key={c.id} challenge={c} />)}</View>;
 }
 
 /** Personal trainers at this gym, the best rated first. */

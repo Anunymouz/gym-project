@@ -224,6 +224,17 @@ async function seedFeed(gymId: string, ownerId: string): Promise<void> {
   // Some follow the demo gym, with or without a membership there.
   await prisma.gymFollow.createMany({ data: ['Kwesi Appiah', 'Mawuli Adjei', 'Naa Lamptey', 'Kojo Darko', 'Yaw Boateng'].map((n) => ({ gymId, userId: users.get(n)! })), skipDuplicates: true });
 
+  // A challenge under way at the demo gym (Kwesi is in it), and one to join at another.
+  const midnight = new Date(new Date().toISOString().slice(0, 10)).getTime();
+  const on = (offset: number) => new Date(midnight + offset * DAY);
+  const legon = await prisma.gym.findUniqueOrThrow({ where: { slug: 'legon-strength-club' }, select: { id: true } });
+  await prisma.challenge.deleteMany({ where: { gymId: { in: [gymId, legon.id] } } });
+  const twenty = await prisma.challenge.create({ data: { gymId, title: '20 days strong', details: 'Any training counts: weights, a class, a run. Show up, tap the button, climb the board.', prize: 'A free month for the winner', goalDays: 20, startsOn: on(-14), endsOn: on(15) } });
+  await prisma.challenge.create({ data: { gymId: legon.id, title: 'Leg day every week', goalDays: 8, startsOn: on(-3), endsOn: on(24) } });
+  const trained: Array<[who: string, days: number]> = [['Yaw Boateng', 11], ['Kwesi Appiah', 9], ['Naa Lamptey', 9], ['Mawuli Adjei', 6], ['Kojo Darko', 3]];
+  await prisma.challengeEntry.createMany({ data: trained.map(([n]) => ({ challengeId: twenty.id, userId: users.get(n)! })) });
+  await prisma.trainingDay.createMany({ data: trained.flatMap(([n, days]) => Array.from({ length: days }, (_, i) => ({ userId: users.get(n)!, day: on(-1 - i) }))), skipDuplicates: true });
+
   // Efua's account is private: Ama is approved, Mawuli is waiting for an answer.
   await prisma.user.update({ where: { id: users.get('Efua Mensah')! }, data: { isPrivate: true } });
   await prisma.followRequest.create({ data: { followerId: users.get('Mawuli Adjei')!, followedId: users.get('Efua Mensah')! } });

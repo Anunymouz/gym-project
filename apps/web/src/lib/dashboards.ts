@@ -26,6 +26,7 @@ export const dashboards: Record<DashboardId, DashboardConfig> = {
       { slug: 'check-in', label: 'Check-in', icon: 'scan', phase: 1 },
       { slug: 'plans', label: 'Plans', icon: 'plans', phase: 1 },
       { slug: 'feed', label: 'Feed', icon: 'feed', phase: 2 },
+      { slug: 'challenges', label: 'Challenges', icon: 'trophy', phase: 2 },
       { slug: 'trainers', label: 'Trainers', icon: 'trainers', phase: 2 },
       { slug: 'reviews', label: 'Reviews', icon: 'star', phase: 5 },
       { slug: 'revenue', label: 'Revenue', icon: 'revenue', phase: 1 },

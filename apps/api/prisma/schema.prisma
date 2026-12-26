@@ -265,6 +265,8 @@ model User {
   following            Follow[]              @relation("Follower")
   followers            Follow[]              @relation("Followed")
   gymsFollowed         GymFollow[]
+  challengeEntries     ChallengeEntry[]
+  trainingDays         TrainingDay[]
   repliesToMe          PostComment[]         @relation("RepliesTo")
   followRequestsSent   FollowRequest[]       @relation("FollowRequestFrom")
   followRequests       FollowRequest[]       @relation("FollowRequestTo")
@@ -393,6 +395,7 @@ model Gym {
   posts       Post[]
   stories     Story[]
   followers   GymFollow[]
+  challenges  Challenge[]
   trainers    Trainer[]
   reviews            Review[]
 
@@ -748,6 +751,52 @@ model GymFollow {
   @@id([gymId, userId])
   @@index([userId])
   @@map("gym_follows")
+}
+
+/// A gym's challenge: train on `goalDays` different days between two dates, both included.
+model Challenge {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  gymId       String           @db.Uuid
+  title       String
+  details     String?
+  prize       String?
+  goalDays    Int
+  startsOn    DateTime         @db.Date
+  endsOn      DateTime         @db.Date
+  cancelledAt DateTime?        @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+  gym         Gym              @relation(fields: [gymId], references: [id], onDelete: Cascade)
+  entries     ChallengeEntry[]
+
+  @@index([gymId, endsOn])
+  @@index([endsOn])
+  @@map("challenges")
+}
+
+model ChallengeEntry {
+  challengeId String    @db.Uuid
+  userId      String    @db.Uuid
+  joinedAt    DateTime  @default(now()) @db.Timestamptz(3)
+  /// The gym took them off the leaderboard; they can't join it again.
+  removedAt   DateTime? @db.Timestamptz(3)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([challengeId, userId])
+  @@index([userId])
+  @@map("challenge_entries")
+}
+
+/// A day someone said they trained. Guided workouts and gym check-ins count from their own tables.
+model TrainingDay {
+  userId    String   @db.Uuid
+  day       DateTime @db.Date
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("training_days")
 }
 
 /// Someone asking to follow a private account. Becomes a Follow when confirmed.
